@@ -1,22 +1,9 @@
-# Johnny Chan Designer World — 3D 互動作品集 (GitHub Pages 版)
+# Johnny Chan Designer World — GitHub Pages 部署包
 
-可直接發布至 **GitHub Pages** 的純靜態單頁互動網頁專案（含 `index.html`、`404.html` 與 `.nojekyll`）。
+此壓縮包已將所有 3D 星球模型、像素角色、工坊建模與布林運算、手沖咖啡模擬、五本完整小說及防塔模式整合於單一 `index.html` 檔案中，可直接部署到 GitHub Pages。
 
-## 發布至 GitHub Pages 步驟
+## 快速上傳步驟（3 步驟上線）
 
-1. 在 GitHub 建立一個新的 Repository（例如 `johnny-chan-world`）。
-2. 將本壓縮檔解壓後的所有檔案（`index.html`、`404.html`、`.nojekyll`、`README.md`）上傳到 Repository 根目錄並 Push。
-3. 前往 GitHub Repository 的 **Settings → Pages**。
-4. 在 **Build and deployment → Source** 選擇 **Deploy from a branch**。
-5. 分支選擇 `main`、資料夾選擇 `/ (root)`，點擊 **Save**。
-6. 等待約 1～2 分鐘，頁面即會於 `https://<你的帳號>.github.io/<Repository名稱>/` 正式上線。
-
-## 本地預覽方式
-
-因瀏覽器安全性限制，建議使用簡易本地伺服器開啟（勿直接雙擊 `file://`）：
-
-```bash
-python3 -m http.server 8080
-```
-
-接著在瀏覽器開啟 `http://localhost:8080` 即可完整體驗。
+1. 在 GitHub 建立一個公開儲存庫（例如 `johnny-chan-world` 或 `<你的帳號>.github.io`）。
+2. 解壓縮本檔案，將 `index.html` 與 `.nojekyll` 直接上傳（Add file → Upload files）到儲存庫根目錄並 Commit。
+3. 前往儲存庫的 **Settings → Pages**，在 **Build and deployment / Source** 選擇 **Deploy from a branch**，Branch 選 `main`、資料夾選 `/ (root)`，按 **Save** 後等待約 1–2 分鐘即可透過網址瀏覽。
