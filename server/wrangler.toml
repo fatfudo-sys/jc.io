@@ -1,0 +1,12 @@
+name = "johnny-planet-24x7"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[durable_objects]
+bindings = [
+  { name = "PLANET_ROOM", class_name = "PlanetRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PlanetRoom"]
