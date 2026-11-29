@@ -1,24 +1,41 @@
-// Cloudflare Workers + Durable Objects — 24/7 Hostless Persistent Planet Server
-// Persists all wood logs/blocks, flowers & recent chat 24/7,
-// and assigns the FIRST connected player in each room as World Leader (controlling School Friends & Monster Waves)
-// while syncing all wood, co-op monster combat, sword slashes, and friends to everyone!
+// Cloudflare Workers + Durable Objects — 24/7 Official Persistent World & Private Room Server (v2.1)
+// - Official Mode (mode=official / public): ONE single shared 24/7 world ("official:MAIN") where everyone's
+//   edits (wood blocks, round wood logs, flowers, grass wear, chat) are permanently persisted 24/7.
+// - Private Mode (mode=private): Fresh isolated room per room code ("private:<ROOM>").
+// - Master Authority: First connected player (or sole player) is Master (leaderId), exclusively controlling
+//   Night Mode (晚間模式), Tower Defense (防塔模式), and School Friends.
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const cors = { 'access-control-allow-origin': '*' };
     if (url.pathname === '/health') {
-      return new Response(JSON.stringify({ ok: true, service: 'johnny-planet-24x7' }), {
-        headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }
+      return new Response(JSON.stringify({ ok: true, service: 'johnny-planet-24x7', version: 2.1 }), {
+        headers: { 'content-type': 'application/json', ...cors }
       });
+    }
+    if (url.pathname === '/status') {
+      const id = env.PLANET_ROOM.idFromName('official:MAIN');
+      const stub = env.PLANET_ROOM.get(id);
+      return stub.fetch(new Request('https://internal/status'));
     }
     if (request.headers.get('Upgrade') !== 'websocket') {
-      return new Response('Johnny Chan 24/7 Planet Multiplayer Server is running.', {
+      return new Response('Johnny Chan 24/7 Official Planet Server is running.', {
         status: 200,
-        headers: { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' }
+        headers: { 'content-type': 'text/plain; charset=utf-8', ...cors }
       });
     }
-    const roomName = (url.searchParams.get('room') || 'MAIN').toUpperCase().slice(0, 24);
-    const id = env.PLANET_ROOM.idFromName(roomName);
+    const rawMode = (url.searchParams.get('mode') || 'official').toLowerCase();
+    const isPrivate = rawMode === 'private';
+    let roomKey;
+    if (isPrivate) {
+      const rawRoom = (url.searchParams.get('room') || 'JC-0000').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24) || 'JC-0000';
+      roomKey = `private:${rawRoom}`;
+    } else {
+      // Official 24/7 single shared world — everyone enters the exact same permanent space
+      roomKey = 'official:MAIN';
+    }
+    const id = env.PLANET_ROOM.idFromName(roomKey);
     const stub = env.PLANET_ROOM.get(id);
     return stub.fetch(request);
   }
@@ -33,18 +50,24 @@ export class PlanetRoom {
     this.loaded = false;
     this.woods = [];
     this.flowers = [];
+    this.wearStamps = [];
     this.recentChat = [];
+    this.worldMode = { night: false };
     this.friendsSnap = { active: false, list: [] };
     this.tdSnap = { active: false, wave: 0, rem: 0, crocs: [] };
+    this.wearDirty = false;
+    this.lastWearSave = 0;
   }
 
   async ensureLoaded() {
     if (this.loaded) return;
-    const [w, b, f, c] = await Promise.all([
+    const [w, b, f, c, ws, wm] = await Promise.all([
       this.state.storage.get('woods'),
       this.state.storage.get('blocks'),
       this.state.storage.get('flowers'),
-      this.state.storage.get('recentChat')
+      this.state.storage.get('recentChat'),
+      this.state.storage.get('wearStamps'),
+      this.state.storage.get('worldMode')
     ]);
     if (Array.isArray(w)) {
       this.woods = w;
@@ -62,6 +85,8 @@ export class PlanetRoom {
     }
     this.flowers = Array.isArray(f) ? f : [];
     this.recentChat = Array.isArray(c) ? c : [];
+    this.wearStamps = Array.isArray(ws) ? ws : [];
+    this.worldMode = (wm && typeof wm === 'object') ? { night: !!wm.night } : { night: false };
     this.loaded = true;
   }
 
@@ -78,9 +103,32 @@ export class PlanetRoom {
     }
   }
 
+  flushWearIfNeeded(force = false) {
+    if (!this.wearDirty) return;
+    const now = Date.now();
+    if (force || now - this.lastWearSave >= 2000) {
+      this.wearDirty = false;
+      this.lastWearSave = now;
+      this.state.storage.put('wearStamps', this.wearStamps);
+    }
+  }
+
   async fetch(request) {
     await this.ensureLoaded();
     const url = new URL(request.url);
+    if (url.pathname === '/status') {
+      return new Response(JSON.stringify({
+        ok: true,
+        online: this.sessions.size,
+        woods: this.woods.length,
+        flowers: this.flowers.length,
+        wearStamps: this.wearStamps.length
+      }), {
+        headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }
+      });
+    }
+
+    const mode = (url.searchParams.get('mode') || 'official').toLowerCase() === 'private' ? 'private' : 'official';
     const playerId = (url.searchParams.get('id') || ('p_' + crypto.randomUUID().slice(0, 8))).slice(0, 24);
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -94,14 +142,17 @@ export class PlanetRoom {
 
     const players = [];
     for (const [ws, m] of this.sessions.entries()) {
-      if (ws !== server) players.push({ id: m.id, name: m.name, outfit: m.outfit, p: m.p });
+      if (ws !== server) players.push({ id: m.id, name: m.name, outfit: m.outfit, p: m.p, f: m.f });
     }
     server.send(JSON.stringify({
       type: 'worldSync',
+      mode,
       leaderId: this.leaderId,
       players,
       woods: this.woods,
       flowers: this.flowers,
+      wearStamps: this.wearStamps,
+      worldMode: this.worldMode,
       recentChat: this.recentChat,
       friends: this.friendsSnap,
       td: this.tdSnap
@@ -112,6 +163,11 @@ export class PlanetRoom {
       try { msg = JSON.parse(ev.data); } catch (_) { return; }
       if (!msg || typeof msg !== 'object') return;
       msg.from = meta.id;
+
+      if (msg.type === 'ping') {
+        try { server.send(JSON.stringify({ type: 'pong', t: msg.t || Date.now() })); } catch (_) {}
+        return;
+      }
 
       if (msg.type === 'join' || msg.type === 'state') {
         if (typeof msg.name === 'string') meta.name = msg.name.slice(0, 14);
@@ -125,17 +181,18 @@ export class PlanetRoom {
           outfit: meta.outfit,
           p: meta.p,
           f: meta.f,
-          mv: !!msg.mv
+          mv: !!msg.mv,
+          sl: !!msg.sl
         }, server);
       } else if (msg.type === 'chat' && typeof msg.text === 'string') {
         const text = msg.text.trim().slice(0, 60);
         if (!text) return;
         const entry = { name: meta.name, text, ts: Date.now() };
         this.recentChat.push(entry);
-        if (this.recentChat.length > 20) this.recentChat.shift();
+        if (this.recentChat.length > 40) this.recentChat.shift();
         this.state.storage.put('recentChat', this.recentChat);
         this.broadcast({ type: 'chat', from: meta.id, name: meta.name, outfit: meta.outfit, text }, server);
-      } else if (msg.type === 'woodUpsert' && Array.isArray(msg.dir)) {
+      } else if (msg.type === 'woodUpsert' && Array.isArray(msg.dir) && msg.dir.length === 3) {
         const uid = String(msg.uid || ('w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))).slice(0, 48);
         const rec = {
           uid,
@@ -145,14 +202,14 @@ export class PlanetRoom {
           r0: msg.r0 != null ? msg.r0 : null,
           r1: msg.r1 != null ? msg.r1 : null,
           mode: msg.mode || 0,
-          base: msg.base || 0,
+          base: Number(msg.base) || 0,
           organized: !!msg.organized,
           dir: msg.dir,
-          fwd: Array.isArray(msg.fwd) ? msg.fwd : [1, 0, 0]
+          fwd: Array.isArray(msg.fwd) && msg.fwd.length === 3 ? msg.fwd : [1, 0, 0]
         };
         this.woods = this.woods.filter((w) => w.uid !== uid && !(rec.isBlock && w.isBlock && w.gx === rec.gx && w.gz === rec.gz && w.layer === rec.layer));
         this.woods.push(rec);
-        if (this.woods.length > 180) this.woods.shift();
+        if (this.woods.length > 600) this.woods.shift();
         this.state.storage.put('woods', this.woods);
         this.broadcast({ type: 'woodUpsert', from: meta.id, ...rec }, server);
       } else if (msg.type === 'woodRemove' && typeof msg.uid === 'string') {
@@ -160,7 +217,7 @@ export class PlanetRoom {
         this.woods = this.woods.filter((w) => w.uid !== msg.uid);
         if (this.woods.length !== prevLen) this.state.storage.put('woods', this.woods);
         this.broadcast({ type: 'woodRemove', from: meta.id, uid: msg.uid }, server);
-      } else if (msg.type === 'block' && Array.isArray(msg.dir)) {
+      } else if (msg.type === 'block' && Array.isArray(msg.dir) && msg.dir.length === 3) {
         const uid = 'b_' + msg.gx + '_' + msg.gz + '_' + msg.layer;
         const rec = {
           uid, isBlock: true, style: msg.style || 0,
@@ -170,15 +227,54 @@ export class PlanetRoom {
         };
         this.woods = this.woods.filter((w) => w.uid !== uid);
         this.woods.push(rec);
-        if (this.woods.length > 180) this.woods.shift();
+        if (this.woods.length > 600) this.woods.shift();
         this.state.storage.put('woods', this.woods);
         this.broadcast({ type: 'woodUpsert', from: meta.id, ...rec }, server);
-      } else if (msg.type === 'flower' && Array.isArray(msg.dir)) {
-        const rec = { kind: msg.kind || 'cosmos', stage: msg.stage || 2, dir: msg.dir, lilyIdx: msg.lilyIdx || 0 };
-        this.flowers.push(rec);
-        if (this.flowers.length > 80) this.flowers.shift();
+      } else if ((msg.type === 'flowerUpsert' || msg.type === 'flower') && Array.isArray(msg.dir) && msg.dir.length === 3) {
+        const uid = String(msg.uid || ('fl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))).slice(0, 48);
+        const rec = {
+          uid,
+          kind: typeof msg.kind === 'string' ? msg.kind.slice(0, 16) : 'cosmos',
+          stage: Math.max(0, Math.min(6, Number(msg.stage) || 1)),
+          dir: msg.dir,
+          lilyIdx: Number(msg.lilyIdx) || 0,
+          variantId: typeof msg.variantId === 'string' ? msg.variantId.slice(0, 20) : ''
+        };
+        const existingIdx = this.flowers.findIndex((f) =>
+          (f.uid && f.uid === uid) ||
+          (Array.isArray(f.dir) && (f.dir[0] * rec.dir[0] + f.dir[1] * rec.dir[1] + f.dir[2] * rec.dir[2]) > 0.9996)
+        );
+        if (existingIdx >= 0) {
+          this.flowers[existingIdx] = {
+            ...this.flowers[existingIdx],
+            ...rec,
+            stage: Math.max(this.flowers[existingIdx].stage || 0, rec.stage)
+          };
+        } else {
+          this.flowers.push(rec);
+          if (this.flowers.length > 240) this.flowers.shift();
+        }
         this.state.storage.put('flowers', this.flowers);
-        this.broadcast(msg, server);
+        this.broadcast({ type: 'flowerUpsert', from: meta.id, ...rec }, server);
+      } else if (msg.type === 'treeShake' && typeof msg.treeIdx === 'number') {
+        this.broadcast({ type: 'treeShake', from: meta.id, treeIdx: msg.treeIdx | 0 }, server);
+      } else if (msg.type === 'wear' && Array.isArray(msg.d) && msg.d.length === 3) {
+        const m = Math.max(0.5, Math.min(6, Number(msg.m) || 1));
+        const stamp = [
+          Math.round(msg.d[0] * 10000) / 10000,
+          Math.round(msg.d[1] * 10000) / 10000,
+          Math.round(msg.d[2] * 10000) / 10000,
+          m
+        ];
+        this.wearStamps.push(stamp);
+        if (this.wearStamps.length > 2000) this.wearStamps.shift();
+        this.wearDirty = true;
+        this.flushWearIfNeeded(false);
+        this.broadcast({ type: 'wear', from: meta.id, d: msg.d, m }, server);
+      } else if (msg.type === 'worldMode' && meta.id === this.leaderId) {
+        this.worldMode = { night: !!msg.night };
+        this.state.storage.put('worldMode', this.worldMode);
+        this.broadcast({ type: 'worldMode', from: meta.id, night: this.worldMode.night }, server);
       } else if (msg.type === 'friendsSync' && meta.id === this.leaderId) {
         this.friendsSnap = { active: !!msg.active, list: Array.isArray(msg.list) ? msg.list.slice(0, 6) : [] };
         this.broadcast({ type: 'friendsSync', from: meta.id, ...this.friendsSnap }, server);
@@ -195,10 +291,10 @@ export class PlanetRoom {
           type: 'tdHit',
           from: meta.id,
           cid: msg.cid,
-          dmg: Math.min(200, Math.max(1, Number(msg.dmg) || 28)),
+          dmg: Math.min(250, Math.max(1, Number(msg.dmg) || 28)),
           popColor: typeof msg.popColor === 'string' ? msg.popColor.slice(0, 16) : '#38bdf8'
         }, server);
-      } else if (msg.type === 'slashFx' && Array.isArray(msg.p)) {
+      } else if (msg.type === 'slashFx' && Array.isArray(msg.p) && msg.p.length === 3) {
         this.broadcast({ type: 'slashFx', from: meta.id, p: msg.p }, server);
       }
     });
@@ -206,6 +302,7 @@ export class PlanetRoom {
     const cleanup = () => {
       if (!this.sessions.has(server)) return;
       this.sessions.delete(server);
+      this.flushWearIfNeeded(true);
       this.broadcast({ type: 'leave', from: meta.id });
       if (meta.id === this.leaderId) {
         this.leaderId = this.recomputeLeader();

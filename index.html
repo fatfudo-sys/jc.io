@@ -2248,15 +2248,37 @@
     #mp-toggle-btn:hover { background: rgba(30, 38, 52, 0.88); transform: translateY(-1px); }
     #mp-toggle-btn.is-online { border-color: rgba(52, 211, 153, 0.6); box-shadow: 0 0 18px rgba(16, 185, 129, 0.28); }
     #mp-panel {
-      position: fixed; top: 58px; right: 16px; width: 280px; max-width: calc(100vw - 32px); z-index: 49;
-      display: none; flex-direction: column; gap: 9px; padding: 14px; border-radius: 16px;
-      background: rgba(16, 20, 28, 0.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      position: fixed; top: 58px; right: 16px; width: 304px; max-width: calc(100vw - 32px); z-index: 49;
+      display: none; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px;
+      background: rgba(16, 20, 28, 0.90); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(255,255,255,0.15); color: #f1f5f9;
       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
       box-shadow: 0 18px 46px rgba(0,0,0,0.48);
     }
     #mp-panel.is-open { display: flex; }
     .mp-title { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .mp-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.09); }
+    .mp-tab {
+      flex: 1; padding: 6px 8px; border-radius: 8px; border: none; background: transparent;
+      color: #94a3b8; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: background 0.15s, color 0.15s;
+    }
+    .mp-tab:hover { color: #e2e8f0; }
+    .mp-tab.is-active { background: rgba(56,189,248,0.22); color: #e0f2fe; box-shadow: inset 0 0 0 1px rgba(56,189,248,0.38); }
+    .mp-sub-label { font-size: 10.5px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; }
+    .mp-channel-row { display: flex; gap: 5px; }
+    .mp-chip-btn {
+      flex: 1; padding: 5px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06); color: #cbd5e1; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .mp-chip-btn.is-active { background: rgba(16,185,129,0.24); border-color: rgba(52,211,153,0.5); color: #a7f3d0; }
+    .mp-role-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; }
+    .mp-role-badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .mp-role-master { background: rgba(251,191,36,0.2); border: 1px solid rgba(251,191,36,0.45); color: #fde68a; }
+    .mp-role-guest { background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.4); color: #bae6fd; }
+    .mp-meta-pill { font-size: 10.5px; color: #94a3b8; font-family: ui-monospace, monospace; }
     .mp-input {
       width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 9px;
       background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
@@ -2276,10 +2298,14 @@
     .mp-code-box {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
       padding: 8px 10px; border-radius: 10px; background: rgba(16,185,129,0.14); border: 1px solid rgba(52,211,153,0.35);
-      font-family: ui-monospace, monospace; font-size: 14px; font-weight: 700; color: #6ee7b7;
+      font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700; color: #6ee7b7;
     }
     .mp-peers { display: flex; flex-wrap: wrap; gap: 4px; }
     .mp-peer-chip { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.09); color: #e2e8f0; }
+    .mp-rule-note {
+      font-size: 10.5px; line-height: 1.4; padding: 6px 8px; border-radius: 9px;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: #cbd5e1;
+    }
     #mp-chat-wrap {
       position: fixed; left: 16px; bottom: 16px; width: 280px; max-width: calc(100vw - 32px); z-index: 46;
       display: none; flex-direction: column; gap: 6px;
@@ -9409,11 +9435,13 @@ return {
       wearTexture.magFilter = THREE.LinearFilter;
       wearTexture.needsUpdate = true;
       // Each stamp wears the grass under the character's feet a little; one walk across a spot adds up to about 1%
-      function stampWear(d) {
+      function stampWear(d, multOverride, isRemote) {
         const cx = ((d.dot(WEAR_A) / WEAR_SPAN) * 0.5 + 0.5) * WEAR_SIZE;
         const cy = ((d.dot(WEAR_B) / WEAR_SPAN) * 0.5 + 0.5) * WEAR_SIZE;
         const R = 6.5; // texels (a track roughly as wide as the character)
-        const wearMult = (typeof isMiddleStudentOutfit === 'function' && isMiddleStudentOutfit()) ? 5.0 : 1.0;
+        const wearMult = (typeof multOverride === 'number' && multOverride > 0)
+          ? multOverride
+          : ((typeof isMiddleStudentOutfit === 'function' && isMiddleStudentOutfit()) ? 5.0 : 1.0);
         for (let y = Math.floor(cy - R); y <= Math.ceil(cy + R); y++) {
           if (y < 0 || y >= WEAR_SIZE) continue;
           for (let x = Math.floor(cx - R); x <= Math.ceil(cx + R); x++) {
@@ -9427,6 +9455,7 @@ return {
           }
         }
         wearTexture.needsUpdate = true;
+        if (!isRemote && typeof mpBroadcastWear === 'function') mpBroadcastWear(d, wearMult);
       }
       function sampleWear(d) {
         const cx = Math.floor(((d.dot(WEAR_A) / WEAR_SPAN) * 0.5 + 0.5) * WEAR_SIZE);
@@ -13636,8 +13665,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           l = { mesh: new THREE.Mesh(asBlock ? mcBlockGeo : logGeo, asBlock ? getMcBlockMaterial(blockStyle) : logMat) };
           planetScene.add(l.mesh);
         }
+        l.uid = (typeof mpMakeUid === 'function') ? mpMakeUid('w') : ('w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
         l.isBlock = asBlock;
         l.blockStyle = blockStyle;
+        l.organized = false;
         l.gx = 0; l.gz = 0; l.layer = 0;
         // land a couple of steps from the trunk, on dry ground, toward the character when possible
         const toHero = _pa.copy(hero.pos).addScaledVector(tree.dir, -hero.pos.dot(tree.dir));
@@ -13658,6 +13689,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
       function shakeTree(tree) {
         tree.shake = 1;
+        if (typeof mpBroadcastTreeShake === 'function') mpBroadcastTreeShake(tree);
         tree.hits++;
         if (tree.hits >= SHAKES_PER_LOG) { tree.hits = 0; dropLogFrom(tree); }
         // Low chance to shake loose a squirrel's favorite acorn!
@@ -13906,6 +13938,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         refreshMirrorVisuals();
         document.body.classList.toggle('outfit-photographer', o.id === 'photographer');
         if (typeof syncTowerDefenseOutfit === 'function') syncTowerDefenseOutfit(o.id);
+        if (typeof mpOnLocalOutfitChange === 'function') mpOnLocalOutfitChange(o.id);
       }
       if (mirrorGridEl) {
         HERO_OUTFITS.forEach((o, idx) => {
@@ -15420,6 +15453,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const variant = rollFlowerVariant();
           const lilyColor = kind === 'lily' ? LILY_COLORS[Math.floor(Math.random() * LILY_COLORS.length)] : null;
           const sp = {
+            uid: (typeof mpMakeUid === 'function') ? mpMakeUid('fl') : ('fl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
             kind,
             maxStage: kind === 'sunflower' ? 6 : 5,
             dir: dirVec.clone(),
@@ -15459,9 +15493,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (growing.stage === 0) {
             growing.sproutT = 0;
             setFlowerStage(growing, 1);
+            if (typeof mpBroadcastFlower === 'function') mpBroadcastFlower(growing);
             heroBubble.show('發芽了！(1/5) 🌱', 1.8);
           } else {
             setFlowerStage(growing, growing.stage + 1);
+            if (typeof mpBroadcastFlower === 'function') mpBroadcastFlower(growing);
             const bloomText = growing.kind === 'lily' ? `開出${(growing.lilyColor && growing.lilyColor.name) || '百合花'}！（怪走過會爆炸）💥` : (growing.variant.kind === 'redGlow' ? '稀有！發紅光的花 ✨' : growing.variant.kind === 'goldGlow' ? '傳說！發金光的花 ✨' : growing.variant.kind === 'yellow' ? '開出黃花了！🌼' : '開出白花了！🌼');
             const msgs = ['', '發芽了！(1/5) 🌱', '長大了！(2/5) 🌿', '越長越高！(3/5) 🌿', '含苞待放！(4/5) 🌷', bloomText];
             heroBubble.show(msgs[growing.stage], 2.2);
@@ -15523,7 +15559,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const sp = flowerSpots[i];
           if (sp.stage === 0) {
             sp.sproutT -= dt;
-            if (sp.sproutT <= 0) setFlowerStage(sp, 1);
+            if (sp.sproutT <= 0) {
+              setFlowerStage(sp, 1);
+              if (typeof mpBroadcastFlower === 'function') mpBroadcastFlower(sp);
+            }
           }
           if (sp.puddle && sp.puddle.material.opacity > 0.01) {
             sp.puddle.material.opacity = Math.max(0, sp.puddle.material.opacity - dt * 0.08);
@@ -15614,7 +15653,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function currentAction() {
         if (hero.mode !== 'walk' || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return null;
         if (carried) return { kind: 'place' };
-        if (tdState.active && !tdState.lost && tdState.crocs.some((c) => surfDist(hero.pos, c.pos) < (c.isBoss ? 4.4 : 3.4))) return { kind: 'slash' };
+        const canSlash = (typeof isWarriorOutfit === 'function' ? isWarriorOutfit() : true) && !tdState.lost;
+        if (canSlash && tdState.active && tdState.crocs.some((c) => surfDist(hero.pos, c.pos) < (c.isBoss ? 4.4 : 3.4))) return { kind: 'slash' };
         const log = nearestLog(1.9);
         if (log) return { kind: 'pick', log };
         if (mirrorSpot && surfDist(hero.pos, mirrorSpot.dir) < 3.1) return { kind: 'mirror' };
@@ -15626,7 +15666,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (cliffAhead()) return { kind: 'jump' };
         const tree = nearestTree(2.4);
         if (tree) return { kind: 'shake', tree };
-        if (tdState.active && !tdState.lost) return { kind: 'slash' };
+        if (canSlash && (tdState.active || (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()))) return { kind: 'slash' };
         return null;
       }
       function doAction() {
@@ -15636,6 +15676,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (act.kind === 'place') {
           const l = carried;
           carried = null;
+          if (!l.uid && typeof mpMakeUid === 'function') l.uid = mpMakeUid('w');
           if (l.isBlock) {
             const res = computeBlockPlacement(l.dir, l);
             l.gx = res.gx;
@@ -15645,16 +15686,19 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             l.r1 = res.r1;
             l.base = res.base;
             l.state = 'ground';
+            l.organized = true;
             settleLog(l);
             l.pop = 1;
-            if (typeof mpBroadcastBlock === 'function' && l.isBlock && !l.isCustomCraft) mpBroadcastBlock(l);
+            if (!l.isCustomCraft && typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
           } else {
             l.mode = carryMode;
             const res = computeLogPlacement(l.dir, l.fwd, l.mode, l);
             l.base = res.base;
             l.state = 'ground';
+            l.organized = true;
             settleLog(l);
             l.pop = 1;
+            if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
           }
         } else if (act.kind === 'mirror') {
           openMirrorModal();
@@ -15676,6 +15720,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           carried = act.log;
           carried.state = 'carried';
           carryMode = carried.mode;
+          if (!carried.isCustomCraft && carried.uid && typeof mpBroadcastWoodRemove === 'function') {
+            mpBroadcastWoodRemove(carried.uid);
+          }
           if (carried.isBlock && !carried.isCustomCraft && carried.mesh.geometry !== mcCarryGeo) {
             if (carried.mesh.geometry) carried.mesh.geometry.dispose();
             carried.mesh.geometry = mcCarryGeo;
@@ -15826,6 +15873,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           e.preventDefault();
           const dead = carried;
           carried = null;
+          if (!dead.isCustomCraft && dead.uid && typeof mpBroadcastWoodRemove === 'function') mpBroadcastWoodRemove(dead.uid);
           if (dead.mesh && dead.mesh.parent) dead.mesh.parent.remove(dead.mesh);
           const idx = logs.indexOf(dead);
           if (idx >= 0) logs.splice(idx, 1);
@@ -15915,6 +15963,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                   l.base = stackBase(l.dir, l, l.fwd, 0);
                 }
                 settleLog(l);
+                if (!l.isCustomCraft && typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
                 continue;
               }
             }
@@ -17495,12 +17544,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         grp.position.copy(dirVec).multiplyScalar(PLANET_R + h);
         grp.quaternion.setFromUnitVectors(UP, dirVec);
         planetScene.add(grp);
-        const isNightNow = (typeof isDesignStudentOutfit === 'function' && isDesignStudentOutfit());
+        const isNightNow = (typeof isWorldNightActive === 'function' ? isWorldNightActive() : (typeof isDesignStudentOutfit === 'function' && isDesignStudentOutfit()));
         const roll = Math.random();
         const kind = isNightNow ? 'mushroom' : (sampleWear(dirVec) >= 0.78 ? 'sunflower' : (roll < 0.48 ? 'lily' : 'cosmos'));
         const variant = rollFlowerVariant();
         const lilyColor = kind === 'lily' ? LILY_COLORS[Math.floor(Math.random() * LILY_COLORS.length)] : null;
         const sp = {
+          uid: (typeof mpMakeUid === 'function') ? mpMakeUid('fl') : ('fl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
           kind,
           maxStage: kind === 'sunflower' ? 6 : 5,
           dir: dirVec.clone(),
@@ -17520,12 +17570,28 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         flowerSpots.push(sp);
         const initStage = kind === 'sunflower' ? 4 : (3 + Math.floor(Math.random() * 3));
         setFlowerStage(sp, initStage);
+        if (typeof mpBroadcastFlower === 'function') mpBroadcastFlower(sp);
         friendSay(f, kind === 'lily' ? '幫你種百合花!' : (kind === 'sunflower' ? '種太陽花!' : '種朵花給你!'), 2.2);
       }
 
       const _frVecA = new THREE.Vector3(), _frVecB = new THREE.Vector3(), _frRight = new THREE.Vector3();
       function updateSchoolFriends(dt, elapsed) {
         if (!dt) return;
+        // Guests do not spawn or simulate local school friends; they see Master's synced friends
+        if (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()) {
+          for (let i = 0; i < schoolFriends.length; i++) {
+            const f = schoolFriends[i];
+            f.sp.visible = false;
+            f.tag.sp.visible = false;
+            if (f.carriedLog) {
+              f.carriedLog.state = 'ground';
+              f.carriedLog.claimedBy = null;
+              settleLog(f.carriedLog);
+              f.carriedLog = null;
+            }
+          }
+          return;
+        }
         const studentOn = isMiddleStudentOutfit();
         // Spawn the 3 school friends randomly out of the school when wearing Middle Schooler outfit!
         if (studentOn) {
@@ -17613,6 +17679,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                 l.claimedBy = null;
                 settleLog(l);
                 l.pop = 1;
+                if (!l.isCustomCraft && typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
                 f.carriedLog = null;
                 f.state = 'wander';
                 f.waitT = 1.2;
@@ -17719,19 +17786,66 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       // =========================================================================
-      // ---- Real-Time WebRTC Multiplayer System (PeerJS — Works on GitHub Pages!) ----
+      // ---- Real-Time Multiplayer System v2 (24/7 Public Server + Private Server) ----
       // =========================================================================
+      const MP_DEFAULT_WS_URL = 'wss://johnny-planet-24x7.workers.dev';
+      const _mpParams = new URLSearchParams(window.location.search);
       const mpState = {
+        transport: 'none',     // 'none' | 'ws' | 'p2p'
+        serverMode: 'public',  // 'public' | 'private'
+        ws: null,
+        wsUrl: (() => {
+          const q = _mpParams.get('ws');
+          if (q && /^wss?:\/\//i.test(q)) { try { localStorage.setItem('jc_mp_ws_url', q); } catch (_) {} return q; }
+          try { return localStorage.getItem('jc_mp_ws_url') || MP_DEFAULT_WS_URL; } catch (_) { return MP_DEFAULT_WS_URL; }
+        })(),
+        wsReconnectTimer: null,
+        wsReconnectAttempts: 0,
+        wsManualClose: false,
+        wsPingTimer: null,
+        pingMs: null,
         peer: null,
         isHost: false,
+        isMaster: false,
+        leaderId: '',
         connected: false,
         roomCode: '',
-        myId: '',
+        publicChannel: 'PUBLIC-1',
+        privateUse24h: false,
+        myId: 'p_' + Math.random().toString(36).slice(2, 10),
         myName: (() => { try { return localStorage.getItem('jc_mp_name') || '旅人'; } catch (_) { return '旅人'; } })(),
-        conns: new Map(),      // peerId -> DataConnection (Host holds all guests; Guest holds host conn)
-        remotes: new Map(),    // peerId -> { id, name, outfitId, pos, targetPos, fwd, animT, moving, facing, sp, tex, tag, tagTimer }
-        lastSendT: 0
+        conns: new Map(),         // peerId -> DataConnection (P2P)
+        remotes: new Map(),       // peerId -> { id, name, outfitId, pos, targetPos, fwd, targetFwd, animT, moving, sp, tex, tag, tagTimer, slashT }
+        remoteFriends: new Map(), // fid -> { id, name, pos, targetPos, fwd, targetFwd, animT, moving, sp, tex, tag }
+        worldNight: false,
+        remoteTdRem: 0,
+        wearLog: [],              // P2P Host recent wear stamps for late-joining guests
+        uidSeq: 0,
+        lastSendT: 0,
+        lastWearSendT: 0,
+        lastTdSendT: 0,
+        lastFriendsSendT: 0,
+        wasMoving: false
       };
+
+      function mpMakeUid(prefix) {
+        mpState.uidSeq++;
+        return `${prefix}_${mpState.myId.slice(0, 8)}_${Date.now().toString(36)}_${mpState.uidSeq}`;
+      }
+
+      // World Master = Solo (唯一用家), OR sole player in room (唯一用家), OR Master (Host / leaderId)
+      function isWorldMaster() {
+        if (!mpState.connected) return true;
+        if (mpState.remotes.size === 0) return true;
+        return !!mpState.isMaster;
+      }
+      function isMultiplayerGuest() {
+        return mpState.connected && !isWorldMaster();
+      }
+      function isWorldNightActive() {
+        if (isWorldMaster()) return typeof isDesignStudentOutfit === 'function' && isDesignStudentOutfit();
+        return !!mpState.worldNight;
+      }
 
       // Build Multiplayer UI elements
       const mpToggleBtn = document.createElement('button');
@@ -17743,29 +17857,65 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       mpPanel.id = 'mp-panel';
       mpPanel.innerHTML = `
         <div class="mp-title">
-          <span>🌐 星球多人連線（即時互動）</span>
+          <span>🌐 星球多人連線</span>
           <button id="mp-close-x" style="background:none;border:none;color:#94a3b8;font-size:15px;cursor:pointer;">✕</button>
         </div>
         <input id="mp-name-in" class="mp-input" maxlength="14" placeholder="你的暱稱（例如 Johnny）" value="">
         <div id="mp-lobby-view" style="display:flex;flex-direction:column;gap:7px;">
-          <button id="mp-host-btn" class="mp-btn mp-btn-green">🏠 建立房間（房主）</button>
-          <div class="mp-row">
-            <input id="mp-room-in" class="mp-input" maxlength="10" placeholder="輸入房號 (如 JC-1234)" style="flex:1.2;text-transform:uppercase;">
-            <button id="mp-join-btn" class="mp-btn mp-btn-primary" style="flex:0.8;">加入</button>
+          <div class="mp-tabs">
+            <button type="button" class="mp-tab is-active" id="mp-tab-public">🌍 24hr 官方空間</button>
+            <button type="button" class="mp-tab" id="mp-tab-private">🔒 個人伺服器</button>
+          </div>
+          <div id="mp-pane-public" style="display:flex;flex-direction:column;gap:6px;">
+            <div class="mp-sub-label">
+              <span>🌍 24 小時官方唯一空間（永久記錄）</span>
+              <button type="button" id="mp-ws-cfg-toggle" style="background:none;border:none;color:#38bdf8;font-size:10.5px;cursor:pointer;">⚙️ 網址</button>
+            </div>
+            <div class="mp-rule-note" id="mp-official-info" style="background:rgba(16,185,129,0.10);border-color:rgba(52,211,153,0.28);color:#d1fae5;">
+              ✨ 預設長期運行 · 所有人進入皆可編輯木方塊／圓木、種花與草地，改動<b>永久保存</b>。
+            </div>
+            <div id="mp-ws-cfg-box" style="display:none;flex-direction:column;gap:4px;">
+              <input id="mp-ws-url-in" class="mp-input" placeholder="wss://你的worker.workers.dev" style="font-size:11px;">
+            </div>
+            <button id="mp-public-join-btn" class="mp-btn mp-btn-green">🚀 進入 24hr 官方唯一空間</button>
+          </div>
+          <div id="mp-pane-private" style="display:none;flex-direction:column;gap:6px;">
+            <div class="mp-rule-note">
+              ✨ <b>全新設計空間</b>：建立全新空白星球房間，生成房號與連結邀請朋友一起玩。
+            </div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;">
+              <input id="mp-priv-24h" type="checkbox" style="accent-color:#38bdf8;">
+              <span>使用 24hr 伺服器保存此個人房間</span>
+            </label>
+            <button id="mp-host-btn" class="mp-btn mp-btn-green">✨ 建立全新個人房間（Master）</button>
+            <div class="mp-row">
+              <input id="mp-room-in" class="mp-input" maxlength="16" placeholder="輸入個人房號 (如 JC-1234)" style="flex:1.2;text-transform:uppercase;">
+              <button id="mp-join-btn" class="mp-btn mp-btn-primary" style="flex:0.8;">加入</button>
+            </div>
+          </div>
+          <div class="mp-rule-note">
+            🌱 <b>單人模式</b>：不加入伺服器即為從新開始的單人體驗<br>
+            👑 <b>權限</b>：晚間模式與防塔模式僅限 Master 或唯一用家控制
           </div>
         </div>
         <div id="mp-active-view" style="display:none;flex-direction:column;gap:7px;">
+          <div class="mp-role-row">
+            <span id="mp-role-badge" class="mp-role-badge mp-role-master">👑 Master</span>
+            <span id="mp-meta-pill" class="mp-meta-pill">30Hz · --ms</span>
+          </div>
           <div class="mp-code-box">
-            <span id="mp-code-txt">JC-0000</span>
+            <span id="mp-code-txt">OFFICIAL</span>
             <button id="mp-copy-link" class="mp-btn" style="flex:none;padding:4px 8px;font-size:11px;">🔗 複製邀請連結</button>
           </div>
           <div class="mp-peers" id="mp-peers-list"></div>
-          <button id="mp-leave-btn" class="mp-btn mp-btn-danger">🔌 離開房間</button>
+          <div id="mp-active-rule" class="mp-rule-note"></div>
+          <button id="mp-leave-btn" class="mp-btn mp-btn-danger">🔌 離開伺服器（回到全新單人）</button>
         </div>
-        <div class="mp-status" id="mp-status-txt">建立房間並把連結傳給朋友，即可在同一個 3D 星球上即時走動、聊天、合蓋方塊與種花！</div>
+        <div class="mp-status" id="mp-status-txt">目前為單人體驗；可隨時進入 24hr 官方唯一空間，或建立全新個人房間！</div>
       `;
       document.body.appendChild(mpPanel);
       mpPanel.querySelector('#mp-name-in').value = mpState.myName;
+      mpPanel.querySelector('#mp-ws-url-in').value = mpState.wsUrl;
 
       const mpChatWrap = document.createElement('div');
       mpChatWrap.id = 'mp-chat-wrap';
@@ -17773,9 +17923,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         <div id="mp-chat-log"></div>
         <div class="mp-emotes">
           <button class="mp-emote-btn" data-em="👋 哈囉!">👋</button>
-          <button class="mp-emote-btn" data-em="❤️ 好讚!">❤️</button>
-          <button class="mp-emote-btn" data-em="👏 拍手!">👏</button>
-          <button class="mp-emote-btn" data-em="✨ 酷喔!">✨</button>
+          <button class="mp-emote-btn" data-em="🪵 一起蓋木屋!">🪵</button>
+          <button class="mp-emote-btn" data-em="🌸 種花時間!">🌸</button>
+          <button class="mp-emote-btn" data-em="⚔️ 一起防塔!">⚔️</button>
+          <button class="mp-emote-btn" data-em="✨ 好讚!">✨</button>
         </div>
         <form id="mp-chat-form">
           <input id="mp-chat-in" class="mp-input" maxlength="60" placeholder="輸入訊息按 Enter 聊天...">
@@ -17797,19 +17948,40 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         row.appendChild(b);
         row.appendChild(document.createTextNode(text));
         log.appendChild(row);
-        while (log.children.length > 24) log.removeChild(log.firstChild);
+        while (log.children.length > 28) log.removeChild(log.firstChild);
         log.scrollTop = log.scrollHeight;
       }
       function syncMpUI() {
         const online = mpState.connected;
         mpToggleBtn.classList.toggle('is-online', online);
         const totalPlayers = 1 + mpState.remotes.size;
-        mpToggleBtn.querySelector('#mp-btn-txt').textContent = online ? `${totalPlayers} 人在線 (${mpState.roomCode})` : '多人連線';
+        const isOfficial = mpState.serverMode === 'official' || mpState.serverMode === 'public';
+        const modeIcon = isOfficial ? '🌍' : '🔒';
+        const shortRoom = isOfficial ? '24hr官方' : mpState.roomCode;
+        mpToggleBtn.querySelector('#mp-btn-txt').textContent = online
+          ? `${modeIcon} ${totalPlayers}人在線 (${shortRoom})`
+          : '多人連線';
         mpPanel.querySelector('#mp-lobby-view').style.display = online ? 'none' : 'flex';
         mpPanel.querySelector('#mp-active-view').style.display = online ? 'flex' : 'none';
         mpChatWrap.classList.toggle('is-on', online);
         if (online) {
-          mpPanel.querySelector('#mp-code-txt').textContent = mpState.roomCode;
+          const master = isWorldMaster();
+          const roleEl = mpPanel.querySelector('#mp-role-badge');
+          roleEl.className = 'mp-role-badge ' + (master ? 'mp-role-master' : 'mp-role-guest');
+          roleEl.textContent = master
+            ? (mpState.remotes.size === 0 ? '👑 Master（唯一用家）' : '👑 Master（房主）')
+            : '👤 Guest（訪客）';
+          const metaEl = mpPanel.querySelector('#mp-meta-pill');
+          const modeTxt = mpState.transport === 'ws'
+            ? (isOfficial ? '24hr官方永久' : '24hr個人房')
+            : '個人私房';
+          const pingTxt = mpState.pingMs != null ? `${mpState.pingMs}ms` : '30Hz';
+          metaEl.textContent = `${modeTxt} · ${pingTxt}`;
+          mpPanel.querySelector('#mp-code-txt').textContent = isOfficial ? '🌍 24hr 官方唯一空間' : `🔒 ${mpState.roomCode}`;
+          const ruleEl = mpPanel.querySelector('#mp-active-rule');
+          ruleEl.innerHTML = master
+            ? '👑 你是 <b>Master</b>：可控制<b>晚間模式</b>（設計學生）與<b>防塔模式</b>（戰士），並與大家共享木方塊／圓木與花！'
+            : '👤 你是 <b>Guest</b>：換裝僅影響<b>種花、景深、搖木、減草地、攻擊</b>；晚間模式與防塔模式由 Master 控制。';
           const plist = mpPanel.querySelector('#mp-peers-list');
           plist.innerHTML = '';
           const addChip = (label) => {
@@ -17818,8 +17990,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             c.textContent = label;
             plist.appendChild(c);
           };
-          addChip(`🟢 ${mpState.myName} (你)`);
-          mpState.remotes.forEach((r) => addChip(`🔵 ${r.name || '朋友'}`));
+          addChip(`${master ? '👑' : '🟢'} ${mpState.myName} (你)`);
+          mpState.remotes.forEach((r) => {
+            const isPeerMaster = !master && (r.id === mpState.leaderId);
+            addChip(`${isPeerMaster ? '👑' : '🔵'} ${r.name || '朋友'}`);
+          });
         }
       }
 
@@ -17835,7 +18010,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (outfitId && r.outfitId !== outfitId) {
             r.outfitId = outfitId;
             const img = getOutfitImgById(outfitId);
-            if (img) { r.tex.image = img; r.tex.needsUpdate = true; }
+            if (img && r.slashT <= 0) { r.tex.image = img; r.tex.needsUpdate = true; }
           }
           return r;
         }
@@ -17866,8 +18041,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           pos: CONTINENT_DIR.clone(),
           targetPos: CONTINENT_DIR.clone(),
           fwd: new THREE.Vector3(0, 0, 1),
+          targetFwd: new THREE.Vector3(0, 0, 1),
           moving: false,
           animT: 0,
+          slashT: 0,
           sp,
           tex,
           tag,
@@ -17887,8 +18064,22 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         syncMpUI();
       }
 
+      function clearRemoteFriends() {
+        mpState.remoteFriends.forEach((rf) => {
+          planetScene.remove(rf.sp);
+          planetScene.remove(rf.tag.sp);
+        });
+        mpState.remoteFriends.clear();
+      }
+
       function mpSendRaw(msg, excludePeerId) {
         if (!mpState.connected) return;
+        if (mpState.transport === 'ws') {
+          if (mpState.ws && mpState.ws.readyState === WebSocket.OPEN) {
+            try { mpState.ws.send(JSON.stringify(msg)); } catch (_) {}
+          }
+          return;
+        }
         mpState.conns.forEach((conn, pid) => {
           if (pid === excludePeerId) return;
           if (conn && conn.open) {
@@ -17897,50 +18088,229 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         });
       }
 
-      function mpBroadcastBlock(l) {
-        if (!mpState.connected) return;
-        mpSendRaw({
-          type: 'block',
-          from: mpState.myId,
-          gx: l.gx, gz: l.gz, layer: l.layer,
-          r0: l.r0, r1: l.r1,
+      function mpSerializeWood(l) {
+        if (!l.uid) l.uid = mpMakeUid('w');
+        return {
+          uid: l.uid,
+          isBlock: !!l.isBlock,
           style: l.blockStyle || 0,
-          dir: [l.dir.x, l.dir.y, l.dir.z]
-        });
+          gx: l.gx || 0, gz: l.gz || 0, layer: l.layer || 0,
+          r0: l.r0 != null ? l.r0 : null,
+          r1: l.r1 != null ? l.r1 : null,
+          mode: l.mode || 0,
+          base: l.base || 0,
+          organized: !!l.organized,
+          dir: [l.dir.x, l.dir.y, l.dir.z],
+          fwd: l.fwd ? [l.fwd.x, l.fwd.y, l.fwd.z] : [1, 0, 0]
+        };
+      }
+
+      function mpBroadcastWoodUpsert(l) {
+        if (!mpState.connected || !l || l.isCustomCraft) return;
+        mpSendRaw({ type: 'woodUpsert', from: mpState.myId, ...mpSerializeWood(l) });
+      }
+      function mpBroadcastBlock(l) { mpBroadcastWoodUpsert(l); }
+
+      function mpBroadcastWoodRemove(uid) {
+        if (!mpState.connected || !uid) return;
+        mpSendRaw({ type: 'woodRemove', from: mpState.myId, uid });
+      }
+
+      function mpSerializeFlower(sp) {
+        if (!sp.uid) sp.uid = mpMakeUid('fl');
+        return {
+          uid: sp.uid,
+          kind: sp.kind || 'cosmos',
+          stage: Math.max(0, sp.stage || 0),
+          dir: [sp.dir.x, sp.dir.y, sp.dir.z],
+          lilyIdx: sp.lilyColor ? Math.max(0, LILY_COLORS.indexOf(sp.lilyColor)) : 0,
+          variantId: sp.variant && sp.variant.id ? sp.variant.id : ''
+        };
       }
 
       function mpBroadcastFlower(sp) {
-        if (!mpState.connected) return;
+        if (!mpState.connected || !sp) return;
+        mpSendRaw({ type: 'flowerUpsert', from: mpState.myId, ...mpSerializeFlower(sp) });
+      }
+
+      function mpBroadcastTreeShake(tree) {
+        if (!mpState.connected || !tree) return;
+        const idx = shakeTrees.indexOf(tree);
+        if (idx >= 0) mpSendRaw({ type: 'treeShake', from: mpState.myId, treeIdx: idx });
+      }
+
+      function mpBroadcastWear(d, mult) {
+        if (!mpState.connected || !d) return;
+        const now = performance.now();
+        if (now - mpState.lastWearSendT < 110) return;
+        mpState.lastWearSendT = now;
+        const stamp = [
+          Math.round(d.x * 10000) / 10000,
+          Math.round(d.y * 10000) / 10000,
+          Math.round(d.z * 10000) / 10000,
+          mult || 1
+        ];
+        if (mpState.transport === 'p2p' && mpState.isHost) {
+          mpState.wearLog.push(stamp);
+          if (mpState.wearLog.length > 400) mpState.wearLog.shift();
+        }
+        mpSendRaw({ type: 'wear', from: mpState.myId, d: [stamp[0], stamp[1], stamp[2]], m: stamp[3] });
+      }
+
+      function mpBroadcastWorldMode(night) {
+        if (!mpState.connected || !isWorldMaster()) return;
+        mpState.worldNight = !!night;
+        mpSendRaw({ type: 'worldMode', from: mpState.myId, night: !!night });
+      }
+
+      function mpBroadcastSlashFx(pos) {
+        if (!mpState.connected || !pos) return;
+        mpSendRaw({ type: 'slashFx', from: mpState.myId, p: [pos.x, pos.y, pos.z] });
+        mpFlushStateNow(true);
+      }
+
+      function mpSendTdHit(cid, dmg, popColor) {
+        if (!mpState.connected || !cid) return;
+        mpSendRaw({ type: 'tdHit', from: mpState.myId, cid, dmg, popColor });
+      }
+
+      function mpBroadcastTdSync(forceInactive) {
+        if (!mpState.connected || !isWorldMaster()) return;
+        if (forceInactive || !tdState.active) {
+          mpSendRaw({ type: 'tdSync', from: mpState.myId, active: false, wave: 0, rem: 0, crocs: [] });
+          return;
+        }
+        const crocs = tdState.crocs.slice(0, 48).map((c) => ({
+          cid: c.cid,
+          b: c.isBoss ? 1 : 0,
+          e: c.isElite ? 1 : 0,
+          u: c.isBlue ? 1 : 0,
+          hp: Math.round(c.hp),
+          mhp: Math.round(c.maxHp),
+          p: [Math.round(c.pos.x * 10000) / 10000, Math.round(c.pos.y * 10000) / 10000, Math.round(c.pos.z * 10000) / 10000],
+          f: [Math.round(c.fwd.x * 1000) / 1000, Math.round(c.fwd.y * 1000) / 1000, Math.round(c.fwd.z * 1000) / 1000],
+          ph: c.phase === 'cave' ? 0 : 1,
+          cs: Math.round((c.caveS || 0) * 100) / 100
+        }));
         mpSendRaw({
-          type: 'flower',
+          type: 'tdSync',
           from: mpState.myId,
-          kind: sp.kind,
-          stage: Math.max(1, sp.stage),
-          dir: [sp.dir.x, sp.dir.y, sp.dir.z],
-          lilyIdx: sp.lilyColor ? Math.max(0, LILY_COLORS.indexOf(sp.lilyColor)) : 0
+          active: true,
+          wave: tdState.wave,
+          rem: tdState.crocs.length + tdState.spawnQueue.length,
+          crocs
         });
       }
 
-      function applyRemoteBlock(msg) {
-        // Avoid duplicate block at identical (gx, gz, layer)
-        if (logs.some((l) => l.state === 'ground' && l.isBlock && !l.isCustomCraft && l.gx === msg.gx && l.gz === msg.gz && l.layer === msg.layer)) return;
+      function mpFlushStateNow(isSlashing) {
+        if (!mpState.connected) return;
+        const outfit = (HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id) || 'photographer';
+        mpSendRaw({
+          type: 'state',
+          from: mpState.myId,
+          name: mpState.myName,
+          outfit,
+          p: [hero.pos.x, hero.pos.y, hero.pos.z],
+          f: [hero.fwd.x, hero.fwd.y, hero.fwd.z],
+          mv: hero.animT > 0 && heldKeys.size > 0,
+          sl: !!(isSlashing || (typeof tdState !== 'undefined' && tdState.slashAnimT > 0))
+        });
+      }
+
+      function mpOnLocalOutfitChange(outfitId) {
+        if (!mpState.connected) return;
+        mpFlushStateNow(false);
+        if (isWorldMaster()) {
+          mpBroadcastWorldMode(outfitId === 'design');
+        } else {
+          if (outfitId === 'design') {
+            heroBubble.show('晚間模式僅限 Master 控制（仍可種發光菇 🍄）', 2.8);
+          } else if (outfitId === 'warrior') {
+            heroBubble.show('防塔模式僅限 Master 控制（已解鎖戰士攻擊 ⚔️）', 2.8);
+          }
+        }
+      }
+
+      function mpApplyMasterPromotion() {
+        syncMpUI();
+        if (!isWorldMaster()) return;
+        clearRemoteFriends();
+        const curOutfit = (HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id) || 'photographer';
+        mpBroadcastWorldMode(curOutfit === 'design');
+        if (typeof syncTowerDefenseOutfit === 'function') syncTowerDefenseOutfit(curOutfit);
+      }
+
+      function applyRemoteWoodUpsert(msg) {
+        if (!msg || !Array.isArray(msg.dir) || msg.dir.length !== 3) return;
+        const uid = msg.uid || ('w_' + msg.gx + '_' + msg.gz + '_' + msg.layer);
+        // Ignore if currently carried locally
+        if (carried && carried.uid === uid) return;
+        const isBlock = !!msg.isBlock;
         const dir = new THREE.Vector3(msg.dir[0], msg.dir[1], msg.dir[2]).normalize();
-        const mesh = new THREE.Mesh(mcCarryGeo, getMcBlockMaterial(msg.style || 0));
-        planetScene.add(mesh);
-        const l = {
-          mesh, dir, fwd: new THREE.Vector3(1, 0, 0),
-          mode: 0, state: 'ground', isBlock: true, blockStyle: msg.style || 0,
-          gx: msg.gx, gz: msg.gz, layer: msg.layer, r0: msg.r0, r1: msg.r1,
-          base: msg.layer * MC_SIZE, organized: true, lift: 0, vy: 0, spin: 0, pop: 1
-        };
+        const fwd = Array.isArray(msg.fwd) && msg.fwd.length === 3
+          ? new THREE.Vector3(msg.fwd[0], msg.fwd[1], msg.fwd[2]).normalize()
+          : new THREE.Vector3(1, 0, 0);
+        let l = logs.find((x) => !x.isCustomCraft && (x.uid === uid || (isBlock && x.isBlock && x.state === 'ground' && x.gx === msg.gx && x.gz === msg.gz && x.layer === msg.layer)));
+        if (!l) {
+          const mesh = isBlock
+            ? new THREE.Mesh(mcCarryGeo, getMcBlockMaterial(msg.style || 0))
+            : new THREE.Mesh(logGeo, logMat);
+          planetScene.add(mesh);
+          l = {
+            uid, mesh, dir, fwd,
+            mode: msg.mode || 0, state: 'ground',
+            isBlock, blockStyle: msg.style || 0,
+            gx: msg.gx || 0, gz: msg.gz || 0, layer: msg.layer || 0,
+            r0: msg.r0 != null ? msg.r0 : null, r1: msg.r1 != null ? msg.r1 : null,
+            base: Number(msg.base) || 0, organized: !!msg.organized,
+            lift: 0, vy: 0, spin: 0, pop: 1
+          };
+          logs.push(l);
+        } else {
+          l.uid = uid;
+          l.dir.copy(dir);
+          l.fwd.copy(fwd);
+          l.mode = msg.mode || 0;
+          l.state = 'ground';
+          l.isBlock = isBlock;
+          l.blockStyle = msg.style || 0;
+          l.gx = msg.gx || 0; l.gz = msg.gz || 0; l.layer = msg.layer || 0;
+          l.r0 = msg.r0 != null ? msg.r0 : l.r0;
+          l.r1 = msg.r1 != null ? msg.r1 : l.r1;
+          l.base = Number(msg.base) || 0;
+          l.organized = !!msg.organized;
+          l.pop = 1;
+          if (isBlock) {
+            if (l.mesh.geometry !== mcCarryGeo) { l.mesh.geometry = mcCarryGeo; l.mesh.scale.set(1, 1, 1); }
+            l.mesh.material = getMcBlockMaterial(l.blockStyle);
+          } else {
+            if (l.mesh.geometry !== logGeo) { l.mesh.geometry = logGeo; l.mesh.scale.set(1, 1, 1); }
+            l.mesh.material = logMat;
+          }
+        }
         settleLog(l);
-        logs.push(l);
+      }
+
+      function applyRemoteWoodRemove(uid) {
+        if (!uid) return;
+        const idx = logs.findIndex((x) => !x.isCustomCraft && x.uid === uid && x !== carried);
+        if (idx < 0) return;
+        const l = logs[idx];
+        if (l.mesh && l.mesh.parent) l.mesh.parent.remove(l.mesh);
+        logs.splice(idx, 1);
       }
 
       function applyRemoteFlower(msg) {
+        if (!msg || !Array.isArray(msg.dir) || msg.dir.length !== 3) return;
         const dirVec = new THREE.Vector3(msg.dir[0], msg.dir[1], msg.dir[2]).normalize();
-        if (flowerSpots.some((f) => surfDist(f.dir, dirVec) < 0.85)) return;
-        if (flowerSpots.length >= 80) {
+        const existing = flowerSpots.find((f) => (msg.uid && f.uid === msg.uid) || surfDist(f.dir, dirVec) < 0.85);
+        if (existing) {
+          if (msg.uid && !existing.uid) existing.uid = msg.uid;
+          const targetStage = Math.min(existing.maxStage || 5, Math.max(0, Number(msg.stage) || 0));
+          if (targetStage > existing.stage) setFlowerStage(existing, targetStage);
+          return;
+        }
+        if (flowerSpots.length >= 100) {
           const old = flowerSpots.shift();
           planetScene.remove(old.group);
         }
@@ -17951,6 +18321,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         planetScene.add(grp);
         const kind = msg.kind || 'cosmos';
         const sp = {
+          uid: msg.uid || mpMakeUid('fl'),
           kind,
           maxStage: kind === 'sunflower' ? 6 : 5,
           dir: dirVec,
@@ -17968,36 +18339,246 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           swayPhase: Math.random() * Math.PI * 2
         };
         flowerSpots.push(sp);
-        setFlowerStage(sp, msg.stage || 2);
+        if ((msg.stage || 0) > 0) setFlowerStage(sp, msg.stage);
+      }
+
+      function spawnRemoteSlashRing(dirVec) {
+        const h = Math.max(groundHeight(dirVec), 0.12);
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(1.05, 2.25, 24, 1, 0, Math.PI * 1.15),
+          new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, fog: false })
+        );
+        ring.position.copy(dirVec).multiplyScalar(PLANET_R + h + 0.08);
+        ring.quaternion.setFromUnitVectors(UP, dirVec);
+        ring.rotateX(-Math.PI / 2);
+        planetScene.add(ring);
+        tdState.slashFx.push({ mesh: ring, life: 0.24, maxLife: 0.24 });
+      }
+
+      function applyRemoteTdSync(msg) {
+        if (isWorldMaster()) return;
+        const active = !!msg.active;
+        if (!active) {
+          if (tdState.active) {
+            clearTowerDefenseEntities();
+            tdState.active = false;
+            tdState.lost = false;
+            tdHudEl.classList.remove('is-on');
+            heroHpSprite.visible = false;
+          }
+          return;
+        }
+        tdState.active = true;
+        tdState.lost = false;
+        tdState.wave = msg.wave || 0;
+        mpState.remoteTdRem = msg.rem || 0;
+        const list = Array.isArray(msg.crocs) ? msg.crocs : [];
+        const seen = new Set();
+        for (let i = 0; i < list.length; i++) {
+          const item = list[i];
+          if (!item || !item.cid || !Array.isArray(item.p)) continue;
+          seen.add(item.cid);
+          let c = tdState.crocs.find((x) => x.cid === item.cid);
+          if (!c) {
+            const mesh = buildCrocodile3D(!!item.b, !!item.e, !!item.u);
+            planetScene.add(mesh.root);
+            const pos = new THREE.Vector3(item.p[0], item.p[1], item.p[2]).normalize();
+            const fwd = Array.isArray(item.f) ? new THREE.Vector3(item.f[0], item.f[1], item.f[2]).normalize() : new THREE.Vector3(0, 0, 1);
+            c = {
+              cid: item.cid,
+              isBoss: !!item.b, isElite: !!item.e, isBlue: !!item.u,
+              hp: item.hp, maxHp: item.mhp || item.hp || 100,
+              phase: item.ph === 0 ? 'cave' : 'island',
+              caveS: item.cs || 0,
+              pos: pos.clone(), targetPos: pos.clone(),
+              fwd: fwd.clone(), targetFwd: fwd.clone(),
+              animT: Math.random() * 10, biteT: 0, mesh
+            };
+            updateCrocHpSprite(c);
+            tdState.crocs.push(c);
+          } else {
+            c.targetPos.set(item.p[0], item.p[1], item.p[2]).normalize();
+            if (Array.isArray(item.f)) c.targetFwd.set(item.f[0], item.f[1], item.f[2]).normalize();
+            c.phase = item.ph === 0 ? 'cave' : 'island';
+            c.caveS = item.cs || 0;
+            if (c.hp !== item.hp || c.maxHp !== item.mhp) {
+              c.hp = item.hp;
+              c.maxHp = item.mhp || c.maxHp;
+              updateCrocHpSprite(c);
+            }
+          }
+        }
+        for (let i = tdState.crocs.length - 1; i >= 0; i--) {
+          if (!seen.has(tdState.crocs[i].cid)) {
+            planetScene.remove(tdState.crocs[i].mesh.root);
+            tdState.crocs.splice(i, 1);
+          }
+        }
+        syncTdHud();
+      }
+
+      function applyRemoteFriendsSync(msg) {
+        if (isWorldMaster()) return;
+        if (!msg || !msg.active || !Array.isArray(msg.list) || msg.list.length === 0) {
+          clearRemoteFriends();
+          return;
+        }
+        const seen = new Set();
+        msg.list.forEach((item) => {
+          if (!item || !item.id || !Array.isArray(item.p)) return;
+          seen.add(item.id);
+          let rf = mpState.remoteFriends.get(item.id);
+          if (!rf) {
+            const img = getOutfitImgById('student');
+            const tex = new THREE.Texture(img);
+            tex.magFilter = THREE.NearestFilter;
+            tex.minFilter = THREE.NearestFilter;
+            tex.generateMipmaps = false;
+            tex.repeat.set(1 / HERO_FRAMES, 1);
+            tex.encoding = THREE.sRGBEncoding;
+            tex.needsUpdate = true;
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.45, fog: false }));
+            sp.center.set(0.5, 0.04);
+            sp.scale.set(HERO_HEIGHT * 0.88, HERO_HEIGHT * 0.94, 1);
+            sp.renderOrder = 4;
+            planetScene.add(sp);
+            const tag = makeFriendNameSprite(item.name || '同學');
+            planetScene.add(tag.sp);
+            const pos = new THREE.Vector3(item.p[0], item.p[1], item.p[2]).normalize();
+            rf = {
+              id: item.id, name: item.name || '同學',
+              pos: pos.clone(), targetPos: pos.clone(),
+              fwd: new THREE.Vector3(0, 0, 1), targetFwd: new THREE.Vector3(0, 0, 1),
+              moving: !!item.mv, animT: 0, sp, tex, tag
+            };
+            mpState.remoteFriends.set(item.id, rf);
+          }
+          rf.targetPos.set(item.p[0], item.p[1], item.p[2]).normalize();
+          if (Array.isArray(item.f)) rf.targetFwd.set(item.f[0], item.f[1], item.f[2]).normalize();
+          rf.moving = !!item.mv;
+        });
+        Array.from(mpState.remoteFriends.keys()).forEach((id) => {
+          if (!seen.has(id)) {
+            const rf = mpState.remoteFriends.get(id);
+            planetScene.remove(rf.sp);
+            planetScene.remove(rf.tag.sp);
+            mpState.remoteFriends.delete(id);
+          }
+        });
       }
 
       function handleMpMessage(msg, senderPeerId) {
         if (!msg || typeof msg !== 'object') return;
-        const pid = msg.from || senderPeerId;
-        if (pid === mpState.myId) return;
-        if (mpState.isHost) {
-          // Relay to all other connected guests!
-          mpSendRaw(msg, senderPeerId);
+        if (msg.type === 'pong') {
+          if (typeof msg.t === 'number') {
+            mpState.pingMs = Math.max(1, Math.round(performance.now() - msg.t));
+            syncMpUI();
+          }
+          return;
         }
+        const pid = msg.from || senderPeerId;
+        if (pid && pid === mpState.myId && msg.type !== 'worldSync' && msg.type !== 'leader') return;
+
+        // P2P Host relays messages to all other guests (except Master-only messages from guests)
+        if (mpState.transport === 'p2p' && mpState.isHost && senderPeerId) {
+          const masterOnly = (msg.type === 'worldMode' || msg.type === 'tdSync' || msg.type === 'friendsSync');
+          if (!masterOnly) mpSendRaw(msg, senderPeerId);
+        }
+
         if (msg.type === 'state') {
           const r = ensureRemotePlayer(pid, msg.name, msg.outfit);
-          r.targetPos.set(msg.p[0], msg.p[1], msg.p[2]).normalize();
-          r.fwd.set(msg.f[0], msg.f[1], msg.f[2]).normalize();
+          if (Array.isArray(msg.p) && msg.p.length === 3) r.targetPos.set(msg.p[0], msg.p[1], msg.p[2]).normalize();
+          if (Array.isArray(msg.f) && msg.f.length === 3) r.targetFwd.set(msg.f[0], msg.f[1], msg.f[2]).normalize();
           r.moving = !!msg.mv;
+          if (msg.sl) r.slashT = 0.28;
         } else if (msg.type === 'chat') {
           const r = ensureRemotePlayer(pid, msg.name, msg.outfit);
           r.tag.draw(`${r.name}: ${msg.text}`);
           r.tagTimer = 3.6;
           appendMpChat(r.name, msg.text);
-        } else if (msg.type === 'block') {
-          applyRemoteBlock(msg);
-        } else if (msg.type === 'flower') {
+        } else if (msg.type === 'woodUpsert' || msg.type === 'block') {
+          applyRemoteWoodUpsert(msg);
+        } else if (msg.type === 'woodRemove') {
+          applyRemoteWoodRemove(msg.uid);
+        } else if (msg.type === 'flowerUpsert' || msg.type === 'flower') {
           applyRemoteFlower(msg);
+        } else if (msg.type === 'treeShake' && typeof msg.treeIdx === 'number') {
+          const t = shakeTrees[msg.treeIdx];
+          if (t) t.shake = 1;
+        } else if (msg.type === 'wear' && Array.isArray(msg.d) && msg.d.length === 3) {
+          if (mpState.transport === 'p2p' && mpState.isHost) {
+            mpState.wearLog.push([msg.d[0], msg.d[1], msg.d[2], msg.m || 1]);
+            if (mpState.wearLog.length > 400) mpState.wearLog.shift();
+          }
+          stampWear(new THREE.Vector3(msg.d[0], msg.d[1], msg.d[2]).normalize(), msg.m || 1, true);
+        } else if (msg.type === 'worldMode') {
+          if (!isWorldMaster()) mpState.worldNight = !!msg.night;
+        } else if (msg.type === 'tdSync') {
+          applyRemoteTdSync(msg);
+        } else if (msg.type === 'tdHit' && typeof msg.cid === 'string') {
+          if (isWorldMaster() && tdState.active) {
+            const c = tdState.crocs.find((x) => x.cid === msg.cid);
+            if (c) damageCrocodile(c, Math.min(250, Math.max(1, Number(msg.dmg) || 28)), msg.popColor || '#38bdf8');
+          }
+        } else if (msg.type === 'slashFx' && Array.isArray(msg.p) && msg.p.length === 3) {
+          spawnRemoteSlashRing(new THREE.Vector3(msg.p[0], msg.p[1], msg.p[2]).normalize());
+          const r = mpState.remotes.get(pid);
+          if (r) r.slashT = 0.28;
+        } else if (msg.type === 'friendsSync') {
+          applyRemoteFriendsSync(msg);
+        } else if (msg.type === 'leader') {
+          const prevMaster = isWorldMaster();
+          mpState.leaderId = msg.leaderId || '';
+          mpState.isMaster = (mpState.leaderId === mpState.myId);
+          if (mpState.isMaster && !prevMaster) {
+            appendMpChat('系統', '👑 你已成為新的 Master（可控制晚間模式與防塔模式）！');
+            mpApplyMasterPromotion();
+          } else {
+            syncMpUI();
+          }
         } else if (msg.type === 'leave') {
           removeRemotePlayer(pid);
+          if (isWorldMaster() && mpState.remotes.size === 0) mpApplyMasterPromotion();
         } else if (msg.type === 'worldSync') {
-          if (Array.isArray(msg.blocks)) msg.blocks.forEach(applyRemoteBlock);
+          if (typeof msg.leaderId === 'string') {
+            mpState.leaderId = msg.leaderId;
+            mpState.isMaster = (mpState.leaderId === mpState.myId);
+          }
+          if (Array.isArray(msg.players)) {
+            msg.players.forEach((pl) => {
+              if (!pl || pl.id === mpState.myId) return;
+              const r = ensureRemotePlayer(pl.id, pl.name, pl.outfit);
+              if (Array.isArray(pl.p) && pl.p.length === 3) {
+                r.pos.set(pl.p[0], pl.p[1], pl.p[2]).normalize();
+                r.targetPos.copy(r.pos);
+              }
+            });
+          }
+          if (Array.isArray(msg.woods)) msg.woods.forEach(applyRemoteWoodUpsert);
+          if (Array.isArray(msg.blocks)) msg.blocks.forEach((b) => applyRemoteWoodUpsert({ ...b, isBlock: true }));
           if (Array.isArray(msg.flowers)) msg.flowers.forEach(applyRemoteFlower);
+          if (Array.isArray(msg.wearStamps)) {
+            msg.wearStamps.forEach((st) => {
+              if (Array.isArray(st) && st.length >= 3) {
+                stampWear(new THREE.Vector3(st[0], st[1], st[2]).normalize(), st[3] || 1, true);
+              }
+            });
+          }
+          if (Array.isArray(msg.recentChat)) {
+            msg.recentChat.forEach((ch) => { if (ch && ch.text) appendMpChat(ch.name || '旅人', ch.text); });
+          }
+          if (msg.worldMode && typeof msg.worldMode.night === 'boolean') {
+            mpState.worldNight = !!msg.worldMode.night;
+          }
+          if (isMultiplayerGuest()) {
+            // Stop any solo Tower Defense so Master's state is authoritative
+            if (tdState.active && !(msg.td && msg.td.active)) stopTowerDefense();
+            if (msg.td) applyRemoteTdSync(msg.td);
+            if (msg.friends) applyRemoteFriendsSync(msg.friends);
+          } else {
+            mpApplyMasterPromotion();
+          }
+          syncMpUI();
         }
       }
 
@@ -18007,18 +18588,34 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           mpState.connected = true;
           syncMpUI();
           if (mpState.isHost) {
-            // Send current world blocks & flowers snapshot to newly joined friend
-            const blocks = logs.filter((l) => l.state === 'ground' && l.isBlock && !l.isCustomCraft).map((l) => ({
-              gx: l.gx, gz: l.gz, layer: l.layer, r0: l.r0, r1: l.r1, style: l.blockStyle || 0, dir: [l.dir.x, l.dir.y, l.dir.z]
-            }));
-            const flowers = flowerSpots.filter((f) => f.stage >= 1).map((f) => ({
-              kind: f.kind, stage: f.stage, dir: [f.dir.x, f.dir.y, f.dir.z], lilyIdx: f.lilyColor ? Math.max(0, LILY_COLORS.indexOf(f.lilyColor)) : 0
-            }));
-            conn.send({ type: 'worldSync', from: mpState.myId, blocks, flowers });
-            appendMpChat('系統', '有朋友加入星球了！');
+            const woods = logs.filter((l) => l.state === 'ground' && !l.isCustomCraft).map(mpSerializeWood);
+            const flowers = flowerSpots.map(mpSerializeFlower);
+            const players = [];
+            mpState.remotes.forEach((r) => players.push({ id: r.id, name: r.name, outfit: r.outfitId, p: [r.pos.x, r.pos.y, r.pos.z] }));
+            conn.send({
+              type: 'worldSync',
+              from: mpState.myId,
+              leaderId: mpState.myId,
+              players,
+              woods,
+              flowers,
+              wearStamps: mpState.wearLog,
+              worldMode: { night: isWorldNightActive() },
+              td: tdState.active ? {
+                active: true, wave: tdState.wave, rem: tdState.crocs.length + tdState.spawnQueue.length,
+                crocs: tdState.crocs.slice(0, 48).map((c) => ({
+                  cid: c.cid, b: c.isBoss ? 1 : 0, e: c.isElite ? 1 : 0, u: c.isBlue ? 1 : 0,
+                  hp: Math.round(c.hp), mhp: Math.round(c.maxHp),
+                  p: [c.pos.x, c.pos.y, c.pos.z], f: [c.fwd.x, c.fwd.y, c.fwd.z],
+                  ph: c.phase === 'cave' ? 0 : 1, cs: c.caveS || 0
+                }))
+              } : { active: false, wave: 0, rem: 0, crocs: [] }
+            });
+            appendMpChat('系統', '有朋友加入私人星球了！');
           } else {
-            setMpStatus(`已連線到房間 ${mpState.roomCode}！`);
-            appendMpChat('系統', `已加入房間 ${mpState.roomCode}！`);
+            mpFlushStateNow(false);
+            setMpStatus(`已連線到私人房間 ${mpState.roomCode}！`);
+            appendMpChat('系統', `已加入私人房間 ${mpState.roomCode}（Guest 模式）`);
           }
         });
         conn.on('data', (data) => handleMpMessage(data, conn.peer));
@@ -18029,63 +18626,217 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             mpSendRaw({ type: 'leave', from: conn.peer });
             appendMpChat('系統', '一位朋友離開了星球。');
           } else {
-            disconnectMultiplayer('房主已關閉房間。');
+            disconnectMultiplayer('房主已關閉私人房間。');
           }
         });
       }
 
-      function disconnectMultiplayer(reason) {
+      function resetLocalPlanetWorld() {
+        // Clear non-custom-craft wood blocks & round logs
+        if (carried && !carried.isCustomCraft) {
+          carried = null;
+          if (typeof ghostLog !== 'undefined' && ghostLog) ghostLog.visible = false;
+          if (typeof ghostBlock !== 'undefined' && ghostBlock) ghostBlock.visible = false;
+          if (typeof mcGridGroup !== 'undefined' && mcGridGroup) mcGridGroup.visible = false;
+        }
+        for (let i = logs.length - 1; i >= 0; i--) {
+          if (logs[i].isCustomCraft) continue;
+          if (logs[i].mesh && logs[i].mesh.parent) logs[i].mesh.parent.remove(logs[i].mesh);
+          logs.splice(i, 1);
+        }
+        // Clear planted flowers
+        for (let i = flowerSpots.length - 1; i >= 0; i--) {
+          if (flowerSpots[i].group && flowerSpots[i].group.parent) flowerSpots[i].group.parent.remove(flowerSpots[i].group);
+        }
+        flowerSpots.length = 0;
+        // Reset grass wear back to lush untouched grass (keeping default cave exit landing)
+        wearValues.fill(0);
+        wearBytes.fill(0);
+        if (typeof hillCave !== 'undefined' && hillCave.landOut) {
+          stampWear(hillCave.landOut, 1, true);
+        } else {
+          wearTexture.needsUpdate = true;
+        }
+        mpState.wearLog.length = 0;
+        mpState.worldNight = false;
+        clearRemoteFriends();
+        if (typeof stopTowerDefense === 'function') stopTowerDefense();
+        const chatLog = mpChatWrap.querySelector('#mp-chat-log');
+        if (chatLog) chatLog.innerHTML = '';
+      }
+
+      function refreshOfficialStatus() {
+        const infoEl = mpPanel.querySelector('#mp-official-info');
+        if (!infoEl) return;
+        const wsBase = (mpPanel.querySelector('#mp-ws-url-in').value || mpState.wsUrl || MP_DEFAULT_WS_URL).trim().replace(/\/+$/, '');
+        if (!/^wss?:\/\//i.test(wsBase)) return;
+        const httpBase = wsBase.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:');
+        fetch(httpBase + '/status').then((r) => r.ok ? r.json() : null).then((d) => {
+          if (!d || !d.ok) return;
+          infoEl.innerHTML = `🟢 <b>24hr 官方空間運行中</b> · 目前 <b>${d.online || 0}</b> 人在線<br>🪵 已永久保存 <b>${d.woods || 0}</b> 個木件 · 🌸 <b>${d.flowers || 0}</b> 朵花`;
+        }).catch(() => {});
+      }
+
+      function disconnectMultiplayer(reason, skipWorldReset) {
+        const wasConnected = mpState.connected || mpState.transport !== 'none';
+        mpState.wsManualClose = true;
+        if (mpState.wsReconnectTimer) { clearTimeout(mpState.wsReconnectTimer); mpState.wsReconnectTimer = null; }
+        if (mpState.wsPingTimer) { clearInterval(mpState.wsPingTimer); mpState.wsPingTimer = null; }
         if (mpState.connected) mpSendRaw({ type: 'leave', from: mpState.myId });
+        if (mpState.ws) { try { mpState.ws.close(); } catch (_) {} mpState.ws = null; }
         mpState.conns.forEach((c) => { try { c.close(); } catch (_) {} });
         mpState.conns.clear();
         if (mpState.peer) { try { mpState.peer.destroy(); } catch (_) {} mpState.peer = null; }
         Array.from(mpState.remotes.keys()).forEach(removeRemotePlayer);
+        clearRemoteFriends();
+        mpState.transport = 'none';
         mpState.connected = false;
         mpState.isHost = false;
+        mpState.isMaster = false;
+        mpState.leaderId = '';
         mpState.roomCode = '';
-        setMpStatus(reason || '已中斷連線。');
+        mpState.pingMs = null;
+        if (!skipWorldReset && wasConnected) {
+          resetLocalPlanetWorld();
+        }
+        // Restore solo outfit control
+        const curOutfit = (HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id) || 'photographer';
+        if (typeof syncTowerDefenseOutfit === 'function') syncTowerDefenseOutfit(curOutfit);
+        setMpStatus(reason || '已回到從新開始的單人體驗。');
         syncMpUI();
       }
 
-      function startMpHost() {
-        if (typeof window.Peer !== 'function') {
-          setMpStatus('無法載入連線模組（請確認網路已開啟，部署到 GitHub Pages 後即可直接連線）。');
+      function connectWsServer(mode, roomCode) {
+        const wsBase = (mpPanel.querySelector('#mp-ws-url-in').value || mpState.wsUrl || MP_DEFAULT_WS_URL).trim().replace(/\/+$/, '');
+        if (!/^wss?:\/\//i.test(wsBase)) {
+          setMpStatus('請輸入有效的 WebSocket 網址（wss://...）。');
           return;
         }
-        disconnectMultiplayer();
+        mpState.wsUrl = wsBase;
+        try { localStorage.setItem('jc_mp_ws_url', wsBase); } catch (_) {}
+        disconnectMultiplayer('', true);
+        resetLocalPlanetWorld();
         mpState.myName = (mpPanel.querySelector('#mp-name-in').value || '旅人').trim() || '旅人';
         try { localStorage.setItem('jc_mp_name', mpState.myName); } catch (_) {}
+        mpState.wsManualClose = false;
+        mpState.transport = 'ws';
+        const isOfficial = mode !== 'private';
+        mpState.serverMode = isOfficial ? 'official' : 'private';
+        mpState.roomCode = isOfficial ? 'OFFICIAL' : (roomCode || 'JC-0000').toUpperCase();
+        mpState.wsReconnectAttempts = 0;
+
+        const openSocket = () => {
+          setMpStatus(isOfficial
+            ? '正在連線到 24hr 官方唯一空間...'
+            : `正在連線到 24hr 個人房間 (${mpState.roomCode})...`);
+          const url = `${wsBase}/?mode=${encodeURIComponent(mpState.serverMode)}&room=${encodeURIComponent(mpState.roomCode)}&id=${encodeURIComponent(mpState.myId)}`;
+          let ws;
+          try { ws = new WebSocket(url); } catch (err) {
+            setMpStatus('無法建立 WebSocket 連線，請檢查伺服器網址。');
+            return;
+          }
+          mpState.ws = ws;
+          ws.onopen = () => {
+            mpState.connected = true;
+            mpState.wsReconnectAttempts = 0;
+            mpFlushStateNow(false);
+            setMpStatus(isOfficial
+              ? '已進入 24hr 官方唯一空間！所有改動皆會永久記錄保存。'
+              : `已進入 24hr 個人房間 (${mpState.roomCode})！複製連結即可邀請朋友加入。`);
+            appendMpChat('系統', isOfficial ? '已進入 24hr 官方唯一空間（永久記錄）！' : `已進入個人房間 [${mpState.roomCode}]！`);
+            syncMpUI();
+            if (mpState.wsPingTimer) clearInterval(mpState.wsPingTimer);
+            mpState.wsPingTimer = setInterval(() => {
+              if (ws.readyState === WebSocket.OPEN) {
+                try { ws.send(JSON.stringify({ type: 'ping', t: performance.now() })); } catch (_) {}
+              }
+            }, 8000);
+          };
+          ws.onmessage = (ev) => {
+            try { handleMpMessage(JSON.parse(ev.data), null); } catch (_) {}
+          };
+          ws.onclose = () => {
+            if (mpState.wsPingTimer) { clearInterval(mpState.wsPingTimer); mpState.wsPingTimer = null; }
+            if (mpState.wsManualClose) return;
+            mpState.connected = false;
+            syncMpUI();
+            if (mpState.wsReconnectAttempts < 5) {
+              mpState.wsReconnectAttempts++;
+              const delay = Math.min(8000, 1200 * mpState.wsReconnectAttempts);
+              setMpStatus(`連線中斷，${Math.round(delay / 1000)} 秒後自動重連 (${mpState.wsReconnectAttempts}/5)...`);
+              mpState.wsReconnectTimer = setTimeout(openSocket, delay);
+            } else {
+              setMpStatus('無法連上 24hr 官方伺服器（請確認已部署 server/worker.js，或先改用個人伺服器）。');
+            }
+          };
+          ws.onerror = () => {
+            setMpStatus('24hr 伺服器連線失敗：請確認 Cloudflare Worker 網址或改用個人伺服器。');
+          };
+        };
+        openSocket();
+      }
+
+      function startMpHost() {
+        const use24h = mpPanel.querySelector('#mp-priv-24h').checked;
         const num = String(1000 + Math.floor(Math.random() * 9000));
         const code = 'JC-' + num;
+        if (use24h) {
+          connectWsServer('private', code);
+          return;
+        }
+        if (typeof window.Peer !== 'function') {
+          setMpStatus('無法載入 P2P 連線模組（請確認網路已開啟，或改用 24hr 伺服器模式）。');
+          return;
+        }
+        disconnectMultiplayer('', true);
+        // Brand-new fresh design space for Personal Server!
+        resetLocalPlanetWorld();
+        mpState.myName = (mpPanel.querySelector('#mp-name-in').value || '旅人').trim() || '旅人';
+        try { localStorage.setItem('jc_mp_name', mpState.myName); } catch (_) {}
+        mpState.transport = 'p2p';
+        mpState.serverMode = 'private';
         mpState.roomCode = code;
         mpState.isHost = true;
-        setMpStatus('正在建立多人房間...');
+        mpState.isMaster = true;
+        setMpStatus('正在建立全新個人房間...');
         const peer = new window.Peer('jc-world-' + code);
         mpState.peer = peer;
         peer.on('open', (id) => {
           mpState.myId = id;
+          mpState.leaderId = id;
           mpState.connected = true;
-          setMpStatus(`房間 ${code} 已開啟！複製邀請連結給朋友就能一起玩。`);
-          appendMpChat('系統', `房間 ${code} 已建立，等待朋友加入...`);
+          const curOutfit = (HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id) || 'photographer';
+          if (typeof syncTowerDefenseOutfit === 'function') syncTowerDefenseOutfit(curOutfit);
+          setMpStatus(`全新個人房間 ${code} 已建立（你是 Master）！複製邀請連結請朋友加入。`);
+          appendMpChat('系統', `全新個人房間 ${code} 已建立，等待朋友加入...`);
           syncMpUI();
         });
         peer.on('connection', (conn) => bindMpConnection(conn));
         peer.on('error', (err) => setMpStatus('連線異常：' + (err && err.type ? err.type : '請稍後再試')));
       }
 
-      function joinMpRoom(rawCode) {
-        if (typeof window.Peer !== 'function') {
-          setMpStatus('無法載入連線模組（請確認網路已開啟，部署到 GitHub Pages 後即可直接連線）。');
+      function joinMpRoom(rawCode, forceWsPrivate) {
+        const code = (rawCode || '').trim().toUpperCase();
+        if (!code) { setMpStatus('請先輸入個人房號（例如 JC-1234）'); return; }
+        const use24h = forceWsPrivate || mpPanel.querySelector('#mp-priv-24h').checked;
+        if (use24h) {
+          connectWsServer('private', code);
           return;
         }
-        const code = (rawCode || '').trim().toUpperCase();
-        if (!code) { setMpStatus('請先輸入房號（例如 JC-1234）'); return; }
-        disconnectMultiplayer();
+        if (typeof window.Peer !== 'function') {
+          setMpStatus('無法載入 P2P 連線模組（請確認網路已開啟）。');
+          return;
+        }
+        disconnectMultiplayer('', true);
+        resetLocalPlanetWorld();
         mpState.myName = (mpPanel.querySelector('#mp-name-in').value || '旅人').trim() || '旅人';
         try { localStorage.setItem('jc_mp_name', mpState.myName); } catch (_) {}
+        mpState.transport = 'p2p';
+        mpState.serverMode = 'private';
         mpState.roomCode = code;
         mpState.isHost = false;
-        setMpStatus(`正在連線到房間 ${code}...`);
+        mpState.isMaster = false;
+        setMpStatus(`正在連線到個人房間 ${code}...`);
         const peer = new window.Peer();
         mpState.peer = peer;
         peer.on('open', (id) => {
@@ -18093,18 +18844,44 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const conn = peer.connect('jc-world-' + code, { reliable: true });
           bindMpConnection(conn);
         });
-        peer.on('error', (err) => setMpStatus('找不到該房間或連線失敗（' + (err && err.type ? err.type : 'error') + '）'));
+        peer.on('error', (err) => setMpStatus('找不到該個人房間或連線失敗（' + (err && err.type ? err.type : 'error') + '）'));
       }
 
       // Wire Multiplayer UI events
-      mpToggleBtn.onclick = () => mpPanel.classList.toggle('is-open');
+      mpToggleBtn.onclick = () => {
+        const opening = !mpPanel.classList.contains('is-open');
+        mpPanel.classList.toggle('is-open');
+        if (opening && !mpState.connected) refreshOfficialStatus();
+      };
       mpPanel.querySelector('#mp-close-x').onclick = () => mpPanel.classList.remove('is-open');
+      const mpTabPublic = mpPanel.querySelector('#mp-tab-public');
+      const mpTabPrivate = mpPanel.querySelector('#mp-tab-private');
+      const mpPanePublic = mpPanel.querySelector('#mp-pane-public');
+      const mpPanePrivate = mpPanel.querySelector('#mp-pane-private');
+      const switchMpTab = (tab) => {
+        const isPub = tab === 'public';
+        mpTabPublic.classList.toggle('is-active', isPub);
+        mpTabPrivate.classList.toggle('is-active', !isPub);
+        mpPanePublic.style.display = isPub ? 'flex' : 'none';
+        mpPanePrivate.style.display = isPub ? 'none' : 'flex';
+        if (isPub && !mpState.connected) refreshOfficialStatus();
+      };
+      mpTabPublic.onclick = () => switchMpTab('public');
+      mpTabPrivate.onclick = () => switchMpTab('private');
+      mpPanel.querySelector('#mp-ws-cfg-toggle').onclick = () => {
+        const box = mpPanel.querySelector('#mp-ws-cfg-box');
+        box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+      };
+      mpPanel.querySelector('#mp-public-join-btn').onclick = () => connectWsServer('official', 'OFFICIAL');
       mpPanel.querySelector('#mp-host-btn').onclick = startMpHost;
-      mpPanel.querySelector('#mp-join-btn').onclick = () => joinMpRoom(mpPanel.querySelector('#mp-room-in').value);
-      mpPanel.querySelector('#mp-leave-btn').onclick = () => disconnectMultiplayer('已離開多人房間。');
+      mpPanel.querySelector('#mp-join-btn').onclick = () => joinMpRoom(mpPanel.querySelector('#mp-room-in').value, false);
+      mpPanel.querySelector('#mp-leave-btn').onclick = () => disconnectMultiplayer('已離開伺服器，重置為全新單人體驗。', false);
       mpPanel.querySelector('#mp-copy-link').onclick = () => {
         const u = new URL(window.location.href);
-        u.searchParams.set('room', mpState.roomCode);
+        const isOfficial = mpState.serverMode === 'official' || mpState.serverMode === 'public';
+        u.searchParams.set('room', isOfficial ? 'OFFICIAL' : mpState.roomCode);
+        u.searchParams.set('mode', mpState.transport === 'ws' ? (isOfficial ? 'official' : 'private24h') : 'private');
+        if (mpState.transport === 'ws' && mpState.wsUrl !== MP_DEFAULT_WS_URL) u.searchParams.set('ws', mpState.wsUrl);
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(u.toString()).then(() => setMpStatus('已複製邀請連結！貼給朋友即可直接加入。'));
         } else {
@@ -18130,34 +18907,70 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         b.onclick = () => sendMpChatText(b.dataset.em);
       });
 
-      // Auto-join if opened with ?room=JC-XXXX invite link!
-      const _urlRoom = new URLSearchParams(window.location.search).get('room');
+      // Auto-join if opened with ?room=... invite link!
+      const _urlRoom = _mpParams.get('room');
+      const _urlMode = (_mpParams.get('mode') || '').toLowerCase();
       if (_urlRoom) {
-        mpPanel.querySelector('#mp-room-in').value = _urlRoom.toUpperCase();
         mpPanel.classList.add('is-open');
-        setTimeout(() => joinMpRoom(_urlRoom), 1200);
+        if (_urlMode === 'official' || _urlMode === 'public' || _urlRoom.toUpperCase() === 'OFFICIAL') {
+          switchMpTab('public');
+          setTimeout(() => connectWsServer('official', 'OFFICIAL'), 900);
+        } else if (_urlMode === 'private24h') {
+          switchMpTab('private');
+          mpPanel.querySelector('#mp-priv-24h').checked = true;
+          mpPanel.querySelector('#mp-room-in').value = _urlRoom.toUpperCase();
+          setTimeout(() => joinMpRoom(_urlRoom, true), 900);
+        } else {
+          switchMpTab('private');
+          mpPanel.querySelector('#mp-room-in').value = _urlRoom.toUpperCase();
+          setTimeout(() => joinMpRoom(_urlRoom, false), 900);
+        }
       }
 
       const _mpCamDir = new THREE.Vector3(), _mpRight = new THREE.Vector3();
       function updateMultiplayer(dt, elapsed) {
         if (!mpState.connected) return;
-        // Broadcast local hero state at ~15 Hz
-        if (elapsed - mpState.lastSendT >= 0.066) {
+        const isMovingNow = hero.animT > 0 && heldKeys.size > 0;
+        const isSlashingNow = typeof tdState !== 'undefined' && tdState.slashAnimT > 0;
+        // High-rate adaptive sync: 30 Hz (0.033s) while moving/acting, 8 Hz (0.125s) idle heartbeat, immediate on state edge
+        const interval = (isMovingNow || isSlashingNow || carried) ? 0.033 : 0.125;
+        if (isMovingNow !== mpState.wasMoving || elapsed - mpState.lastSendT >= interval) {
           mpState.lastSendT = elapsed;
-          const outfit = (HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id) || 'photographer';
-          mpSendRaw({
-            type: 'state',
-            from: mpState.myId,
-            name: mpState.myName,
-            outfit,
-            p: [hero.pos.x, hero.pos.y, hero.pos.z],
-            f: [hero.fwd.x, hero.fwd.y, hero.fwd.z],
-            mv: hero.animT > 0 && heldKeys.size > 0
-          });
+          mpState.wasMoving = isMovingNow;
+          mpFlushStateNow(isSlashingNow);
         }
+
+        // Master broadcasts Tower Defense (20 Hz) & School Friends (12 Hz)
+        if (isWorldMaster() && mpState.remotes.size > 0) {
+          if (tdState.active && elapsed - mpState.lastTdSendT >= 0.05) {
+            mpState.lastTdSendT = elapsed;
+            mpBroadcastTdSync(false);
+          }
+          if (elapsed - mpState.lastFriendsSendT >= 0.083) {
+            mpState.lastFriendsSendT = elapsed;
+            const studentOn = isMiddleStudentOutfit();
+            if (studentOn && schoolFriends.length > 0) {
+              mpSendRaw({
+                type: 'friendsSync',
+                from: mpState.myId,
+                active: true,
+                list: schoolFriends.map((f) => ({
+                  id: f.id, name: f.name,
+                  p: [f.pos.x, f.pos.y, f.pos.z],
+                  f: [f.fwd.x, f.fwd.y, f.fwd.z],
+                  mv: f.waitT <= 0
+                }))
+              });
+            }
+          }
+        }
+
+        const smoothK = 1 - Math.exp(-20 * dt);
+
         // Smoothly interpolate & animate all remote player 3D pixel sprites
         mpState.remotes.forEach((r) => {
-          r.pos.lerp(r.targetPos, Math.min(1, dt * 10)).normalize();
+          r.pos.lerp(r.targetPos, smoothK).normalize();
+          r.fwd.lerp(r.targetFwd, smoothK).normalize();
           if (r.moving) r.animT += dt;
           if (r.tagTimer > 0) {
             r.tagTimer -= dt;
@@ -18176,20 +18989,53 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (_mpRight.lengthSq() > 1e-6) _mpRight.normalize();
           const dotToCam = r.fwd.dot(_mpCamDir);
           const dotRight = r.fwd.dot(_mpRight);
-          let frame = 0, flipX = false;
-          if (!r.moving) {
-            frame = dotToCam < -0.2 ? 1 : 0;
-          } else if (dotToCam < -0.5 && Math.abs(dotToCam) >= Math.abs(dotRight)) {
-            frame = 2 + (Math.floor(r.animT * 7.5) % 4);
-          } else if (dotToCam > 0.62 && Math.abs(dotToCam) > Math.abs(dotRight) * 1.25) {
-            frame = 0;
+
+          if (r.slashT > 0 && typeof warriorSlashImg !== 'undefined' && warriorSlashImg) {
+            r.slashT -= dt;
+            if (r.tex.image !== warriorSlashImg) { r.tex.image = warriorSlashImg; r.tex.needsUpdate = true; }
+            const SLASH_FRAMES = 3;
+            let sf = 0, sFlip = false;
+            if (dotToCam < -0.45) { sf = 2; }
+            else if (Math.abs(dotRight) > 0.45) { sf = 1; sFlip = dotRight > 0; }
+            r.tex.repeat.x = sFlip ? -1 / SLASH_FRAMES : 1 / SLASH_FRAMES;
+            r.tex.offset.x = sFlip ? (sf + 1) / SLASH_FRAMES : sf / SLASH_FRAMES;
+            if (r.slashT <= 0) {
+              const baseImg = getOutfitImgById(r.outfitId);
+              if (baseImg) { r.tex.image = baseImg; r.tex.needsUpdate = true; }
+            }
           } else {
-            frame = 6 + (Math.floor(r.animT * 7.5) % 4);
-            flipX = dotRight > 0;
+            let frame = 0, flipX = false;
+            if (!r.moving) {
+              frame = dotToCam < -0.2 ? 1 : 0;
+            } else if (dotToCam < -0.5 && Math.abs(dotToCam) >= Math.abs(dotRight)) {
+              frame = 2 + (Math.floor(r.animT * 7.5) % 4);
+            } else if (dotToCam > 0.62 && Math.abs(dotToCam) > Math.abs(dotRight) * 1.25) {
+              frame = 0;
+            } else {
+              frame = 6 + (Math.floor(r.animT * 7.5) % 4);
+              flipX = dotRight > 0;
+            }
+            r.tex.repeat.x = flipX ? -1 / HERO_FRAMES : 1 / HERO_FRAMES;
+            r.tex.offset.x = flipX ? (frame + 1) / HERO_FRAMES : frame / HERO_FRAMES;
           }
-          r.tex.repeat.x = flipX ? -1 / HERO_FRAMES : 1 / HERO_FRAMES;
-          r.tex.offset.x = flipX ? (frame + 1) / HERO_FRAMES : frame / HERO_FRAMES;
         });
+
+        // Smoothly interpolate Master's synced School Friends for Guests
+        if (isMultiplayerGuest() && mpState.remoteFriends.size > 0) {
+          mpState.remoteFriends.forEach((rf) => {
+            rf.pos.lerp(rf.targetPos, smoothK).normalize();
+            rf.fwd.lerp(rf.targetFwd, smoothK).normalize();
+            if (rf.moving) rf.animT += dt;
+            const fh = Math.max(groundHeight(rf.pos), 0.12);
+            const bob = rf.moving ? Math.abs(Math.sin(rf.animT * 11)) * 0.09 : 0;
+            rf.sp.position.copy(rf.pos).multiplyScalar(PLANET_R + fh + 0.04 + bob);
+            rf.tag.sp.position.copy(rf.pos).multiplyScalar(PLANET_R + fh + HERO_HEIGHT + 0.52 + bob);
+            rf.tag.sp.visible = surfDist(rf.pos, hero.pos) < 8.5;
+            const frame = rf.moving ? (6 + (Math.floor(rf.animT * 7.5) % 4)) : 0;
+            rf.tex.repeat.x = 1 / HERO_FRAMES;
+            rf.tex.offset.x = frame / HERO_FRAMES;
+          });
+        }
       }
 
 
@@ -18715,12 +19561,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         c.mesh.hpTex.needsUpdate = true;
       }
 
+      let _tdCrocSeq = 0;
+      const isWarriorOutfit = () => !!(typeof HERO_OUTFITS !== 'undefined' && HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id === 'warrior');
+
       function spawnCrocodile(isBoss, hp, speed, isElite, isBlue) {
         const mesh = buildCrocodile3D(isBoss, isElite, isBlue);
         const startS = hillCave.sSea + (isBoss ? 5.5 : 4.0 + Math.random() * 2.5);
         const dir = caveDir(startS, new THREE.Vector3());
         planetScene.add(mesh.root);
         const c = {
+          cid: 'c_' + (++_tdCrocSeq),
           isBoss: !!isBoss,
           isElite: !!isElite,
           isBlue: !!isBlue,
@@ -18814,7 +19664,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           : ((cfg.eliteBossCount || 0) > 0
             ? `🔥 WAVE ${wNum} · 紅精英BOSS`
             : (cfg.boss ? `BOSS WAVE ${wNum} · ∞` : ((cfg.blueCount || 0) > 0 ? `WAVE ${wNum} · 💧 藍怪` : ((cfg.eliteCount || 0) > 0 ? `WAVE ${wNum} · 🔴 精英` : `WAVE ${wNum} · ∞`))));
-        const rem = tdState.crocs.length + tdState.spawnQueue.length;
+        const rem = (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest())
+          ? (mpState.remoteTdRem || tdState.crocs.length)
+          : (tdState.crocs.length + tdState.spawnQueue.length);
         tdHudEl.querySelector('#td-croc-count').textContent = `🐊 剩餘 ${rem}`;
         tdHudEl.querySelector('#td-hp-hud').textContent = `❤️ ${Math.max(0, Math.round(tdState.hp))} / ${tdState.maxHp}`;
         const atkEl = tdHudEl.querySelector('#td-atk-hud');
@@ -18874,10 +19726,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       function syncTowerDefenseOutfit(outfitId) {
+        if (typeof isWorldMaster === 'function' && !isWorldMaster()) {
+          if (outfitId !== 'warrior') restoreWarriorBaseSheet();
+          return;
+        }
         if (outfitId === 'warrior') {
           if (!tdState.active) startTowerDefense();
+          if (typeof mpBroadcastTdSync === 'function') mpBroadcastTdSync(false);
         } else {
           stopTowerDefense();
+          if (typeof mpBroadcastTdSync === 'function') mpBroadcastTdSync(true);
         }
       }
 
@@ -18915,7 +19773,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       // Warrior sword slash attack (plays pixel sword-slash sprite frame + crescent arc + damages nearby crocs!)
       function performWarriorSlash() {
-        if (!tdState.active || tdState.lost || tdState.slashCooldown > 0) return false;
+        const guestMode = typeof isMultiplayerGuest === 'function' && isMultiplayerGuest();
+        if (!isWarriorOutfit() || tdState.lost || tdState.slashCooldown > 0) return false;
+        if (!tdState.active && !guestMode) return false;
         tdState.slashCooldown = 0.38;
         tdState.slashAnimT = 0.34;
         if (warriorSlashImg) {
@@ -18942,12 +19802,22 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         ring.rotateX(-Math.PI / 2);
         planetScene.add(ring);
         tdState.slashFx.push({ mesh: ring, life: 0.24, maxLife: 0.24 });
+        if (typeof mpBroadcastSlashFx === 'function') mpBroadcastSlashFx(hero.pos);
 
-        for (let i = tdState.crocs.length - 1; i >= 0; i--) {
-          const c = tdState.crocs[i];
-          const reach = c.isBoss ? 4.5 : 3.5;
-          if (surfDist(hero.pos, c.pos) < reach) {
-            damageCrocodile(c, getWarriorAttackPower(), '#38bdf8');
+        if (tdState.active) {
+          const dmg = getWarriorAttackPower();
+          for (let i = tdState.crocs.length - 1; i >= 0; i--) {
+            const c = tdState.crocs[i];
+            const reach = c.isBoss ? 4.5 : 3.5;
+            if (surfDist(hero.pos, c.pos) < reach) {
+              if (guestMode) {
+                if (typeof mpSendTdHit === 'function' && c.cid) mpSendTdHit(c.cid, dmg, '#38bdf8');
+                const wp = c.mesh.root.position.clone().addScaledVector(c.pos, c.isBoss ? 2.4 : 1.35);
+                spawnDamagePop(wp, `-${Math.round(dmg)}`, '#38bdf8');
+              } else {
+                damageCrocodile(c, dmg, '#38bdf8');
+              }
+            }
           }
         }
         return true;
@@ -18958,7 +19828,69 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const orbGeo = new THREE.SphereGeometry(0.18, 10, 8);
 
       function updateTowerDefense(dt, elapsed) {
-        if (!tdState.active || !dt) return;
+        if (!dt) return;
+        // Always tick slash animation, slash FX & damage pops (supports Guest warrior slashes even outside TD)
+        if (tdState.slashCooldown > 0) tdState.slashCooldown = Math.max(0, tdState.slashCooldown - dt);
+        if (tdState.slashAnimT > 0) {
+          tdState.slashAnimT = Math.max(0, tdState.slashAnimT - dt);
+          if (tdState.slashAnimT <= 0) restoreWarriorBaseSheet();
+        }
+        if (!tdState.active) {
+          for (let si = tdState.slashFx.length - 1; si >= 0; si--) {
+            const s = tdState.slashFx[si];
+            s.life -= dt;
+            s.mesh.rotateZ(dt * 12);
+            s.mesh.material.opacity = clamp(s.life / s.maxLife, 0, 1);
+            if (s.life <= 0) { planetScene.remove(s.mesh); tdState.slashFx.splice(si, 1); }
+          }
+          for (let pi = tdState.pops.length - 1; pi >= 0; pi--) {
+            const p = tdState.pops[pi];
+            p.life -= dt;
+            p.sp.position.addScaledVector(p.dir, dt * 1.45);
+            p.sp.material.opacity = clamp(p.life / p.maxLife, 0, 1);
+            if (p.life <= 0) { planetScene.remove(p.sp); tdState.pops.splice(pi, 1); }
+          }
+          return;
+        }
+
+        // Guest client: smoothly interpolate Master's synced crocodiles & FX without running local wave AI
+        if (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()) {
+          heroHpSprite.visible = false;
+          const k = 1 - Math.exp(-16 * dt);
+          for (let i = 0; i < tdState.crocs.length; i++) {
+            const c = tdState.crocs[i];
+            if (c.targetPos) c.pos.lerp(c.targetPos, k).normalize();
+            if (c.targetFwd) c.fwd.lerp(c.targetFwd, k).normalize();
+            c.animT += dt * 7.5;
+            const hSurf = c.phase === 'cave' ? caveFloorH(c.caveS || 0) : Math.max(groundHeight(c.pos), 0.12);
+            c.mesh.root.position.copy(c.pos).multiplyScalar(PLANET_R + hSurf);
+            _tdX.crossVectors(c.pos, c.fwd).normalize();
+            _tdMat.makeBasis(_tdX, c.pos, c.fwd);
+            c.mesh.root.quaternion.setFromRotationMatrix(_tdMat);
+            c.mesh.tailPivot.rotation.y = Math.sin(c.animT * 0.9) * 0.28;
+            c.mesh.jawPivot.rotation.x = 0.14 + 0.08 * Math.sin(c.animT * 0.6);
+            for (let li = 0; li < c.mesh.legs.length; li++) {
+              const lg = c.mesh.legs[li];
+              lg.mesh.position.z = lg.baseZ + Math.sin(c.animT + lg.phase) * 0.12;
+            }
+          }
+          for (let pi = tdState.pops.length - 1; pi >= 0; pi--) {
+            const p = tdState.pops[pi];
+            p.life -= dt;
+            p.sp.position.addScaledVector(p.dir, dt * 1.45);
+            p.sp.material.opacity = clamp(p.life / p.maxLife, 0, 1);
+            if (p.life <= 0) { planetScene.remove(p.sp); tdState.pops.splice(pi, 1); }
+          }
+          for (let si = tdState.slashFx.length - 1; si >= 0; si--) {
+            const s = tdState.slashFx[si];
+            s.life -= dt;
+            s.mesh.rotateZ(dt * 12);
+            s.mesh.material.opacity = clamp(s.life / s.maxLife, 0, 1);
+            if (s.life <= 0) { planetScene.remove(s.mesh); tdState.slashFx.splice(si, 1); }
+          }
+          syncTdHud();
+          return;
+        }
 
         // Position floating 100 HP bar right above hero's head
         heroHpSprite.visible = !coffeeBarOpen && !workshopOpen && !lifePage.open;
@@ -18968,11 +19900,6 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (tdState.lost) return;
 
         if (tdState.heroHitCooldown > 0) tdState.heroHitCooldown = Math.max(0, tdState.heroHitCooldown - dt);
-        if (tdState.slashCooldown > 0) tdState.slashCooldown = Math.max(0, tdState.slashCooldown - dt);
-        if (tdState.slashAnimT > 0) {
-          tdState.slashAnimT = Math.max(0, tdState.slashAnimT - dt);
-          if (tdState.slashAnimT <= 0) restoreWarriorBaseSheet();
-        }
         if (tdState.petAtkCooldown > 0) tdState.petAtkCooldown = Math.max(0, tdState.petAtkCooldown - dt);
 
         // 1. Endless Wave spawning queue
@@ -19642,7 +20569,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       const _ffP = new THREE.Vector3();
       function updateDesignNight(dt, elapsed) {
-        const goal = isDesignStudentOutfit() ? 1 : 0;
+        const goal = (typeof isWorldNightActive === 'function' ? isWorldNightActive() : isDesignStudentOutfit()) ? 1 : 0;
         designNightT += (goal - designNightT) * Math.min(1, dt * 2.8);
         if (designNightT < 0.002) designNightT = 0;
         if (designNightT > 0.998) designNightT = 1;
