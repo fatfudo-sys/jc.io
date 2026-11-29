@@ -17790,7 +17790,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       // =========================================================================
       const MP_DEFAULT_WS_URL = 'wss://jc-io1.fatfudo.workers.dev';
       const _mpParams = new URLSearchParams(window.location.search);
-      const mpState = {
+      var mpState = {
         transport: 'none',     // 'none' | 'ws' | 'p2p'
         serverMode: 'official', // 'official' | 'private'
         ws: null,
@@ -17833,22 +17833,23 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       };
 
       function mpMakeUid(prefix) {
+        if (!mpState) return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
         mpState.uidSeq++;
         return `${prefix}_${mpState.myId.slice(0, 8)}_${Date.now().toString(36)}_${mpState.uidSeq}`;
       }
 
       // World Master = Solo (唯一用家), OR sole player in room (唯一用家), OR Master (Host / leaderId)
       function isWorldMaster() {
-        if (!mpState.connected) return true;
+        if (!mpState || !mpState.connected) return true;
         if (mpState.remotes.size === 0) return true;
         return !!mpState.isMaster;
       }
       function isMultiplayerGuest() {
-        return mpState.connected && !isWorldMaster();
+        return !!(mpState && mpState.connected && !isWorldMaster());
       }
       function isWorldNightActive() {
         if (isWorldMaster()) return typeof isDesignStudentOutfit === 'function' && isDesignStudentOutfit();
-        return !!mpState.worldNight;
+        return !!(mpState && mpState.worldNight);
       }
 
       // Build Multiplayer UI elements
@@ -18077,7 +18078,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       function mpSendRaw(msg, excludePeerId) {
-        if (!mpState.connected) return;
+        if (!mpState || !mpState.connected) return;
         if (mpState.transport === 'ws') {
           if (mpState.ws && mpState.ws.readyState === WebSocket.OPEN) {
             try { mpState.ws.send(JSON.stringify(msg)); } catch (_) {}
@@ -18110,13 +18111,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       function mpBroadcastWoodUpsert(l) {
-        if (!mpState.connected || !l || l.isCustomCraft) return;
+        if (!mpState || !mpState.connected || !l || l.isCustomCraft) return;
         mpSendRaw({ type: 'woodUpsert', from: mpState.myId, ...mpSerializeWood(l) });
       }
       function mpBroadcastBlock(l) { mpBroadcastWoodUpsert(l); }
 
       function mpBroadcastWoodRemove(uid) {
-        if (!mpState.connected || !uid) return;
+        if (!mpState || !mpState.connected || !uid) return;
         mpSendRaw({ type: 'woodRemove', from: mpState.myId, uid });
       }
 
@@ -18133,18 +18134,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       function mpBroadcastFlower(sp) {
-        if (!mpState.connected || !sp) return;
+        if (!mpState || !mpState.connected || !sp) return;
         mpSendRaw({ type: 'flowerUpsert', from: mpState.myId, ...mpSerializeFlower(sp) });
       }
 
       function mpBroadcastTreeShake(tree) {
-        if (!mpState.connected || !tree) return;
+        if (!mpState || !mpState.connected || !tree) return;
         const idx = shakeTrees.indexOf(tree);
         if (idx >= 0) mpSendRaw({ type: 'treeShake', from: mpState.myId, treeIdx: idx });
       }
 
       function mpBroadcastWear(d, mult) {
-        if (!mpState.connected || !d) return;
+        if (!mpState || !mpState.connected || !d) return;
         const now = performance.now();
         if (now - mpState.lastWearSendT < 110) return;
         mpState.lastWearSendT = now;
