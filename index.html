@@ -17788,16 +17788,20 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       // =========================================================================
       // ---- Real-Time Multiplayer System v2 (24/7 Public Server + Private Server) ----
       // =========================================================================
-      const MP_DEFAULT_WS_URL = 'wss://johnny-planet-24x7.workers.dev';
+      const MP_DEFAULT_WS_URL = 'wss://jc-io1.fatfudo.workers.dev';
       const _mpParams = new URLSearchParams(window.location.search);
       const mpState = {
         transport: 'none',     // 'none' | 'ws' | 'p2p'
-        serverMode: 'public',  // 'public' | 'private'
+        serverMode: 'official', // 'official' | 'private'
         ws: null,
         wsUrl: (() => {
           const q = _mpParams.get('ws');
           if (q && /^wss?:\/\//i.test(q)) { try { localStorage.setItem('jc_mp_ws_url', q); } catch (_) {} return q; }
-          try { return localStorage.getItem('jc_mp_ws_url') || MP_DEFAULT_WS_URL; } catch (_) { return MP_DEFAULT_WS_URL; }
+          try {
+            const saved = localStorage.getItem('jc_mp_ws_url');
+            if (!saved || saved === 'wss://johnny-planet-24x7.workers.dev') return MP_DEFAULT_WS_URL;
+            return saved;
+          } catch (_) { return MP_DEFAULT_WS_URL; }
         })(),
         wsReconnectTimer: null,
         wsReconnectAttempts: 0,

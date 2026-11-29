@@ -1,6 +1,7 @@
-name = "johnny-planet-24x7"
+name = "jc-io1"
 main = "worker.js"
 compatibility_date = "2024-11-01"
+workers_dev = true
 
 [durable_objects]
 bindings = [
