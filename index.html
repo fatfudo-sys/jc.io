@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://dlcdnwebimgs.asus.com">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     * {
@@ -2226,6 +2227,78 @@
       width: 100%; background: rgba(15,23,42,0.85); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.16);
       border-radius: 8px; padding: 5px 8px; font-size: 11px;
     }
+
+  
+    /* ---- Real-Time WebRTC Multiplayer UI ---- */
+    body.coffee-bar-active #mp-toggle-btn,
+    body.coffee-bar-active #mp-panel,
+    body.coffee-bar-active #mp-chat-wrap,
+    body.workshop-active #mp-toggle-btn,
+    body.workshop-active #mp-panel,
+    body.workshop-active #mp-chat-wrap { opacity: 0 !important; pointer-events: none !important; }
+    #mp-toggle-btn {
+      position: fixed; top: 16px; right: 16px; z-index: 48;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; cursor: pointer;
+      background: rgba(18, 22, 30, 0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.16); color: #f8fafc;
+      font: 600 12px/1 system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.32); transition: transform 0.15s, background 0.15s;
+    }
+    #mp-toggle-btn:hover { background: rgba(30, 38, 52, 0.88); transform: translateY(-1px); }
+    #mp-toggle-btn.is-online { border-color: rgba(52, 211, 153, 0.6); box-shadow: 0 0 18px rgba(16, 185, 129, 0.28); }
+    #mp-panel {
+      position: fixed; top: 58px; right: 16px; width: 280px; max-width: calc(100vw - 32px); z-index: 49;
+      display: none; flex-direction: column; gap: 9px; padding: 14px; border-radius: 16px;
+      background: rgba(16, 20, 28, 0.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.15); color: #f1f5f9;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.48);
+    }
+    #mp-panel.is-open { display: flex; }
+    .mp-title { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .mp-input {
+      width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 9px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+      color: #fff; font-size: 12px; outline: none;
+    }
+    .mp-input:focus { border-color: #38bdf8; }
+    .mp-row { display: flex; gap: 6px; }
+    .mp-btn {
+      flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.1); color: #f8fafc; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .mp-btn:hover { background: rgba(255,255,255,0.18); }
+    .mp-btn-primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); border: none; color: #fff; }
+    .mp-btn-green { background: linear-gradient(135deg, #10b981, #059669); border: none; color: #fff; }
+    .mp-btn-danger { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.45); color: #fecaca; }
+    .mp-status { font-size: 11px; color: #94a3b8; line-height: 1.45; }
+    .mp-code-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 8px 10px; border-radius: 10px; background: rgba(16,185,129,0.14); border: 1px solid rgba(52,211,153,0.35);
+      font-family: ui-monospace, monospace; font-size: 14px; font-weight: 700; color: #6ee7b7;
+    }
+    .mp-peers { display: flex; flex-wrap: wrap; gap: 4px; }
+    .mp-peer-chip { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.09); color: #e2e8f0; }
+    #mp-chat-wrap {
+      position: fixed; left: 16px; bottom: 16px; width: 280px; max-width: calc(100vw - 32px); z-index: 46;
+      display: none; flex-direction: column; gap: 6px;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+    }
+    #mp-chat-wrap.is-on { display: flex; }
+    #mp-chat-log {
+      max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
+      padding: 6px 8px; border-radius: 12px; background: rgba(15, 20, 28, 0.56); backdrop-filter: blur(10px);
+      font-size: 11px; color: #e2e8f0; pointer-events: auto;
+    }
+    .mp-chat-line b { color: #7dd3fc; }
+    .mp-emotes { display: flex; gap: 4px; }
+    .mp-emote-btn {
+      padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(15,20,28,0.68); color: #fff; font-size: 13px; cursor: pointer;
+    }
+    .mp-emote-btn:hover { background: rgba(56,189,248,0.32); }
+    #mp-chat-form { display: flex; gap: 5px; }
 
   </style>
   <!-- Tailwind utilities precompiled (v3.4.17) from the classes used in this file: replaces the runtime CDN compiler -->
@@ -12092,6 +12165,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const MOVE_CODES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight'];
       window.addEventListener('keydown', (e) => {
         if (!inOceanView || lifePage.open || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
         if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
         if (MOVE_CODES.indexOf(e.code) === -1) return;
         heldKeys.add(e.code);
@@ -12874,6 +12948,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       function updateHero(dt) {
         if (hero.mode !== 'walk') { updateCliffDive(dt); return; }
+        if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { heldKeys.clear(); return; }
         if (mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen || (typeof tdState !== 'undefined' && tdState.lost)) return;
         heroSprite.material.rotation = 0;
         heroShadow.visible = true;
@@ -15363,6 +15438,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           };
           flowerSpots.push(sp);
           if (initialStage > 0) setFlowerStage(sp, initialStage);
+          if (typeof mpBroadcastFlower === 'function') mpBroadcastFlower(sp);
           return sp;
         };
 
@@ -15571,6 +15647,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             l.state = 'ground';
             settleLog(l);
             l.pop = 1;
+            if (typeof mpBroadcastBlock === 'function' && l.isBlock && !l.isCustomCraft) mpBroadcastBlock(l);
           } else {
             l.mode = carryMode;
             const res = computeLogPlacement(l.dir, l.fwd, l.mode, l);
@@ -17641,6 +17718,480 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
       }
 
+      // =========================================================================
+      // ---- Real-Time WebRTC Multiplayer System (PeerJS — Works on GitHub Pages!) ----
+      // =========================================================================
+      const mpState = {
+        peer: null,
+        isHost: false,
+        connected: false,
+        roomCode: '',
+        myId: '',
+        myName: (() => { try { return localStorage.getItem('jc_mp_name') || '旅人'; } catch (_) { return '旅人'; } })(),
+        conns: new Map(),      // peerId -> DataConnection (Host holds all guests; Guest holds host conn)
+        remotes: new Map(),    // peerId -> { id, name, outfitId, pos, targetPos, fwd, animT, moving, facing, sp, tex, tag, tagTimer }
+        lastSendT: 0
+      };
+
+      // Build Multiplayer UI elements
+      const mpToggleBtn = document.createElement('button');
+      mpToggleBtn.id = 'mp-toggle-btn';
+      mpToggleBtn.innerHTML = '<span>🌐</span><span id="mp-btn-txt">多人連線</span>';
+      document.body.appendChild(mpToggleBtn);
+
+      const mpPanel = document.createElement('div');
+      mpPanel.id = 'mp-panel';
+      mpPanel.innerHTML = `
+        <div class="mp-title">
+          <span>🌐 星球多人連線（即時互動）</span>
+          <button id="mp-close-x" style="background:none;border:none;color:#94a3b8;font-size:15px;cursor:pointer;">✕</button>
+        </div>
+        <input id="mp-name-in" class="mp-input" maxlength="14" placeholder="你的暱稱（例如 Johnny）" value="">
+        <div id="mp-lobby-view" style="display:flex;flex-direction:column;gap:7px;">
+          <button id="mp-host-btn" class="mp-btn mp-btn-green">🏠 建立房間（房主）</button>
+          <div class="mp-row">
+            <input id="mp-room-in" class="mp-input" maxlength="10" placeholder="輸入房號 (如 JC-1234)" style="flex:1.2;text-transform:uppercase;">
+            <button id="mp-join-btn" class="mp-btn mp-btn-primary" style="flex:0.8;">加入</button>
+          </div>
+        </div>
+        <div id="mp-active-view" style="display:none;flex-direction:column;gap:7px;">
+          <div class="mp-code-box">
+            <span id="mp-code-txt">JC-0000</span>
+            <button id="mp-copy-link" class="mp-btn" style="flex:none;padding:4px 8px;font-size:11px;">🔗 複製邀請連結</button>
+          </div>
+          <div class="mp-peers" id="mp-peers-list"></div>
+          <button id="mp-leave-btn" class="mp-btn mp-btn-danger">🔌 離開房間</button>
+        </div>
+        <div class="mp-status" id="mp-status-txt">建立房間並把連結傳給朋友，即可在同一個 3D 星球上即時走動、聊天、合蓋方塊與種花！</div>
+      `;
+      document.body.appendChild(mpPanel);
+      mpPanel.querySelector('#mp-name-in').value = mpState.myName;
+
+      const mpChatWrap = document.createElement('div');
+      mpChatWrap.id = 'mp-chat-wrap';
+      mpChatWrap.innerHTML = `
+        <div id="mp-chat-log"></div>
+        <div class="mp-emotes">
+          <button class="mp-emote-btn" data-em="👋 哈囉!">👋</button>
+          <button class="mp-emote-btn" data-em="❤️ 好讚!">❤️</button>
+          <button class="mp-emote-btn" data-em="👏 拍手!">👏</button>
+          <button class="mp-emote-btn" data-em="✨ 酷喔!">✨</button>
+        </div>
+        <form id="mp-chat-form">
+          <input id="mp-chat-in" class="mp-input" maxlength="60" placeholder="輸入訊息按 Enter 聊天...">
+          <button type="submit" class="mp-btn mp-btn-primary" style="flex:none;padding:6px 12px;">送出</button>
+        </form>
+      `;
+      document.body.appendChild(mpChatWrap);
+
+      function setMpStatus(msg) {
+        const el = mpPanel.querySelector('#mp-status-txt');
+        if (el) el.textContent = msg;
+      }
+      function appendMpChat(sender, text) {
+        const log = mpChatWrap.querySelector('#mp-chat-log');
+        const row = document.createElement('div');
+        row.className = 'mp-chat-line';
+        const b = document.createElement('b');
+        b.textContent = sender + '：';
+        row.appendChild(b);
+        row.appendChild(document.createTextNode(text));
+        log.appendChild(row);
+        while (log.children.length > 24) log.removeChild(log.firstChild);
+        log.scrollTop = log.scrollHeight;
+      }
+      function syncMpUI() {
+        const online = mpState.connected;
+        mpToggleBtn.classList.toggle('is-online', online);
+        const totalPlayers = 1 + mpState.remotes.size;
+        mpToggleBtn.querySelector('#mp-btn-txt').textContent = online ? `${totalPlayers} 人在線 (${mpState.roomCode})` : '多人連線';
+        mpPanel.querySelector('#mp-lobby-view').style.display = online ? 'none' : 'flex';
+        mpPanel.querySelector('#mp-active-view').style.display = online ? 'flex' : 'none';
+        mpChatWrap.classList.toggle('is-on', online);
+        if (online) {
+          mpPanel.querySelector('#mp-code-txt').textContent = mpState.roomCode;
+          const plist = mpPanel.querySelector('#mp-peers-list');
+          plist.innerHTML = '';
+          const addChip = (label) => {
+            const c = document.createElement('span');
+            c.className = 'mp-peer-chip';
+            c.textContent = label;
+            plist.appendChild(c);
+          };
+          addChip(`🟢 ${mpState.myName} (你)`);
+          mpState.remotes.forEach((r) => addChip(`🔵 ${r.name || '朋友'}`));
+        }
+      }
+
+      function getOutfitImgById(outfitId) {
+        const found = HERO_OUTFITS.find((o) => o.id === outfitId) || HERO_OUTFITS[0];
+        return found && found.img ? found.img : document.getElementById('img-hero');
+      }
+
+      function ensureRemotePlayer(peerId, name, outfitId) {
+        let r = mpState.remotes.get(peerId);
+        if (r) {
+          if (name && r.name !== name) { r.name = name; if (r.tagTimer <= 0) r.tag.draw(r.name); }
+          if (outfitId && r.outfitId !== outfitId) {
+            r.outfitId = outfitId;
+            const img = getOutfitImgById(outfitId);
+            if (img) { r.tex.image = img; r.tex.needsUpdate = true; }
+          }
+          return r;
+        }
+        const img = getOutfitImgById(outfitId);
+        const tex = new THREE.Texture(img);
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
+        tex.generateMipmaps = false;
+        tex.repeat.set(1 / HERO_FRAMES, 1);
+        tex.offset.set(0, 0);
+        tex.encoding = THREE.sRGBEncoding;
+        if (img && img.complete && img.naturalWidth > 0) tex.needsUpdate = true;
+        else if (img) img.addEventListener('load', () => { tex.needsUpdate = true; }, { once: true });
+
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.45, fog: false }));
+        sp.center.set(0.5, 0.04);
+        sp.scale.set(HERO_HEIGHT * 0.92, HERO_HEIGHT, 1);
+        sp.renderOrder = 4;
+        planetScene.add(sp);
+
+        const tag = makeFriendNameSprite(name || '朋友');
+        planetScene.add(tag.sp);
+
+        r = {
+          id: peerId,
+          name: name || '朋友',
+          outfitId: outfitId || 'photographer',
+          pos: CONTINENT_DIR.clone(),
+          targetPos: CONTINENT_DIR.clone(),
+          fwd: new THREE.Vector3(0, 0, 1),
+          moving: false,
+          animT: 0,
+          sp,
+          tex,
+          tag,
+          tagTimer: 0
+        };
+        mpState.remotes.set(peerId, r);
+        syncMpUI();
+        return r;
+      }
+
+      function removeRemotePlayer(peerId) {
+        const r = mpState.remotes.get(peerId);
+        if (!r) return;
+        planetScene.remove(r.sp);
+        planetScene.remove(r.tag.sp);
+        mpState.remotes.delete(peerId);
+        syncMpUI();
+      }
+
+      function mpSendRaw(msg, excludePeerId) {
+        if (!mpState.connected) return;
+        mpState.conns.forEach((conn, pid) => {
+          if (pid === excludePeerId) return;
+          if (conn && conn.open) {
+            try { conn.send(msg); } catch (_) {}
+          }
+        });
+      }
+
+      function mpBroadcastBlock(l) {
+        if (!mpState.connected) return;
+        mpSendRaw({
+          type: 'block',
+          from: mpState.myId,
+          gx: l.gx, gz: l.gz, layer: l.layer,
+          r0: l.r0, r1: l.r1,
+          style: l.blockStyle || 0,
+          dir: [l.dir.x, l.dir.y, l.dir.z]
+        });
+      }
+
+      function mpBroadcastFlower(sp) {
+        if (!mpState.connected) return;
+        mpSendRaw({
+          type: 'flower',
+          from: mpState.myId,
+          kind: sp.kind,
+          stage: Math.max(1, sp.stage),
+          dir: [sp.dir.x, sp.dir.y, sp.dir.z],
+          lilyIdx: sp.lilyColor ? Math.max(0, LILY_COLORS.indexOf(sp.lilyColor)) : 0
+        });
+      }
+
+      function applyRemoteBlock(msg) {
+        // Avoid duplicate block at identical (gx, gz, layer)
+        if (logs.some((l) => l.state === 'ground' && l.isBlock && !l.isCustomCraft && l.gx === msg.gx && l.gz === msg.gz && l.layer === msg.layer)) return;
+        const dir = new THREE.Vector3(msg.dir[0], msg.dir[1], msg.dir[2]).normalize();
+        const mesh = new THREE.Mesh(mcCarryGeo, getMcBlockMaterial(msg.style || 0));
+        planetScene.add(mesh);
+        const l = {
+          mesh, dir, fwd: new THREE.Vector3(1, 0, 0),
+          mode: 0, state: 'ground', isBlock: true, blockStyle: msg.style || 0,
+          gx: msg.gx, gz: msg.gz, layer: msg.layer, r0: msg.r0, r1: msg.r1,
+          base: msg.layer * MC_SIZE, organized: true, lift: 0, vy: 0, spin: 0, pop: 1
+        };
+        settleLog(l);
+        logs.push(l);
+      }
+
+      function applyRemoteFlower(msg) {
+        const dirVec = new THREE.Vector3(msg.dir[0], msg.dir[1], msg.dir[2]).normalize();
+        if (flowerSpots.some((f) => surfDist(f.dir, dirVec) < 0.85)) return;
+        if (flowerSpots.length >= 80) {
+          const old = flowerSpots.shift();
+          planetScene.remove(old.group);
+        }
+        const h = Math.max(groundHeight(dirVec), 0.16);
+        const grp = new THREE.Group();
+        grp.position.copy(dirVec).multiplyScalar(PLANET_R + h);
+        grp.quaternion.setFromUnitVectors(UP, dirVec);
+        planetScene.add(grp);
+        const kind = msg.kind || 'cosmos';
+        const sp = {
+          kind,
+          maxStage: kind === 'sunflower' ? 6 : 5,
+          dir: dirVec,
+          stage: 0,
+          sproutT: 0,
+          pop: 1,
+          seedCd: 0,
+          blastCount: 0,
+          blastCd: 0,
+          lilyColor: kind === 'lily' ? (LILY_COLORS[msg.lilyIdx || 0] || LILY_COLORS[0]) : null,
+          variant: rollFlowerVariant(),
+          group: grp,
+          puddle: null,
+          plantGroup: null,
+          swayPhase: Math.random() * Math.PI * 2
+        };
+        flowerSpots.push(sp);
+        setFlowerStage(sp, msg.stage || 2);
+      }
+
+      function handleMpMessage(msg, senderPeerId) {
+        if (!msg || typeof msg !== 'object') return;
+        const pid = msg.from || senderPeerId;
+        if (pid === mpState.myId) return;
+        if (mpState.isHost) {
+          // Relay to all other connected guests!
+          mpSendRaw(msg, senderPeerId);
+        }
+        if (msg.type === 'state') {
+          const r = ensureRemotePlayer(pid, msg.name, msg.outfit);
+          r.targetPos.set(msg.p[0], msg.p[1], msg.p[2]).normalize();
+          r.fwd.set(msg.f[0], msg.f[1], msg.f[2]).normalize();
+          r.moving = !!msg.mv;
+        } else if (msg.type === 'chat') {
+          const r = ensureRemotePlayer(pid, msg.name, msg.outfit);
+          r.tag.draw(`${r.name}: ${msg.text}`);
+          r.tagTimer = 3.6;
+          appendMpChat(r.name, msg.text);
+        } else if (msg.type === 'block') {
+          applyRemoteBlock(msg);
+        } else if (msg.type === 'flower') {
+          applyRemoteFlower(msg);
+        } else if (msg.type === 'leave') {
+          removeRemotePlayer(pid);
+        } else if (msg.type === 'worldSync') {
+          if (Array.isArray(msg.blocks)) msg.blocks.forEach(applyRemoteBlock);
+          if (Array.isArray(msg.flowers)) msg.flowers.forEach(applyRemoteFlower);
+        }
+      }
+
+      function bindMpConnection(conn) {
+        mpState.conns.set(conn.peer, conn);
+        conn.on('open', () => {
+          mpState.connected = true;
+          syncMpUI();
+          if (mpState.isHost) {
+            // Send current world blocks & flowers snapshot to newly joined friend
+            const blocks = logs.filter((l) => l.state === 'ground' && l.isBlock && !l.isCustomCraft).map((l) => ({
+              gx: l.gx, gz: l.gz, layer: l.layer, r0: l.r0, r1: l.r1, style: l.blockStyle || 0, dir: [l.dir.x, l.dir.y, l.dir.z]
+            }));
+            const flowers = flowerSpots.filter((f) => f.stage >= 1).map((f) => ({
+              kind: f.kind, stage: f.stage, dir: [f.dir.x, f.dir.y, f.dir.z], lilyIdx: f.lilyColor ? Math.max(0, LILY_COLORS.indexOf(f.lilyColor)) : 0
+            }));
+            conn.send({ type: 'worldSync', from: mpState.myId, blocks, flowers });
+            appendMpChat('系統', '有朋友加入星球了！');
+          } else {
+            setMpStatus(`已連線到房間 ${mpState.roomCode}！`);
+            appendMpChat('系統', `已加入房間 ${mpState.roomCode}！`);
+          }
+        });
+        conn.on('data', (data) => handleMpMessage(data, conn.peer));
+        conn.on('close', () => {
+          mpState.conns.delete(conn.peer);
+          if (mpState.isHost) {
+            removeRemotePlayer(conn.peer);
+            mpSendRaw({ type: 'leave', from: conn.peer });
+            appendMpChat('系統', '一位朋友離開了星球。');
+          } else {
+            disconnectMultiplayer('房主已關閉房間。');
+          }
+        });
+      }
+
+      function disconnectMultiplayer(reason) {
+        if (mpState.connected) mpSendRaw({ type: 'leave', from: mpState.myId });
+        mpState.conns.forEach((c) => { try { c.close(); } catch (_) {} });
+        mpState.conns.clear();
+        if (mpState.peer) { try { mpState.peer.destroy(); } catch (_) {} mpState.peer = null; }
+        Array.from(mpState.remotes.keys()).forEach(removeRemotePlayer);
+        mpState.connected = false;
+        mpState.isHost = false;
+        mpState.roomCode = '';
+        setMpStatus(reason || '已中斷連線。');
+        syncMpUI();
+      }
+
+      function startMpHost() {
+        if (typeof window.Peer !== 'function') {
+          setMpStatus('無法載入連線模組（請確認網路已開啟，部署到 GitHub Pages 後即可直接連線）。');
+          return;
+        }
+        disconnectMultiplayer();
+        mpState.myName = (mpPanel.querySelector('#mp-name-in').value || '旅人').trim() || '旅人';
+        try { localStorage.setItem('jc_mp_name', mpState.myName); } catch (_) {}
+        const num = String(1000 + Math.floor(Math.random() * 9000));
+        const code = 'JC-' + num;
+        mpState.roomCode = code;
+        mpState.isHost = true;
+        setMpStatus('正在建立多人房間...');
+        const peer = new window.Peer('jc-world-' + code);
+        mpState.peer = peer;
+        peer.on('open', (id) => {
+          mpState.myId = id;
+          mpState.connected = true;
+          setMpStatus(`房間 ${code} 已開啟！複製邀請連結給朋友就能一起玩。`);
+          appendMpChat('系統', `房間 ${code} 已建立，等待朋友加入...`);
+          syncMpUI();
+        });
+        peer.on('connection', (conn) => bindMpConnection(conn));
+        peer.on('error', (err) => setMpStatus('連線異常：' + (err && err.type ? err.type : '請稍後再試')));
+      }
+
+      function joinMpRoom(rawCode) {
+        if (typeof window.Peer !== 'function') {
+          setMpStatus('無法載入連線模組（請確認網路已開啟，部署到 GitHub Pages 後即可直接連線）。');
+          return;
+        }
+        const code = (rawCode || '').trim().toUpperCase();
+        if (!code) { setMpStatus('請先輸入房號（例如 JC-1234）'); return; }
+        disconnectMultiplayer();
+        mpState.myName = (mpPanel.querySelector('#mp-name-in').value || '旅人').trim() || '旅人';
+        try { localStorage.setItem('jc_mp_name', mpState.myName); } catch (_) {}
+        mpState.roomCode = code;
+        mpState.isHost = false;
+        setMpStatus(`正在連線到房間 ${code}...`);
+        const peer = new window.Peer();
+        mpState.peer = peer;
+        peer.on('open', (id) => {
+          mpState.myId = id;
+          const conn = peer.connect('jc-world-' + code, { reliable: true });
+          bindMpConnection(conn);
+        });
+        peer.on('error', (err) => setMpStatus('找不到該房間或連線失敗（' + (err && err.type ? err.type : 'error') + '）'));
+      }
+
+      // Wire Multiplayer UI events
+      mpToggleBtn.onclick = () => mpPanel.classList.toggle('is-open');
+      mpPanel.querySelector('#mp-close-x').onclick = () => mpPanel.classList.remove('is-open');
+      mpPanel.querySelector('#mp-host-btn').onclick = startMpHost;
+      mpPanel.querySelector('#mp-join-btn').onclick = () => joinMpRoom(mpPanel.querySelector('#mp-room-in').value);
+      mpPanel.querySelector('#mp-leave-btn').onclick = () => disconnectMultiplayer('已離開多人房間。');
+      mpPanel.querySelector('#mp-copy-link').onclick = () => {
+        const u = new URL(window.location.href);
+        u.searchParams.set('room', mpState.roomCode);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(u.toString()).then(() => setMpStatus('已複製邀請連結！貼給朋友即可直接加入。'));
+        } else {
+          setMpStatus('邀請連結：' + u.toString());
+        }
+      };
+      const sendMpChatText = (text) => {
+        const t = (text || '').trim();
+        if (!t || !mpState.connected) return;
+        const outfit = (HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id) || 'photographer';
+        mpSendRaw({ type: 'chat', from: mpState.myId, name: mpState.myName, outfit, text: t });
+        appendMpChat(mpState.myName, t);
+        heroBubble.show(t, 2.8);
+      };
+      mpChatWrap.querySelector('#mp-chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = mpChatWrap.querySelector('#mp-chat-in');
+        sendMpChatText(inp.value);
+        inp.value = '';
+        inp.blur();
+      });
+      mpChatWrap.querySelectorAll('.mp-emote-btn').forEach((b) => {
+        b.onclick = () => sendMpChatText(b.dataset.em);
+      });
+
+      // Auto-join if opened with ?room=JC-XXXX invite link!
+      const _urlRoom = new URLSearchParams(window.location.search).get('room');
+      if (_urlRoom) {
+        mpPanel.querySelector('#mp-room-in').value = _urlRoom.toUpperCase();
+        mpPanel.classList.add('is-open');
+        setTimeout(() => joinMpRoom(_urlRoom), 1200);
+      }
+
+      const _mpCamDir = new THREE.Vector3(), _mpRight = new THREE.Vector3();
+      function updateMultiplayer(dt, elapsed) {
+        if (!mpState.connected) return;
+        // Broadcast local hero state at ~15 Hz
+        if (elapsed - mpState.lastSendT >= 0.066) {
+          mpState.lastSendT = elapsed;
+          const outfit = (HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id) || 'photographer';
+          mpSendRaw({
+            type: 'state',
+            from: mpState.myId,
+            name: mpState.myName,
+            outfit,
+            p: [hero.pos.x, hero.pos.y, hero.pos.z],
+            f: [hero.fwd.x, hero.fwd.y, hero.fwd.z],
+            mv: hero.animT > 0 && heldKeys.size > 0
+          });
+        }
+        // Smoothly interpolate & animate all remote player 3D pixel sprites
+        mpState.remotes.forEach((r) => {
+          r.pos.lerp(r.targetPos, Math.min(1, dt * 10)).normalize();
+          if (r.moving) r.animT += dt;
+          if (r.tagTimer > 0) {
+            r.tagTimer -= dt;
+            if (r.tagTimer <= 0) r.tag.draw(r.name);
+          }
+          const h = Math.max(groundHeight(r.pos), 0.12);
+          const bob = r.moving ? Math.abs(Math.sin(r.animT * 11)) * 0.11 : 0;
+          r.sp.position.copy(r.pos).multiplyScalar(PLANET_R + h + 0.04 + bob);
+          r.tag.sp.position.copy(r.pos).multiplyScalar(PLANET_R + h + HERO_HEIGHT + 0.56 + bob);
+
+          _mpCamDir.copy(planetCamera.position).sub(r.sp.position);
+          _mpCamDir.addScaledVector(r.pos, -_mpCamDir.dot(r.pos));
+          if (_mpCamDir.lengthSq() > 1e-6) _mpCamDir.normalize();
+          _mpRight.set(1, 0, 0).applyQuaternion(planetCamera.quaternion);
+          _mpRight.addScaledVector(r.pos, -_mpRight.dot(r.pos));
+          if (_mpRight.lengthSq() > 1e-6) _mpRight.normalize();
+          const dotToCam = r.fwd.dot(_mpCamDir);
+          const dotRight = r.fwd.dot(_mpRight);
+          let frame = 0, flipX = false;
+          if (!r.moving) {
+            frame = dotToCam < -0.2 ? 1 : 0;
+          } else if (dotToCam < -0.5 && Math.abs(dotToCam) >= Math.abs(dotRight)) {
+            frame = 2 + (Math.floor(r.animT * 7.5) % 4);
+          } else if (dotToCam > 0.62 && Math.abs(dotToCam) > Math.abs(dotRight) * 1.25) {
+            frame = 0;
+          } else {
+            frame = 6 + (Math.floor(r.animT * 7.5) % 4);
+            flipX = dotRight > 0;
+          }
+          r.tex.repeat.x = flipX ? -1 / HERO_FRAMES : 1 / HERO_FRAMES;
+          r.tex.offset.x = flipX ? (frame + 1) / HERO_FRAMES : frame / HERO_FRAMES;
+        });
+      }
+
 
       // ---- 35mm Full-Frame Optical Lens Simulator (Fisheye 8mm / 12mm-200mm, F0.95-F22, Mouse+F Focus) ----
       const LENS_STOPS = [0.95, 1.2, 1.4, 1.8, 2.0, 2.8, 4.0, 5.6, 8.0, 11, 16, 22];
@@ -19350,6 +19901,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         updateTowerDefense(lifePage.open ? 0 : dt, elapsed);
         updateDesignNight(dt, elapsed);
         if (typeof updateSchoolFriends === 'function') updateSchoolFriends(lifePage.open ? 0 : dt, elapsed);
+        if (typeof updateMultiplayer === 'function') updateMultiplayer(lifePage.open ? 0 : dt, elapsed);
         updateSplash(dt);
         updateFootprints(dt);
 
