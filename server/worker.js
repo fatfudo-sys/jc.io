@@ -288,10 +288,14 @@ export class PlanetRoom {
         if (changed) this.broadcast({ type: 'leaderboard', list: this.leaderboard });
       } else if (msg.type === 'woodUpsert' && Array.isArray(msg.dir) && msg.dir.length === 3) {
         const uid = String(msg.uid || ('w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))).slice(0, 48);
+        const matKind = typeof msg.matKind === 'string' ? msg.matKind.slice(0, 20) : (msg.isBlock ? 'mc_block' : 'photo_cyl');
         const rec = {
           uid,
           isBlock: !!msg.isBlock,
+          matKind,
           style: msg.style || 0,
+          rot: msg.rot || 0,
+          hitsLeft: msg.hitsLeft != null ? Number(msg.hitsLeft) : null,
           gx: msg.gx || 0, gz: msg.gz || 0, layer: msg.layer || 0,
           r0: msg.r0 != null ? msg.r0 : null,
           r1: msg.r1 != null ? msg.r1 : null,
@@ -301,7 +305,7 @@ export class PlanetRoom {
           dir: msg.dir,
           fwd: Array.isArray(msg.fwd) && msg.fwd.length === 3 ? msg.fwd : [1, 0, 0]
         };
-        this.woods = this.woods.filter((w) => w.uid !== uid && !(rec.isBlock && w.isBlock && w.gx === rec.gx && w.gz === rec.gz && w.layer === rec.layer));
+        this.woods = this.woods.filter((w) => w.uid !== uid && !(rec.isBlock && w.isBlock && (w.matKind || 'mc_block') === rec.matKind && w.gx === rec.gx && w.gz === rec.gz && w.layer === rec.layer));
         this.woods.push(rec);
         if (this.woods.length > 600) this.woods.shift();
         this.state.storage.put('woods', this.woods);

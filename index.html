@@ -13930,6 +13930,222 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       })();
       const mcBlockGeo = mcCarryGeo;
 
+      // ---- Outfit-Specific Tree-Drop Material Library ----
+      var getDropOutfitId = () => (typeof HERO_OUTFITS !== 'undefined' && HERO_OUTFITS[currentOutfitIdx]) ? HERO_OUTFITS[currentOutfitIdx].id : 'photographer';
+      let designNextDrop = 0;
+      let gradNextDropStyle = 0;
+      let warriorNextDrop = 0;
+
+      // Designer: 木板 (1.0W x 0.2H x 0.5D of MC block) & 木條 (0.25W x 1.0H x 0.1D of MC block)
+      const DESIGN_PLANK_W = MC_SIZE, DESIGN_PLANK_H = MC_SIZE * 0.2, DESIGN_PLANK_D = MC_SIZE * 0.5;
+      const DESIGN_STRIP_W = MC_SIZE * 0.25, DESIGN_STRIP_H = MC_SIZE, DESIGN_STRIP_D = MC_SIZE * 0.1;
+      const designPlankGeo = new THREE.BoxGeometry(DESIGN_PLANK_W, DESIGN_PLANK_H, DESIGN_PLANK_D);
+      const designStripGeo = new THREE.BoxGeometry(DESIGN_STRIP_W, DESIGN_STRIP_H, DESIGN_STRIP_D);
+      const designPlankMat = new THREE.MeshLambertMaterial({ map: mcPlanksTex, color: 0xf7e3c0, emissive: 0x1c1409 });
+      const designStripMat = new THREE.MeshLambertMaterial({ map: mcPlanksTex, color: 0xdcb47a, emissive: 0x1a1208 });
+
+      // Graduate: 0.5 x 0.5 x 0.5 rounded block (relative to MC_SIZE) with 8 materials
+      const GRAD_CUBE_SIZE = MC_SIZE * 0.5;
+      function makeRoundedCubeGeo(size, radius, segs) {
+        const g = new THREE.BoxGeometry(size, size, size, segs, segs, segs);
+        const pos = g.attributes.position;
+        const half = size * 0.5;
+        const inner = Math.max(0.001, half - radius);
+        const v = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+          c.set(clamp(v.x, -inner, inner), clamp(v.y, -inner, inner), clamp(v.z, -inner, inner));
+          d.subVectors(v, c);
+          if (d.lengthSq() > 1e-8) {
+            d.normalize().multiplyScalar(radius).add(c);
+            pos.setXYZ(i, d.x, d.y, d.z);
+          }
+        }
+        pos.needsUpdate = true;
+        g.computeVertexNormals();
+        g.computeBoundingSphere();
+        return g;
+      }
+      const gradCubeGeo = makeRoundedCubeGeo(GRAD_CUBE_SIZE, GRAD_CUBE_SIZE * 0.16, 6);
+      const GRAD_MAT_DEFS = [
+        { id: 'stone',   name: '石',   mat: new THREE.MeshStandardMaterial({ color: 0x8d949e, roughness: 0.88, metalness: 0.08 }) },
+        { id: 'soil',    name: '土',   mat: new THREE.MeshLambertMaterial({ color: 0x7c5434, emissive: 0x120b05 }) },
+        { id: 'metal',   name: '金屬', mat: new THREE.MeshStandardMaterial({ color: 0xcfd8e3, roughness: 0.22, metalness: 0.86, emissive: 0x101822 }) },
+        { id: 'rubber',  name: '橡膠', mat: new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.94, metalness: 0.04 }) },
+        { id: 'glow',    name: '光',   mat: new THREE.MeshStandardMaterial({ color: 0xfff7cc, emissive: 0xffd56b, emissiveIntensity: 1.35, roughness: 0.25, metalness: 0.05 }) },
+        { id: 'glass',   name: '玻璃', mat: new THREE.MeshStandardMaterial({ color: 0xc8f2ff, transparent: true, opacity: 0.44, roughness: 0.08, metalness: 0.15, depthWrite: false }) },
+        { id: 'cloud',   name: '雲朵', mat: new THREE.MeshLambertMaterial({ color: 0xf8fbff, emissive: 0x5c7ca0, emissiveIntensity: 0.38, transparent: true, opacity: 0.90 }) },
+        { id: 'leather', name: '軟皮', mat: new THREE.MeshStandardMaterial({ color: 0xa8643a, roughness: 0.62, metalness: 0.06, emissive: 0x1b0e06 }) }
+      ];
+      function getGradMaterial(style) {
+        return GRAD_MAT_DEFS[((style || 0) % GRAD_MAT_DEFS.length + GRAD_MAT_DEFS.length) % GRAD_MAT_DEFS.length].mat;
+      }
+      function getGradMatName(style) {
+        return GRAD_MAT_DEFS[((style || 0) % GRAD_MAT_DEFS.length + GRAD_MAT_DEFS.length) % GRAD_MAT_DEFS.length].name;
+      }
+
+      // Warrior: 木的針刺欄柵 (low damage to monsters, breaks after 410 hits) & 火把 (light burn damage)
+      const SPIKE_FENCE_MAX_HITS = 410;
+      const spikeWoodMat = new THREE.MeshLambertMaterial({ color: 0x7a512d, emissive: 0x180e06 });
+      const spikeDarkMat = new THREE.MeshLambertMaterial({ color: 0x4f331b, emissive: 0x100904 });
+      const spikeTipMat  = new THREE.MeshLambertMaterial({ color: 0xe8d5b2, emissive: 0x241c12 });
+      const spikePostGeo = new THREE.BoxGeometry(0.14, 0.92, 0.14);
+      const spikeRailGeo = new THREE.BoxGeometry(1.38, 0.12, 0.10);
+      const spikeStakeGeo = new THREE.CylinderGeometry(0.055, 0.075, 0.88, 6);
+      const spikeTipGeo   = new THREE.ConeGeometry(0.062, 0.30, 6);
+      function buildSpikeFenceMesh() {
+        const g = new THREE.Group();
+        [-0.56, 0.56].forEach((px) => {
+          const post = new THREE.Mesh(spikePostGeo, spikeDarkMat);
+          post.position.set(px, 0.46, 0);
+          g.add(post);
+        });
+        [0.30, 0.68].forEach((ry) => {
+          const rail = new THREE.Mesh(spikeRailGeo, spikeWoodMat);
+          rail.position.set(0, ry, 0);
+          g.add(rail);
+        });
+        // 5 sharpened wooden spikes angled slightly forward/upward
+        [-0.50, -0.25, 0, 0.25, 0.50].forEach((sx, idx) => {
+          const holder = new THREE.Group();
+          holder.position.set(sx, 0.48, 0.04);
+          holder.rotation.x = (idx % 2 === 0) ? 0.34 : -0.14;
+          const stake = new THREE.Mesh(spikeStakeGeo, spikeWoodMat);
+          stake.position.y = 0.08;
+          holder.add(stake);
+          const tip = new THREE.Mesh(spikeTipGeo, spikeTipMat);
+          tip.position.y = 0.66;
+          holder.add(tip);
+          g.add(holder);
+        });
+        return g;
+      }
+
+      const torchWoodMat  = new THREE.MeshLambertMaterial({ color: 0x6b4423, emissive: 0x160c05 });
+      const torchIronMat  = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.55, metalness: 0.72 });
+      const torchEmberMat = new THREE.MeshBasicMaterial({ color: 0xff9e3d });
+      const torchFlameOuterMat = new THREE.MeshBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: 0.90 });
+      const torchFlameInnerMat = new THREE.MeshBasicMaterial({ color: 0xfff282, transparent: true, opacity: 0.95 });
+      const torchGlowMat  = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.24, depthWrite: false });
+      const torchShaftGeo = new THREE.CylinderGeometry(0.065, 0.085, 0.96, 7);
+      const torchCollarGeo = new THREE.CylinderGeometry(0.11, 0.095, 0.14, 7);
+      const torchEmberGeo = new THREE.BoxGeometry(0.16, 0.14, 0.16);
+      const torchOuterGeo = new THREE.ConeGeometry(0.14, 0.38, 7);
+      const torchInnerGeo = new THREE.ConeGeometry(0.08, 0.24, 6);
+      const torchGlowGeo  = new THREE.SphereGeometry(0.36, 10, 8);
+      function buildTorchMesh() {
+        const g = new THREE.Group();
+        const shaft = new THREE.Mesh(torchShaftGeo, torchWoodMat);
+        shaft.position.y = 0.48;
+        g.add(shaft);
+        const collar = new THREE.Mesh(torchCollarGeo, torchIronMat);
+        collar.position.y = 0.94;
+        g.add(collar);
+        const ember = new THREE.Mesh(torchEmberGeo, torchEmberMat);
+        ember.position.y = 1.04;
+        g.add(ember);
+        const outerFlame = new THREE.Mesh(torchOuterGeo, torchFlameOuterMat);
+        outerFlame.position.y = 1.24;
+        g.add(outerFlame);
+        const innerFlame = new THREE.Mesh(torchInnerGeo, torchFlameInnerMat);
+        innerFlame.position.y = 1.19;
+        g.add(innerFlame);
+        const glow = new THREE.Mesh(torchGlowGeo, torchGlowMat);
+        glow.position.y = 1.22;
+        g.add(glow);
+        g.userData.torchRig = { outerFlame, innerFlame, glow, phase: Math.random() * 6.28 };
+        return g;
+      }
+
+      function getMatGridDiv(l) {
+        if (!l || l.isCustomCraft) return 1;
+        const k = l.matKind || 'mc_block';
+        if (k === 'plank' || k === 'strip' || k === 'grad_cube' || k === 'spike_fence') return 2; // 2x2 = 4 sub-cells per MC block
+        if (k === 'photo_cyl' || k === 'torch') return 4; // 4x4 = 16 sub-cells per MC block
+        return 1;
+      }
+      function getMatHeight(l) {
+        if (!l) return MC_SIZE;
+        if (l.isCustomCraft) return l.craftHeight || MC_SIZE;
+        const k = l.matKind || 'mc_block';
+        if (k === 'plank') return DESIGN_PLANK_H;
+        if (k === 'strip') return DESIGN_STRIP_H;
+        if (k === 'grad_cube') return GRAD_CUBE_SIZE;
+        if (k === 'photo_cyl') return (l.mode === 2) ? LOG_LEN : (LOG_R * 2);
+        if (k === 'spike_fence') return 1.15;
+        if (k === 'torch') return 1.25;
+        return MC_SIZE;
+      }
+      function getMatHalfFootprint(l) {
+        if (!l || l.isCustomCraft) return { hx: 0.5, hz: 0.5 };
+        const k = l.matKind || 'mc_block';
+        const odd = ((l.rot || 0) % 2) === 1;
+        if (k === 'plank') return odd ? { hx: 0.25, hz: 0.5 } : { hx: 0.5, hz: 0.25 };
+        if (k === 'strip') return odd ? { hx: 0.05, hz: 0.125 } : { hx: 0.125, hz: 0.05 };
+        if (k === 'grad_cube') return { hx: 0.25, hz: 0.25 };
+        if (k === 'photo_cyl') {
+          if (l.mode === 2) return { hx: 0.125, hz: 0.125 };
+          return (l.mode === 1) ? { hx: 0.125, hz: 0.45 } : { hx: 0.45, hz: 0.125 };
+        }
+        if (k === 'spike_fence') return odd ? { hx: 0.22, hz: 0.48 } : { hx: 0.48, hz: 0.22 };
+        if (k === 'torch') return { hx: 0.125, hz: 0.125 };
+        return { hx: 0.5, hz: 0.5 };
+      }
+      function isCenteredMeshKind(k) {
+        return k === 'plank' || k === 'strip' || k === 'grad_cube' || k === 'photo_cyl';
+      }
+      function createMaterialMesh(matKind, style) {
+        if (matKind === 'plank') return new THREE.Mesh(designPlankGeo, designPlankMat);
+        if (matKind === 'strip') return new THREE.Mesh(designStripGeo, designStripMat);
+        if (matKind === 'grad_cube') return new THREE.Mesh(gradCubeGeo, getGradMaterial(style || 0));
+        if (matKind === 'photo_cyl') return new THREE.Mesh(logGeo, logMat);
+        if (matKind === 'spike_fence') return buildSpikeFenceMesh();
+        if (matKind === 'torch') return buildTorchMesh();
+        return new THREE.Mesh(mcCarryGeo, getMcBlockMaterial(style || 0));
+      }
+      function orientMaterialMesh(mesh, l, dir, r0) {
+        const k = l.matKind || 'mc_block';
+        const h = getMatHeight(l);
+        const rad = isCenteredMeshKind(k) ? (r0 + h * 0.5) : r0;
+        mesh.position.copy(dir).multiplyScalar(rad);
+        mcBlockBasis(dir, mesh.quaternion);
+        if (k === 'photo_cyl') {
+          if (l.mode === 1) mesh.rotateY(Math.PI * 0.5);
+          else if (l.mode === 2) mesh.rotateZ(Math.PI * 0.5);
+        } else if (l.rot) {
+          mesh.rotateY(l.rot * Math.PI * 0.5);
+        }
+      }
+      function getMatDisplayName(l) {
+        if (!l) return '材料';
+        const k = l.matKind || (l.isBlock ? 'mc_block' : 'photo_cyl');
+        if (k === 'mc_block') return `木頭方塊（${MC_STYLE_NAMES[l.blockStyle || 0]}）`;
+        if (k === 'plank') return '木板（4格對位）';
+        if (k === 'strip') return '木條（4格對位）';
+        if (k === 'grad_cube') return `圓角方塊（${getGradMatName(l.blockStyle || 0)} · 4格對位）`;
+        if (k === 'photo_cyl') return `圓柱（${MODE_NAMES[l.mode || 0]} · 16格對位）`;
+        if (k === 'spike_fence') return `針刺欄柵（剩 ${l.hitsLeft != null ? l.hitsLeft : SPIKE_FENCE_MAX_HITS}/${SPIKE_FENCE_MAX_HITS} 次）`;
+        if (k === 'torch') return '火把（微灼傷 · 16格對位）';
+        return '木頭';
+      }
+
+      // Reusable ghost group for non-frustum outfit materials (plank, strip, grad_cube, photo_cyl, spike_fence, torch)
+      const matGhostMat = new THREE.MeshBasicMaterial({ color: 0x7ef3c2, transparent: true, opacity: 0.40, depthWrite: false });
+      const matGhostGroup = new THREE.Group();
+      matGhostGroup.visible = false;
+      matGhostGroup.renderOrder = 5;
+      planetScene.add(matGhostGroup);
+      let matGhostKind = '';
+      function syncMatGhostKind(k) {
+        if (matGhostKind === k) return;
+        while (matGhostGroup.children.length > 0) matGhostGroup.remove(matGhostGroup.children[0]);
+        matGhostKind = k;
+        if (!k || k === 'mc_block') return;
+        const preview = createMaterialMesh(k, 0);
+        preview.traverse((c) => { if (c.isMesh) c.material = matGhostMat; });
+        matGhostGroup.add(preview);
+      }
+
       const _fb00 = new THREE.Vector3(), _fb10 = new THREE.Vector3(), _fb11 = new THREE.Vector3(), _fb01 = new THREE.Vector3();
       const _ft00 = new THREE.Vector3(), _ft10 = new THREE.Vector3(), _ft11 = new THREE.Vector3(), _ft01 = new THREE.Vector3();
       const _fCenter = new THREE.Vector3();
@@ -13993,8 +14209,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         ghostEdgeGeo.attributes.position.needsUpdate = true;
       }
 
-      // Ground square alignment grid overlay (7x7 cells hugging the curved planet terrain)
-      const MC_GRID_HALF = 3; // 7x7 cells
+      // Ground square alignment grid overlay (up to 9x9 cells hugging the curved planet terrain; supports 1x, 4x, 16x sub-grids)
+      const MC_GRID_HALF = 4; // capacity for up to 9x9 cells
       const MC_GRID_CELLS = (MC_GRID_HALF * 2 + 1) * (MC_GRID_HALF * 2 + 1);
       const mcGridGroup = new THREE.Group();
       mcGridGroup.visible = false;
@@ -14028,10 +14244,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       planetScene.add(mcGridGroup);
 
       const _mcC0 = new THREE.Vector3(), _mcC1 = new THREE.Vector3(), _mcC2 = new THREE.Vector3(), _mcC3 = new THREE.Vector3();
-      function mcWorldToGrid(dir) {
+      function snapSubCoord(valBlocks, div) {
+        if (!div || div <= 1) return Math.round(valBlocks);
+        return (Math.floor((valBlocks + 0.5) * div) + 0.5) / div - 0.5;
+      }
+      function mcWorldToGrid(dir, div) {
         const u = dir.dot(WEAR_A) * PLANET_R;
         const v = dir.dot(WEAR_B) * PLANET_R;
-        return { gx: Math.round(u / MC_SIZE), gz: Math.round(v / MC_SIZE) };
+        return { gx: snapSubCoord(u / MC_SIZE, div || 1), gz: snapSubCoord(v / MC_SIZE, div || 1) };
       }
       function mcGridToDir(gx, gz, out) {
         const tA = (gx * MC_SIZE) / PLANET_R;
@@ -14049,39 +14269,51 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
       function computeBlockPlacement(outDir, ignore, rawOverride) {
         const src = rawOverride || placeSpot(_snRaw);
-        const cell = mcWorldToGrid(src);
+        const div = getMatGridDiv(ignore);
+        const cell = mcWorldToGrid(src, div);
         mcGridToDir(cell.gx, cell.gz, outDir);
         const groundR = PLANET_R + Math.max(groundHeight(outDir), 0);
+        const myFoot = getMatHalfFootprint(ignore);
         let topBlock = null;
+        let topR1 = -1;
         for (let i = 0; i < logs.length; i++) {
           const l = logs[i];
           if (l === ignore || l.state !== 'ground' || !l.isBlock) continue;
-          if (l.gx === cell.gx && l.gz === cell.gz) {
-            if (!topBlock || (l.layer || 0) > (topBlock.layer || 0)) topBlock = l;
+          const lf = getMatHalfFootprint(l);
+          const overlapX = Math.abs(l.gx - cell.gx) < (lf.hx + myFoot.hx - 0.03);
+          const overlapZ = Math.abs(l.gz - cell.gz) < (lf.hz + myFoot.hz - 0.03);
+          if (overlapX && overlapZ) {
+            const lr1 = l.r1 != null ? l.r1 : (groundR + ((l.layer || 0) + 1) * getMatHeight(l));
+            if (lr1 > topR1) { topR1 = lr1; topBlock = l; }
           }
         }
         let layer = 0, r0 = groundR;
         if (topBlock) {
           // Stacked directly on top: bottom edge matches lower block's exact top radius r1!
           layer = (topBlock.layer || 0) + 1;
-          r0 = topBlock.r1 != null ? topBlock.r1 : (groundR + layer * MC_SIZE);
-        } else {
-          // Edge-to-edge alignment with adjacent Layer 0 neighbors on the same spherical shell
+          r0 = topR1;
+        } else if (div === 1 && (!ignore || !ignore.matKind || ignore.matKind === 'mc_block')) {
+          // Edge-to-edge alignment with adjacent Layer 0 MC block neighbors on the same spherical shell
           let bestDiff = 0.65;
           for (let i = 0; i < logs.length; i++) {
             const l = logs[i];
             if (l === ignore || l.state !== 'ground' || !l.isBlock || (l.layer || 0) !== 0 || l.r0 == null) continue;
-            if (Math.abs(l.gx - cell.gx) + Math.abs(l.gz - cell.gz) === 1) {
+            if (l.matKind && l.matKind !== 'mc_block') continue;
+            if (Math.abs(Math.abs(l.gx - cell.gx) + Math.abs(l.gz - cell.gz) - 1) < 0.01) {
               const diff = Math.abs(l.r0 - groundR);
               if (diff < bestDiff) { bestDiff = diff; r0 = l.r0; }
             }
           }
         }
-        const hStep = (ignore && ignore.isCustomCraft) ? (ignore.craftHeight || MC_SIZE) : MC_SIZE;
+        const hStep = getMatHeight(ignore);
         const r1 = r0 + hStep;
-        return { gx: cell.gx, gz: cell.gz, layer, r0, r1, base: r0 - groundR, stacked: layer > 0 };
+        return { gx: cell.gx, gz: cell.gz, layer, r0, r1, base: r0 - groundR, stacked: layer > 0, div };
       }
-      function updateMcGridOverlay(gx, gz, r0, elapsed) {
+      function updateMcGridOverlay(gx, gz, r0, elapsed, div) {
+        div = div || 1;
+        const step = 1 / div;
+        const halfCell = step * 0.5;
+        const halfSpan = div >= 4 ? 4 : 3;
         let ptr = 0;
         const pushSeg = (arr, idx, a, b) => {
           arr[idx] = a.x; arr[idx + 1] = a.y; arr[idx + 2] = a.z;
@@ -14092,27 +14324,29 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           mcGridToDir(cx, cz, out);
           out.multiplyScalar(PLANET_R + Math.max(groundHeight(out), 0) + lift);
         };
-        for (let dx = -MC_GRID_HALF; dx <= MC_GRID_HALF; dx++) {
-          for (let dz = -MC_GRID_HALF; dz <= MC_GRID_HALF; dz++) {
-            const cx = gx + dx, cz = gz + dz;
-            setCornerGround(_mcC0, cx - 0.5, cz - 0.5, 0.08);
-            setCornerGround(_mcC1, cx + 0.5, cz - 0.5, 0.08);
-            setCornerGround(_mcC2, cx + 0.5, cz + 0.5, 0.08);
-            setCornerGround(_mcC3, cx - 0.5, cz + 0.5, 0.08);
+        for (let dx = -halfSpan; dx <= halfSpan; dx++) {
+          for (let dz = -halfSpan; dz <= halfSpan; dz++) {
+            const cx = gx + dx * step, cz = gz + dz * step;
+            setCornerGround(_mcC0, cx - halfCell, cz - halfCell, 0.08);
+            setCornerGround(_mcC1, cx + halfCell, cz - halfCell, 0.08);
+            setCornerGround(_mcC2, cx + halfCell, cz + halfCell, 0.08);
+            setCornerGround(_mcC3, cx - halfCell, cz + halfCell, 0.08);
             ptr = pushSeg(mcGridPositions, ptr, _mcC0, _mcC1);
             ptr = pushSeg(mcGridPositions, ptr, _mcC1, _mcC2);
             ptr = pushSeg(mcGridPositions, ptr, _mcC2, _mcC3);
             ptr = pushSeg(mcGridPositions, ptr, _mcC3, _mcC0);
           }
         }
+        // Zero any remaining unused vertices in the buffer
+        for (let i = ptr; i < mcGridPositions.length; i++) mcGridPositions[i] = 0;
         mcGridGeo.attributes.position.needsUpdate = true;
 
-        // Highlight active target square at exact r0 (matches lower block's expanded top edge when stacking!)
+        // Highlight active target square at exact r0
         const padR = r0 + 0.05;
-        mcGridToDir(gx - 0.5, gz - 0.5, _mcC0).multiplyScalar(padR);
-        mcGridToDir(gx + 0.5, gz - 0.5, _mcC1).multiplyScalar(padR);
-        mcGridToDir(gx + 0.5, gz + 0.5, _mcC2).multiplyScalar(padR);
-        mcGridToDir(gx - 0.5, gz + 0.5, _mcC3).multiplyScalar(padR);
+        mcGridToDir(gx - halfCell, gz - halfCell, _mcC0).multiplyScalar(padR);
+        mcGridToDir(gx + halfCell, gz - halfCell, _mcC1).multiplyScalar(padR);
+        mcGridToDir(gx + halfCell, gz + halfCell, _mcC2).multiplyScalar(padR);
+        mcGridToDir(gx - halfCell, gz + halfCell, _mcC3).multiplyScalar(padR);
         let tp = 0;
         tp = pushSeg(mcTargetPositions, tp, _mcC0, _mcC1);
         tp = pushSeg(mcTargetPositions, tp, _mcC1, _mcC2);
@@ -14182,7 +14416,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function settleLog(l) {
         if (l.isBlock) {
           const groundR = PLANET_R + Math.max(groundHeight(l.dir), 0);
-          const hStep = l.isCustomCraft ? (l.craftHeight || MC_SIZE) : MC_SIZE;
+          const hStep = getMatHeight(l);
           const r0 = l.r0 != null ? l.r0 : (groundR + (l.base || 0));
           const r1 = l.r1 != null ? l.r1 : (r0 + hStep);
           l.r0 = r0; l.r1 = r1;
@@ -14190,8 +14424,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             l.mesh.position.copy(l.dir).multiplyScalar(r0);
             mcBlockBasis(l.dir, l.mesh.quaternion);
             if (l.craftRot) l.mesh.rotateY(l.craftRot * Math.PI * 0.5);
-          } else {
+          } else if (!l.matKind || l.matKind === 'mc_block') {
             updateFrustumMesh(l.mesh, l.gx, l.gz, r0, r1, l.dir, null);
+          } else {
+            orientMaterialMesh(l.mesh, l, l.dir, r0);
           }
           return;
         }
@@ -14325,26 +14561,49 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       function dropLogFrom(tree) {
-        const asBlock = isMiddleStudentOutfit();
-        const blockStyle = asBlock ? (mcNextDropStyle++ % 3) : 0;
+        const oid = getDropOutfitId();
+        let matKind = 'photo_cyl';
+        let blockStyle = 0;
+        if (oid === 'student') {
+          matKind = 'mc_block';
+          blockStyle = mcNextDropStyle++ % 3;
+        } else if (oid === 'design') {
+          matKind = (designNextDrop++ % 2 === 0) ? 'plank' : 'strip';
+        } else if (oid === 'graduate') {
+          matKind = 'grad_cube';
+          blockStyle = gradNextDropStyle++ % GRAD_MAT_DEFS.length;
+        } else if (oid === 'warrior') {
+          matKind = (warriorNextDrop++ % 2 === 0) ? 'spike_fence' : 'torch';
+        } else {
+          matKind = 'photo_cyl';
+        }
         let l = null;
         if (logs.length >= LOG_MAX) {
-          l = logs.find((x) => x.state === 'ground');           // recycle the oldest one lying about
+          l = logs.find((x) => x.state === 'ground' && !x.isCustomCraft); // recycle the oldest ground material
           if (!l) return;
           logs.splice(logs.indexOf(l), 1);
-          if (l.mesh.geometry && l.mesh.geometry !== logGeo && l.mesh.geometry !== mcCarryGeo) l.mesh.geometry.dispose();
-          l.mesh.geometry = asBlock ? mcCarryGeo : logGeo;
-          l.mesh.material = asBlock ? getMcBlockMaterial(blockStyle) : logMat;
-          l.mesh.scale.set(1, 1, 1);
+          if (l.mesh) {
+            if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
+            if (l.mesh.isMesh && l.mesh.geometry && l.mesh.geometry !== logGeo && l.mesh.geometry !== mcCarryGeo && l.mesh.geometry !== designPlankGeo && l.mesh.geometry !== designStripGeo && l.mesh.geometry !== gradCubeGeo) {
+              l.mesh.geometry.dispose();
+            }
+          }
+          l.mesh = createMaterialMesh(matKind, blockStyle);
+          planetScene.add(l.mesh);
         } else {
-          l = { mesh: new THREE.Mesh(asBlock ? mcBlockGeo : logGeo, asBlock ? getMcBlockMaterial(blockStyle) : logMat) };
+          l = { mesh: createMaterialMesh(matKind, blockStyle) };
           planetScene.add(l.mesh);
         }
         l.uid = (typeof mpMakeUid === 'function') ? mpMakeUid('w') : ('w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
-        l.isBlock = asBlock;
+        l.isBlock = true;
+        l.matKind = matKind;
         l.blockStyle = blockStyle;
+        l.rot = 0;
+        l.hitsLeft = (matKind === 'spike_fence') ? SPIKE_FENCE_MAX_HITS : null;
+        l.maxHits = (matKind === 'spike_fence') ? SPIKE_FENCE_MAX_HITS : null;
+        l.attackCd = 0;
         l.organized = false;
-        l.gx = 0; l.gz = 0; l.layer = 0;
+        l.gx = 0; l.gz = 0; l.layer = 0; l.r0 = null; l.r1 = null;
         // land a couple of steps from the trunk, on dry ground, toward the character when possible
         const toHero = _pa.copy(hero.pos).addScaledVector(tree.dir, -hero.pos.dot(tree.dir));
         if (toHero.lengthSq() < 1e-6) toHero.copy(hero.fwd);
@@ -14361,6 +14620,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         l.mode = 0; l.base = 0; l.state = 'falling';
         l.lift = 5.2 * tree.scale; l.vy = 0; l.spin = (Math.random() - 0.5) * 9; l.bounced = false;
         logs.push(l);
+        // Photographer also reliably drops acorns alongside cylinders
+        if (oid === 'photographer' && typeof dropAcornFrom === 'function' && Math.random() < 0.75) {
+          dropAcornFrom(tree);
+        }
       }
       const TREE_MAX_DROPS = 5;
       const TREE_REGEN_SEC = 10.0;
@@ -14386,9 +14649,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             }
           }
         }
-        // Acorn drop rate fixed at 10%
-        if (!isFriend && !(typeof isMiddleStudentOutfit === 'function' && isMiddleStudentOutfit())) {
-          if (typeof dropAcornFrom === 'function' && Math.random() < 0.10) dropAcornFrom(tree);
+        // Photographer shakes also have a chance to drop acorns directly
+        if (!isFriend && getDropOutfitId() === 'photographer') {
+          if (typeof dropAcornFrom === 'function' && Math.random() < 0.25) dropAcornFrom(tree);
         }
         if (!isFriend && typeof notifyFriendsShakeTree === 'function') {
           notifyFriendsShakeTree(tree);
@@ -16762,7 +17025,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               mpBroadcastWoodRemove(carried.uid);
             }
           }
-          if (carried.isBlock && !carried.isCustomCraft && carried.mesh.geometry !== mcCarryGeo) {
+          if (carried.isBlock && !carried.isCustomCraft && (!carried.matKind || carried.matKind === 'mc_block') && carried.mesh.geometry !== mcCarryGeo) {
             if (carried.mesh.geometry) carried.mesh.geometry.dispose();
             carried.mesh.geometry = mcCarryGeo;
             carried.mesh.scale.set(1, 1, 1);
@@ -16976,17 +17239,27 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (dead.isCustomCraft && wsGhostGroup) wsGhostGroup.visible = false;
           ghostLog.visible = false;
           ghostBlock.visible = false;
+          matGhostGroup.visible = false;
           mcGridGroup.visible = false;
           heroBubble.show('已清除手持物件', 1.4);
         }
         else if (e.code === 'KeyR' && !e.repeat) {
           if (carried) {
             if (carried.isBlock) {
+              const mk = carried.matKind || 'mc_block';
               if (carried.isCustomCraft) {
                 carried.craftRot = ((carried.craftRot || 0) + 1) % 4;
-              } else {
+              } else if (mk === 'mc_block') {
                 carried.blockStyle = ((carried.blockStyle || 0) + 1) % 3;
                 carried.mesh.material = getMcBlockMaterial(carried.blockStyle);
+              } else if (mk === 'grad_cube') {
+                carried.blockStyle = ((carried.blockStyle || 0) + 1) % GRAD_MAT_DEFS.length;
+                carried.mesh.material = getGradMaterial(carried.blockStyle);
+              } else if (mk === 'photo_cyl') {
+                carried.mode = ((carried.mode || 0) + 1) % 3;
+                carryMode = carried.mode;
+              } else {
+                carried.rot = ((carried.rot || 0) + 1) % 4;
               }
             } else {
               carryMode = (carryMode + 1) % 3;
@@ -17047,8 +17320,17 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             t.attr.needsUpdate = true;
           }
         }
-        for (let i = 0; i < logs.length; i++) {
+        const tdCombatOn = (typeof tdState !== 'undefined' && tdState.active && !tdState.lost && tdState.crocs && tdState.crocs.length > 0);
+        for (let i = logs.length - 1; i >= 0; i--) {
           const l = logs[i];
+          // Animate torch flame flicker
+          if (l.matKind === 'torch' && l.mesh && l.mesh.userData && l.mesh.userData.torchRig) {
+            const tr = l.mesh.userData.torchRig;
+            const flk = Math.sin(elapsed * 16 + tr.phase) * 0.14 + Math.sin(elapsed * 27 + tr.phase * 1.7) * 0.08;
+            tr.outerFlame.scale.set(1 + flk * 0.5, 1 + flk, 1 + flk * 0.5);
+            tr.innerFlame.scale.set(1 - flk * 0.4, 1 + flk * 0.8, 1 - flk * 0.4);
+            tr.glow.scale.setScalar(1 + flk * 0.65);
+          }
           if (l.state === 'falling') {
             l.vy -= 22 * dt;
             l.lift += l.vy * dt;
@@ -17068,7 +17350,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               }
             }
             if (l.isBlock) {
-              l.mesh.position.copy(l.dir).multiplyScalar(PLANET_R + Math.max(groundHeight(l.dir), 0) + MC_SIZE * 0.5 + l.lift);
+              const mk = l.matKind || 'mc_block';
+              const hOff = (mk === 'spike_fence' || mk === 'torch') ? 0 : (getMatHeight(l) * 0.5);
+              l.mesh.position.copy(l.dir).multiplyScalar(PLANET_R + Math.max(groundHeight(l.dir), 0) + hOff + l.lift);
               mcBlockBasis(l.dir, l.mesh.quaternion);
               l.mesh.rotateY(l.lift * 0.9);
             } else {
@@ -17082,25 +17366,80 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             const bobY = hero.animT > 0 ? Math.abs(Math.sin(hero.animT * 11)) * 0.12 : 0;
             l.dir.copy(hero.pos);
             if (l.isBlock) {
-              const liftExtra = l.isCustomCraft ? 0.28 : 0.58;
-              l.mesh.position.copy(hero.pos).multiplyScalar(PLANET_R + Math.max(groundHeight(hero.pos), 0) + HERO_HEIGHT + liftExtra + bobY);
-              mcBlockBasis(hero.pos, l.mesh.quaternion);
-              if (l.isCustomCraft && l.craftRot) l.mesh.rotateY(l.craftRot * Math.PI * 0.5);
+              const mk = l.matKind || 'mc_block';
+              const baseR = PLANET_R + Math.max(groundHeight(hero.pos), 0) + HERO_HEIGHT + bobY;
+              if (l.isCustomCraft) {
+                l.mesh.position.copy(hero.pos).multiplyScalar(baseR + 0.28);
+                mcBlockBasis(hero.pos, l.mesh.quaternion);
+                if (l.craftRot) l.mesh.rotateY(l.craftRot * Math.PI * 0.5);
+              } else if (mk === 'mc_block') {
+                l.mesh.position.copy(hero.pos).multiplyScalar(baseR + 0.58);
+                mcBlockBasis(hero.pos, l.mesh.quaternion);
+              } else {
+                const extra = (mk === 'spike_fence' || mk === 'torch') ? 0.16 : 0.24;
+                orientMaterialMesh(l.mesh, l, hero.pos, baseR + extra);
+              }
             } else {
               l.mesh.position.copy(hero.pos).multiplyScalar(PLANET_R + Math.max(groundHeight(hero.pos), 0) + HERO_HEIGHT + 0.25 + bobY + (carryMode === 2 ? LOG_LEN / 2 - LOG_R : 0));
               logBasis(hero.pos, hero.fwd, carryMode, l.mesh.quaternion);
             }
-          } else if (l.pop > 0) {
-            l.pop = Math.max(0, l.pop - dt * 5);
-            const k = 1 + Math.sin(l.pop * Math.PI) * 0.18;
-            l.mesh.scale.set(k, k, k);
+          } else if (l.state === 'ground') {
+            if (l.pop > 0) {
+              l.pop = Math.max(0, l.pop - dt * 5);
+              const k = 1 + Math.sin(l.pop * Math.PI) * 0.18;
+              l.mesh.scale.set(k, k, k);
+            }
+            // Warrior placed combat materials: 木的針刺欄柵 (low dmg, breaks after 410 hits) & 火把 (light burn dmg)
+            if (tdCombatOn && (l.matKind === 'spike_fence' || l.matKind === 'torch')) {
+              l.attackCd = Math.max(0, (l.attackCd || 0) - dt);
+              if (l.attackCd <= 0) {
+                const isFence = l.matKind === 'spike_fence';
+                const range = isFence ? 2.15 : 2.35;
+                const dmg = isFence ? 4 : 3;
+                const popCol = isFence ? '#fbbf24' : '#fb923c';
+                let hitAny = false;
+                const crocsSnap = tdState.crocs.slice();
+                for (let ci = 0; ci < crocsSnap.length; ci++) {
+                  const c = crocsSnap[ci];
+                  if (!c || c.hp <= 0) continue;
+                  if (surfDist(l.dir, c.pos) <= range) {
+                    if (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()) {
+                      if (typeof mpSendTdHit === 'function') mpSendTdHit(c.cid, dmg, popCol, { p: [l.dir.x, l.dir.y, l.dir.z] });
+                    } else if (typeof damageCrocodile === 'function') {
+                      damageCrocodile(c, dmg, popCol);
+                    }
+                    hitAny = true;
+                    if (isFence) {
+                      if (l.hitsLeft == null) l.hitsLeft = SPIKE_FENCE_MAX_HITS;
+                      l.hitsLeft--;
+                      if (l.hitsLeft <= 0) break;
+                    }
+                  }
+                }
+                if (hitAny) {
+                  l.attackCd = isFence ? 0.55 : 0.75;
+                  l.pop = isFence ? 0.48 : 0.28;
+                  if (isFence && l.hitsLeft <= 0) {
+                    if (typeof spawnCraftRingFx === 'function') spawnCraftRingFx(l.dir, 0xd97706, 0.4, 2.2, 0.45);
+                    if (l.mesh && l.mesh.parent) l.mesh.parent.remove(l.mesh);
+                    if (l.uid && typeof mpBroadcastWoodRemove === 'function') mpBroadcastWoodRemove(l.uid);
+                    logs.splice(i, 1);
+                    if (typeof heroBubble !== 'undefined') heroBubble.show('🪵 針刺欄柵攻擊 410 次已損毀消失！', 2.0);
+                    continue;
+                  }
+                }
+              }
+            }
           }
         }
-        // preview of where the carried log or Minecraft wood block will go
+        // preview of where the carried material or Minecraft wood block will go
         const carryingBlock = !!(carried && carried.isBlock);
         const carryingCraft = !!(carried && carried.isCustomCraft);
+        const carryingMcFrustum = carryingBlock && !carryingCraft && (!carried.matKind || carried.matKind === 'mc_block');
+        const carryingMatObj = carryingBlock && !carryingCraft && !carryingMcFrustum;
         ghostLog.visible = !!(carried && !carryingBlock);
-        ghostBlock.visible = carryingBlock && !carryingCraft;
+        ghostBlock.visible = carryingMcFrustum;
+        matGhostGroup.visible = carryingMatObj;
         if (typeof wsGhostGroup !== 'undefined' && wsGhostGroup) wsGhostGroup.visible = carryingCraft;
         mcGridGroup.visible = carryingBlock;
         let placeSnap = null;
@@ -17111,11 +17450,15 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             wsGhostGroup.position.copy(_pb).multiplyScalar(blockPlaceSnap.r0);
             mcBlockBasis(_pb, wsGhostGroup.quaternion);
             if (carried.craftRot) wsGhostGroup.rotateY(carried.craftRot * Math.PI * 0.5);
-          } else {
+          } else if (carryingMcFrustum) {
             updateGhostFrustum(blockPlaceSnap.gx, blockPlaceSnap.gz, blockPlaceSnap.r0, blockPlaceSnap.r1, _pb);
             ghostBlockMat.opacity = 0.34 + 0.10 * Math.sin(elapsed * 5);
+          } else {
+            syncMatGhostKind(carried.matKind);
+            orientMaterialMesh(matGhostGroup, carried, _pb, blockPlaceSnap.r0);
+            matGhostMat.opacity = 0.34 + 0.10 * Math.sin(elapsed * 5);
           }
-          updateMcGridOverlay(blockPlaceSnap.gx, blockPlaceSnap.gz, blockPlaceSnap.r0, elapsed);
+          updateMcGridOverlay(blockPlaceSnap.gx, blockPlaceSnap.gz, blockPlaceSnap.r0, elapsed, blockPlaceSnap.div);
         } else if (carried) {
           placeSnap = computeLogPlacement(_pb, _pc, carryMode, carried);
           logBasis(_pb, _pc, carryMode, ghostLog.quaternion);
@@ -17140,10 +17483,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (practiceSpot && practiceSpot.ring) practiceSpot.ring.material.opacity = 0.30 + 0.18 * Math.sin(elapsed * 2.5 + 1.8);
         if (studioSpot && studioSpot.ring) studioSpot.ring.material.opacity = 0.30 + 0.18 * Math.sin(elapsed * 2.5 + 0.6);
         const skillHint = (typeof getOutfitSkillPrompt === 'function') ? getOutfitSkillPrompt() : '空白鍵 揮劍斬擊鱷魚';
+        const curDropOid = getDropOutfitId();
+        const shakeVerb = curDropOid === 'student' ? '搖樹掉木方塊' : curDropOid === 'design' ? '搖樹掉木板／木條' : curDropOid === 'graduate' ? '搖樹掉圓角材質方塊' : curDropOid === 'warrior' ? '搖樹掉針刺欄柵／火把' : '搖樹掉圓柱／橡果';
         const treeShakeHint = (act && act.kind === 'shake' && act.tree)
           ? ((act.tree.regenTimer || 0) > 0
             ? `🌳 樹木回復中（${Math.ceil(act.tree.regenTimer)} 秒）`
-            : `空白鍵 ${isMiddleStudentOutfit() ? '搖樹掉木方塊' : '搖樹'} ${'●'.repeat(act.tree.hits)}${'○'.repeat(SHAKES_PER_LOG - act.tree.hits)}（剩 ${Math.max(0, TREE_MAX_DROPS - (act.tree.droppedCount || 0))}/${TREE_MAX_DROPS}）`)
+            : `空白鍵 ${shakeVerb} ${'●'.repeat(act.tree.hits)}${'○'.repeat(SHAKES_PER_LOG - act.tree.hits)}（剩 ${Math.max(0, TREE_MAX_DROPS - (act.tree.droppedCount || 0))}/${TREE_MAX_DROPS}）`)
           : '';
         const craftTitle = (c) => {
           if (!c) return '工坊作品';
@@ -17152,7 +17497,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const nm = c.craftName ? `「${c.craftName}」` : (r ? r.name : '自訂擺飾');
           return `${r ? r.icon + ' ' : '🎨 '}${st}${nm}`;
         };
-        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '放置 ' + craftTitle(carried)} · R 旋轉 90° · Del 清除` : carryingBlock ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊方格'} · R 換木紋（${MC_STYLE_NAMES[carried.blockStyle || 0]}）· Del 清除` : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `空白鍵 拿起木頭方塊（${MC_STYLE_NAMES[act.log.blockStyle || 0]}）` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
+        const carriedMatHint = (c) => {
+          if (!c) return '';
+          const mk = c.matKind || 'mc_block';
+          const gridLbl = blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : (blockPlaceSnap && blockPlaceSnap.div === 4 ? '16格對位放置' : blockPlaceSnap && blockPlaceSnap.div === 2 ? '4格對位放置' : '自動對齊方格');
+          if (mk === 'mc_block') return `空白鍵 ${gridLbl} · R 換木紋（${MC_STYLE_NAMES[c.blockStyle || 0]}）· Del 清除`;
+          if (mk === 'grad_cube') return `空白鍵 ${gridLbl} · R 換材質（${getGradMatName(c.blockStyle || 0)}）· Del 清除`;
+          if (mk === 'photo_cyl') return `空白鍵 ${gridLbl} · R 轉向（${MODE_NAMES[c.mode || 0]}）· Del 清除`;
+          return `空白鍵 ${gridLbl} ${getMatDisplayName(c)} · R 旋轉 90° · Del 清除`;
+        };
+        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '放置 ' + craftTitle(carried)} · R 旋轉 90° · Del 清除` : carryingBlock ? carriedMatHint(carried) : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `空白鍵 拿起 ${getMatDisplayName(act.log)}` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
         let text = baseText;
         if (typeof activeVehicle !== 'undefined' && activeVehicle) {
           const armed = activeVehicle.craftTraits && activeVehicle.craftTraits.barrels > 0;
@@ -21322,7 +21676,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return {
           uid: l.uid,
           isBlock: !!l.isBlock,
+          matKind: l.matKind || (l.isBlock ? 'mc_block' : 'photo_cyl'),
           style: l.blockStyle || 0,
+          rot: l.rot || 0,
+          hitsLeft: l.hitsLeft != null ? l.hitsLeft : null,
           gx: l.gx || 0, gz: l.gz || 0, layer: l.layer || 0,
           r0: l.r0 != null ? l.r0 : null,
           r1: l.r1 != null ? l.r1 : null,
@@ -21527,20 +21884,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         // Ignore if currently carried locally
         if (carried && carried.uid === uid) return;
         const isBlock = !!msg.isBlock;
+        const matKind = typeof msg.matKind === 'string' ? msg.matKind : (isBlock ? 'mc_block' : 'photo_cyl');
         const dir = new THREE.Vector3(msg.dir[0], msg.dir[1], msg.dir[2]).normalize();
         const fwd = Array.isArray(msg.fwd) && msg.fwd.length === 3
           ? new THREE.Vector3(msg.fwd[0], msg.fwd[1], msg.fwd[2]).normalize()
           : new THREE.Vector3(1, 0, 0);
-        let l = logs.find((x) => !x.isCustomCraft && (x.uid === uid || (isBlock && x.isBlock && x.state === 'ground' && x.gx === msg.gx && x.gz === msg.gz && x.layer === msg.layer)));
+        let l = logs.find((x) => !x.isCustomCraft && (x.uid === uid || (isBlock && x.isBlock && x.state === 'ground' && (x.matKind || 'mc_block') === matKind && x.gx === msg.gx && x.gz === msg.gz && x.layer === msg.layer)));
         if (!l) {
           const mesh = isBlock
-            ? new THREE.Mesh(mcCarryGeo, getMcBlockMaterial(msg.style || 0))
+            ? createMaterialMesh(matKind, msg.style || 0)
             : new THREE.Mesh(logGeo, logMat);
           planetScene.add(mesh);
           l = {
             uid, mesh, dir, fwd,
             mode: msg.mode || 0, state: 'ground',
-            isBlock, blockStyle: msg.style || 0,
+            isBlock, matKind, blockStyle: msg.style || 0,
+            rot: msg.rot || 0,
+            hitsLeft: msg.hitsLeft != null ? Number(msg.hitsLeft) : (matKind === 'spike_fence' ? SPIKE_FENCE_MAX_HITS : null),
+            maxHits: matKind === 'spike_fence' ? SPIKE_FENCE_MAX_HITS : null,
+            attackCd: 0,
             gx: msg.gx || 0, gz: msg.gz || 0, layer: msg.layer || 0,
             r0: msg.r0 != null ? msg.r0 : null, r1: msg.r1 != null ? msg.r1 : null,
             base: Number(msg.base) || 0, organized: !!msg.organized,
@@ -21548,23 +21910,33 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           };
           logs.push(l);
         } else {
+          const prevKind = l.matKind || (l.isBlock ? 'mc_block' : 'photo_cyl');
           l.uid = uid;
           l.dir.copy(dir);
           l.fwd.copy(fwd);
           l.mode = msg.mode || 0;
           l.state = 'ground';
           l.isBlock = isBlock;
+          l.matKind = matKind;
           l.blockStyle = msg.style || 0;
+          l.rot = msg.rot || 0;
+          if (msg.hitsLeft != null) l.hitsLeft = Number(msg.hitsLeft);
           l.gx = msg.gx || 0; l.gz = msg.gz || 0; l.layer = msg.layer || 0;
           l.r0 = msg.r0 != null ? msg.r0 : l.r0;
           l.r1 = msg.r1 != null ? msg.r1 : l.r1;
           l.base = Number(msg.base) || 0;
           l.organized = !!msg.organized;
           l.pop = 1;
-          if (isBlock) {
+          if (prevKind !== matKind) {
+            if (l.mesh && l.mesh.parent) l.mesh.parent.remove(l.mesh);
+            l.mesh = isBlock ? createMaterialMesh(matKind, l.blockStyle) : new THREE.Mesh(logGeo, logMat);
+            planetScene.add(l.mesh);
+          } else if (matKind === 'mc_block') {
             if (l.mesh.geometry !== mcCarryGeo) { l.mesh.geometry = mcCarryGeo; l.mesh.scale.set(1, 1, 1); }
             l.mesh.material = getMcBlockMaterial(l.blockStyle);
-          } else {
+          } else if (matKind === 'grad_cube') {
+            l.mesh.material = getGradMaterial(l.blockStyle);
+          } else if (!isBlock) {
             if (l.mesh.geometry !== logGeo) { l.mesh.geometry = logGeo; l.mesh.scale.set(1, 1, 1); }
             l.mesh.material = logMat;
           }
