@@ -17812,7 +17812,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               } else if (f.atkCd <= 0) {
                 f.atkCd = 0.34;
                 f.attacksLeft = (f.attacksLeft || 1) - 1;
-                const hitDmg = 26 + (typeof getPracticeAtkBonus === 'function' ? getPracticeAtkBonus() : 0);
+                const lvMult = (typeof getTdLevelAtkMult === 'function') ? getTdLevelAtkMult() : 1;
+                const hitDmg = Math.round((26 + (typeof getPracticeAtkBonus === 'function' ? getPracticeAtkBonus() : 0)) * lvMult);
+                if (typeof grantTdXp === 'function') grantTdXp(Math.round(hitDmg * 0.45));
                 if (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()) {
                   if (typeof mpSendTdHit === 'function' && bestC.cid) mpSendTdHit(bestC.cid, hitDmg, '#fbbf24');
                   const wp = bestC.mesh.root.position.clone().addScaledVector(bestC.pos, bestC.isBoss ? 2.4 : 1.35);
@@ -18683,6 +18685,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             clearTowerDefenseEntities();
             tdState.active = false;
             tdState.lost = false;
+            tdState.level = 1;
+            tdState.xp = 0;
             tdHudEl.classList.remove('is-on');
             heroHpSprite.visible = false;
           }
@@ -19660,7 +19664,34 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       let practiceBestWave = 0;
       try { practiceBestWave = parseInt(localStorage.getItem('jc_practice_best_wave') || '0', 10) || 0; } catch (_) {}
       function getPracticeAtkBonus() { return Math.floor(practiceBestWave / 10); }
-      function getWarriorAttackPower() { return 28 + getPracticeAtkBonus(); }
+      function getTdLevelAtkMult() {
+        const lv = (typeof tdState !== 'undefined' && tdState && tdState.level) ? tdState.level : 1;
+        return 1 + (Math.max(1, lv) - 1) * 0.10;
+      }
+      function getTdXpForNextLevel(lv) {
+        return Math.round(80 * Math.pow(1.25, Math.max(0, (lv || 1) - 1)));
+      }
+      function getWarriorAttackPower() { return Math.round((28 + getPracticeAtkBonus()) * getTdLevelAtkMult()); }
+      function grantTdXp(amount) {
+        if (!tdState || !tdState.active || tdState.lost) return;
+        const add = Math.max(0, Math.round(amount || 0));
+        if (add <= 0) return;
+        tdState.xp = (tdState.xp || 0) + add;
+        let leveled = false;
+        while (tdState.xp >= getTdXpForNextLevel(tdState.level)) {
+          tdState.xp -= getTdXpForNextLevel(tdState.level);
+          tdState.level = (tdState.level || 1) + 1;
+          leveled = true;
+        }
+        if (leveled) {
+          if (typeof spawnDamagePop === 'function' && typeof heroSprite !== 'undefined') {
+            spawnDamagePop(heroSprite.position.clone().addScaledVector(hero.pos, 1.85), `⬆️ Lv.${tdState.level} (+10%攻)`, '#fde047');
+          }
+          if (typeof spawnSkillRingFx === 'function') spawnSkillRingFx(hero.pos, 0xfde047, 0.8, 3.8, 0.55);
+          if (typeof drawHeroHpBar === 'function') drawHeroHpBar(tdState.hp, tdState.maxHp);
+        }
+        if (typeof syncTdHud === 'function') syncTdHud();
+      }
 
       // ---- Practice Range Leaderboard (練習場最高成績天梯榜) ----
       let practiceLeaderboard = [];
@@ -19812,6 +19843,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         wave: 0,
         hp: 100,
         maxHp: 100,
+        level: 1,
+        xp: 0,
         spawnQueue: [],
         spawnTimer: 0,
         waveDelay: 0,
@@ -19843,6 +19876,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       tdHudEl.innerHTML = `
         <span class="td-wave-badge" id="td-wave-label">WAVE 1 · ∞</span>
         <span id="td-croc-count">🐊 剩餘 0</span>
+        <span id="td-lv-hud" style="color:#fde047;font-weight:800;">Lv.1</span>
         <span id="td-hp-hud">❤️ 100 / 100</span>
         <span id="td-atk-hud" title="練習最高波次每 10 次 +1 攻擊力">⚔️ 攻 28</span>
         <span class="td-skill-pill" id="td-skill-hud">Space 主技 · F 副技</span>
@@ -19900,28 +19934,38 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       heroHpSprite.renderOrder = 14;
       heroHpSprite.visible = false;
       planetScene.add(heroHpSprite);
-      let _lastHeroHpDraw = -1;
+      let _lastHeroHpDraw = '';
       function drawHeroHpBar(hp, maxHp) {
         const cur = Math.max(0, Math.round(hp));
-        if (cur === _lastHeroHpDraw) return;
-        _lastHeroHpDraw = cur;
+        const lv = (typeof tdState !== 'undefined' && tdState && tdState.level) ? tdState.level : 1;
+        const key = `${cur}_${lv}`;
+        if (key === _lastHeroHpDraw) return;
+        _lastHeroHpDraw = key;
         const ctx = heroHpCtx;
         ctx.clearRect(0, 0, 256, 64);
         const pct = clamp(cur / maxHp, 0, 1);
-        // Rounded dark pill background
-        ctx.fillStyle = 'rgba(10, 14, 18, 0.82)';
-        ctx.beginPath(); ctx.roundRect(14, 14, 228, 36, 18); ctx.fill();
+        // Golden Level pill right in front of HP bar
+        ctx.fillStyle = 'rgba(20, 16, 6, 0.90)';
+        ctx.beginPath(); ctx.roundRect(4, 14, 58, 36, 14); ctx.fill();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 18px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(`Lv.${lv}`, 33, 33);
+        // Rounded dark HP pill right next to Level
+        ctx.fillStyle = 'rgba(10, 14, 18, 0.84)';
+        ctx.beginPath(); ctx.roundRect(66, 14, 184, 36, 18); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2.5; ctx.stroke();
         // HP bar fill
         const col = pct > 0.5 ? '#22c55e' : pct > 0.25 ? '#f59e0b' : '#ef4444';
         if (pct > 0) {
           ctx.fillStyle = col;
-          ctx.beginPath(); ctx.roundRect(20, 20, Math.max(12, 216 * pct), 24, 12); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(72, 20, Math.max(12, 172 * pct), 24, 12); ctx.fill();
         }
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 20px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.font = '800 18px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(`HP ${cur} / ${maxHp}`, 128, 33);
+        ctx.fillText(`${cur} / ${maxHp}`, 158, 33);
         heroHpTex.needsUpdate = true;
       }
 
@@ -20199,6 +20243,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ? (mpState.remoteTdRem || tdState.crocs.length)
           : (tdState.crocs.length + tdState.spawnQueue.length);
         tdHudEl.querySelector('#td-croc-count').textContent = `🐊 剩餘 ${rem}`;
+        const lvEl = tdHudEl.querySelector('#td-lv-hud');
+        if (lvEl) {
+          const lv = tdState.level || 1;
+          const need = getTdXpForNextLevel(lv);
+          const pct = Math.min(99, Math.floor(((tdState.xp || 0) / Math.max(1, need)) * 100));
+          lvEl.textContent = `Lv.${lv}`;
+          lvEl.title = `經驗值 ${tdState.xp || 0} / ${need} (${pct}%) · 攻擊力 +${(lv - 1) * 10}%`;
+        }
         tdHudEl.querySelector('#td-hp-hud').textContent = `❤️ ${Math.max(0, Math.round(tdState.hp))} / ${tdState.maxHp}`;
         const atkEl = tdHudEl.querySelector('#td-atk-hud');
         if (atkEl) {
@@ -20245,9 +20297,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         tdState.lost = false;
         tdState.victory = false;
         tdState.hp = 100;
+        tdState.level = 1;
+        tdState.xp = 0;
         tdState.heroHitCooldown = 0;
         tdState.waveDelay = 0;
-        _lastHeroHpDraw = -1;
+        _lastHeroHpDraw = '';
         drawHeroHpBar(100, 100);
         heroHpSprite.visible = true;
         queueWave(0);
@@ -20260,6 +20314,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         tdState.active = false;
         tdState.lost = false;
         tdState.victory = false;
+        tdState.level = 1;
+        tdState.xp = 0;
         clearTowerDefenseEntities();
         heroHpSprite.visible = false;
         tdHudEl.classList.remove('is-on');
@@ -20296,6 +20352,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           planetScene.remove(c.mesh.root);
           const idx = tdState.crocs.indexOf(c);
           if (idx >= 0) tdState.crocs.splice(idx, 1);
+          if (typeof grantTdXp === 'function') grantTdXp(c.isBoss ? 80 : 25);
           syncTdHud();
         }
       }
@@ -20353,6 +20410,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function applySkillHitToCroc(c, dmg, popColor, opts) {
         if (!c || c.hp <= 0) return;
         const o = opts || {};
+        // Grant personal XP for both combat damage and support/assist crowd control!
+        let xpGain = 0;
+        if (dmg > 0) xpGain += Math.max(4, Math.round(dmg * 0.45));
+        if (o.freeze > 0) xpGain += 14;
+        if (o.blind > 0) xpGain += 12;
+        if (o.slow > 0) xpGain += 8;
+        if (xpGain > 0 && typeof grantTdXp === 'function') grantTdXp(xpGain);
+
         const guestMode = typeof isMultiplayerGuest === 'function' && isMultiplayerGuest();
         if (guestMode) {
           if (typeof mpSendTdHit === 'function' && c.cid) {
@@ -20443,7 +20508,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           kind: 'pen', mesh: grp, pos: dirVec.clone(), fwd: f,
           speed: 23.0, dist: 0, maxDist: 17.0,
           life: 0.85, maxLife: 0.85, isLocal: !!isLocal,
-          dmg: 28 + getPracticeAtkBonus(), hitSet: new Set()
+          dmg: Math.round((28 + getPracticeAtkBonus()) * getTdLevelAtkMult()), hitSet: new Set()
         });
       }
 
@@ -20718,7 +20783,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             if (d < 7.8) {
               const toC = c.pos.clone().sub(hero.pos).addScaledVector(hero.pos, -c.pos.dot(hero.pos)).normalize();
               if (d < 3.0 || toC.dot(aim) > 0.25) {
-                applySkillHitToCroc(c, 9, '#facc15', { slow: 2.2, push: 1.5 });
+                applySkillHitToCroc(c, Math.round(9 * getTdLevelAtkMult()), '#facc15', { slow: 2.2, push: 1.5 });
               }
             }
           }
@@ -20752,7 +20817,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (typeof mpBroadcastSkillFx === 'function') {
             mpBroadcastSkillFx({ sk: 'wind', p: [hero.pos.x, hero.pos.y, hero.pos.z] });
           }
-          const dmg = 22 + getPracticeAtkBonus();
+          const dmg = Math.round((22 + getPracticeAtkBonus()) * getTdLevelAtkMult());
           for (let i = tdState.crocs.length - 1; i >= 0; i--) {
             const c = tdState.crocs[i];
             if (c.phase === 'island' && surfDist(hero.pos, c.pos) < 5.0) {
@@ -20818,7 +20883,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             if (d < 10.2) {
               const toC = c.pos.clone().sub(hero.pos).addScaledVector(hero.pos, -c.pos.dot(hero.pos)).normalize();
               if (d < 3.2 || toC.dot(aim) > 0.15) {
-                applySkillHitToCroc(c, 12, '#ec4899', { blind: 3.0 });
+                applySkillHitToCroc(c, Math.round(12 * getTdLevelAtkMult()), '#ec4899', { blind: 3.0 });
               }
             }
           }
@@ -20830,6 +20895,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           drawHeroHpBar(tdState.hp, tdState.maxHp);
           spawnDamagePop(heroSprite.position.clone().addScaledVector(hero.pos, 1.3), '+30 HP 💚', '#34d399');
           heroBubble.show('治療聖光！💚 +30 HP', 1.8);
+          grantTdXp(25);
           if (typeof mpBroadcastSkillFx === 'function') {
             mpBroadcastSkillFx({ sk: 'heal', p: [hero.pos.x, hero.pos.y, hero.pos.z], r: healR, heal: 30 });
           }
@@ -20841,7 +20907,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (typeof mpBroadcastSkillFx === 'function') {
             mpBroadcastSkillFx({ sk: 'flash', p: [hero.pos.x, hero.pos.y, hero.pos.z], r: flashR });
           }
-          const flashDmg = 68 + getPracticeAtkBonus() * 2;
+          const flashDmg = Math.round((68 + getPracticeAtkBonus() * 2) * getTdLevelAtkMult());
           for (let i = tdState.crocs.length - 1; i >= 0; i--) {
             const c = tdState.crocs[i];
             if (c.phase === 'island' && surfDist(hero.pos, c.pos) <= flashR) {
@@ -20854,6 +20920,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ensureHeroShieldMesh();
           spawnSkillRingFx(hero.pos, 0xfde047, 0.8, 3.2, 0.45);
           heroBubble.show('防禦聖光展開！🛡️', 1.8);
+          grantTdXp(15);
           if (typeof mpBroadcastSkillFx === 'function') {
             mpBroadcastSkillFx({ sk: 'shield', p: [hero.pos.x, hero.pos.y, hero.pos.z], dur: 3.5 });
           }
