@@ -868,6 +868,157 @@
       transition: opacity 0.25s ease, transform 0.25s var(--ui-ease); z-index: 3; }
     #planet-action.is-on { opacity: 1; transform: translate(-50%, 0); }
 
+    /* ---- Mobile Virtual Controller (Auto-shown on phones / touch devices) ---- */
+    #mobile-vpad {
+      position: fixed;
+      inset: 0;
+      z-index: 42;
+      pointer-events: none;
+      display: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    #mobile-vpad.is-visible { display: block; }
+    body.coffee-bar-active #mobile-vpad,
+    body.workshop-active #mobile-vpad { display: none !important; }
+    .vpad-joy {
+      position: absolute;
+      left: max(18px, env(safe-area-inset-left, 18px));
+      bottom: max(22px, env(safe-area-inset-bottom, 22px));
+      width: 122px;
+      height: 122px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.42);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), inset 0 0 18px rgba(255, 255, 255, 0.08);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vpad-joy-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+    .vpad-knob {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.92), rgba(148, 163, 184, 0.72));
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      transform: translate(0, 0);
+      transition: transform 0.06s linear;
+    }
+    .vpad-joy.is-active .vpad-knob {
+      background: radial-gradient(circle at 35% 30%, #ffffff, #38bdf8);
+      transition: none;
+    }
+    .vpad-cam-row {
+      position: absolute;
+      left: max(18px, env(safe-area-inset-left, 18px));
+      bottom: calc(max(22px, env(safe-area-inset-bottom, 22px)) + 132px);
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .vpad-right {
+      position: absolute;
+      right: max(16px, env(safe-area-inset-right, 16px));
+      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-auto-rows: 52px;
+      gap: 8px;
+      align-items: center;
+      justify-items: center;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .vpad-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    .vpad-btn.is-sm {
+      width: 42px;
+      height: 34px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .vpad-btn:active, .vpad-btn.is-down {
+      transform: scale(0.90);
+      background: rgba(56, 189, 248, 0.55);
+      border-color: rgba(186, 230, 253, 0.9);
+    }
+    .vpad-btn.is-main {
+      width: 66px;
+      height: 66px;
+      grid-column: 3;
+      grid-row: 2 / span 2;
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.78), rgba(14, 165, 233, 0.72));
+      border-color: rgba(167, 243, 208, 0.85);
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.38);
+    }
+    .vpad-btn.is-skill {
+      background: rgba(168, 85, 247, 0.56);
+      border-color: rgba(216, 180, 254, 0.72);
+    }
+    .vpad-btn.is-danger {
+      background: rgba(239, 68, 68, 0.52);
+      border-color: rgba(252, 165, 165, 0.72);
+    }
+    .vpad-btn.is-hidden { opacity: 0.28; pointer-events: none; }
+    #vpad-toggle-btn {
+      position: fixed;
+      left: max(14px, env(safe-area-inset-left, 14px));
+      top: 56px;
+      z-index: 44;
+      display: none;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #vpad-toggle-btn.is-shown { display: inline-flex; align-items: center; gap: 4px; }
+    @media (max-width: 768px) {
+      #planet-action { bottom: 186px; font-size: 12px; padding: 7px 13px; }
+    }
+
     /* ---------- Seaside Character Mirror Wardrobe Modal ---------- */
     #mirror-modal {
       position: fixed;
@@ -12241,7 +12392,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       oceanCanvas.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'touch') {
-          // touch: drag in any direction = virtual joystick
+          if (typeof mobileVpadAutoDetect === 'function') mobileVpadAutoDetect(true);
+          if (typeof mobileVpadEnabled !== 'undefined' && mobileVpadEnabled) {
+            // Virtual joystick is active: dragging on open canvas rotates camera!
+            if (lifePage.open) return;
+            camDrag.active = true; camDrag.id = e.pointerId; camDrag.lastX = e.clientX;
+            return;
+          }
+          // Fallback touch drag in any direction = virtual joystick
           if (touchMove.active || lifePage.open) return;
           touchMove.active = true; touchMove.id = e.pointerId;
           touchMove.sx = touchMove.x = e.clientX; touchMove.sy = touchMove.y = e.clientY;
@@ -23174,6 +23332,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         updateDesignNight(dt, elapsed);
         if (typeof updateSchoolFriends === 'function') updateSchoolFriends(lifePage.open ? 0 : dt, elapsed);
         if (typeof updateMultiplayer === 'function') updateMultiplayer(lifePage.open ? 0 : dt, elapsed);
+        if (typeof updateMobileVpad === 'function') updateMobileVpad();
         updateSplash(dt);
         updateFootprints(dt);
 
@@ -23194,6 +23353,227 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           u.uDof.value = fx.dofAmount * photoOn * 18.0 * apFactor * mmFactor * clamp(window.innerHeight / 900, 0.6, 1.6) * (1 - far * 0.78) * (1 - orbit) * (1 - cbEase);
         }
         renderWithPost(planetRenderer, planetPost, isPlanetPostActive() && isPhotographerOutfit() && coffeeCamT <= 0.35 && workshopCamT <= 0.35, planetScene, planetCamera);
+      }
+
+      // ---- Mobile Virtual Controller (Auto-detects phone / touch login) ----
+      var mobileVpadEnabled = false;
+      var mobileVpadUserHidden = false;
+      const vpadEl = document.createElement('div');
+      vpadEl.id = 'mobile-vpad';
+      vpadEl.innerHTML = `
+        <div class="vpad-cam-row">
+          <button class="vpad-btn is-sm" id="vpad-cam-l" title="左轉視角">⟲</button>
+          <button class="vpad-btn is-sm" id="vpad-cam-r" title="右轉視角">⟳</button>
+          <button class="vpad-btn is-sm" id="vpad-sprint" title="衝刺">⚡跑</button>
+        </div>
+        <div class="vpad-joy" id="vpad-joy">
+          <div class="vpad-joy-ring"></div>
+          <div class="vpad-knob" id="vpad-knob"></div>
+        </div>
+        <div class="vpad-right">
+          <button class="vpad-btn is-danger is-hidden" id="vpad-del">🗑️<br>清除</button>
+          <button class="vpad-btn" id="vpad-g">🚗<br>互動</button>
+          <button class="vpad-btn is-skill" id="vpad-f">✨<br>技能</button>
+          <button class="vpad-btn" id="vpad-r" style="grid-column:2;grid-row:2;">🔄<br>R鍵</button>
+          <button class="vpad-btn is-main" id="vpad-space">行動<br>攻擊</button>
+        </div>
+      `;
+      document.body.appendChild(vpadEl);
+
+      const vpadToggleBtn = document.createElement('button');
+      vpadToggleBtn.id = 'vpad-toggle-btn';
+      vpadToggleBtn.textContent = '🎮 控制器';
+      document.body.appendChild(vpadToggleBtn);
+
+      function detectMobileDevice() {
+        const qs = new URLSearchParams(window.location.search);
+        if (qs.get('mobile') === '1' || qs.get('vpad') === '1') return true;
+        const ua = navigator.userAgent || '';
+        const isMobileUA = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+        const isCoarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        return isMobileUA || (isCoarse && window.innerWidth <= 1024) || (hasTouch && window.innerWidth <= 920);
+      }
+
+      function mobileVpadAutoDetect(fromTouchEvent) {
+        if (mobileVpadUserHidden) return;
+        if (detectMobileDevice() || (fromTouchEvent && window.innerWidth <= 1080)) {
+          mobileVpadEnabled = true;
+          vpadToggleBtn.classList.add('is-shown');
+        }
+      }
+      mobileVpadAutoDetect(false);
+      window.addEventListener('resize', () => mobileVpadAutoDetect(false));
+
+      vpadToggleBtn.addEventListener('click', () => {
+        mobileVpadEnabled = !mobileVpadEnabled;
+        mobileVpadUserHidden = !mobileVpadEnabled;
+        vpadToggleBtn.textContent = mobileVpadEnabled ? '🎮 控制器:開' : '🎮 控制器:關';
+        if (!mobileVpadEnabled) {
+          touchMove.active = false;
+          heldKeys.delete('KeyQ'); heldKeys.delete('KeyE'); heldKeys.delete('ShiftLeft');
+        }
+      });
+
+      // Left-thumb analog virtual joystick -> drives touchMove smoothly
+      const vpadJoy = vpadEl.querySelector('#vpad-joy');
+      const vpadKnob = vpadEl.querySelector('#vpad-knob');
+      const vJoy = { active: false, id: -1, cx: 0, cy: 0, maxR: 46 };
+      function updateVpadKnob(clientX, clientY) {
+        let dx = clientX - vJoy.cx;
+        let dy = clientY - vJoy.cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > vJoy.maxR) { dx = (dx / dist) * vJoy.maxR; dy = (dy / dist) * vJoy.maxR; }
+        vpadKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+        // Map into touchMove (updateHero expects ~70px full deflection)
+        touchMove.active = true;
+        touchMove.sx = 0; touchMove.sy = 0;
+        touchMove.x = (dx / vJoy.maxR) * 72;
+        touchMove.y = (dy / vJoy.maxR) * 72;
+      }
+      function releaseVpadJoy() {
+        vJoy.active = false;
+        vJoy.id = -1;
+        vpadJoy.classList.remove('is-active');
+        vpadKnob.style.transform = 'translate(0px, 0px)';
+        touchMove.active = false;
+      }
+      vpadJoy.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (vJoy.active) return;
+        const r = vpadJoy.getBoundingClientRect();
+        vJoy.active = true; vJoy.id = e.pointerId;
+        vJoy.cx = r.left + r.width * 0.5; vJoy.cy = r.top + r.height * 0.5;
+        vpadJoy.classList.add('is-active');
+        try { vpadJoy.setPointerCapture(e.pointerId); } catch (_) {}
+        updateVpadKnob(e.clientX, e.clientY);
+      });
+      vpadJoy.addEventListener('pointermove', (e) => {
+        if (!vJoy.active || e.pointerId !== vJoy.id) return;
+        e.preventDefault(); e.stopPropagation();
+        updateVpadKnob(e.clientX, e.clientY);
+      });
+      vpadJoy.addEventListener('pointerup', (e) => { if (e.pointerId === vJoy.id) releaseVpadJoy(); });
+      vpadJoy.addEventListener('pointercancel', (e) => { if (e.pointerId === vJoy.id) releaseVpadJoy(); });
+
+      // Hold-key buttons (Camera Q/E, Sprint Shift)
+      function bindVpadHold(sel, code) {
+        const el = vpadEl.querySelector(sel);
+        if (!el) return;
+        const down = (e) => { e.preventDefault(); e.stopPropagation(); heldKeys.add(code); el.classList.add('is-down'); };
+        const up = (e) => { e.preventDefault(); heldKeys.delete(code); el.classList.remove('is-down'); };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('pointerleave', up);
+      }
+      bindVpadHold('#vpad-cam-l', 'KeyQ');
+      bindVpadHold('#vpad-cam-r', 'KeyE');
+      bindVpadHold('#vpad-sprint', 'ShiftLeft');
+
+      // Tap action buttons (Space, F, R, G, Del)
+      function bindVpadTap(sel, fn) {
+        const el = vpadEl.querySelector(sel);
+        if (!el) return;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          el.classList.add('is-down');
+          fn();
+        });
+        const up = () => el.classList.remove('is-down');
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('pointerleave', up);
+      }
+      bindVpadTap('#vpad-space', () => { if (typeof doAction === 'function') doAction(); });
+      bindVpadTap('#vpad-f', () => { if (typeof performOutfitSpecialSkill === 'function') performOutfitSpecialSkill(); });
+      bindVpadTap('#vpad-r', () => {
+        if (carried) {
+          if (carried.isBlock) {
+            if (carried.isCustomCraft) {
+              carried.craftRot = ((carried.craftRot || 0) + 1) % 4;
+            } else {
+              carried.blockStyle = ((carried.blockStyle || 0) + 1) % 3;
+              carried.mesh.material = getMcBlockMaterial(carried.blockStyle);
+            }
+          } else {
+            carryMode = (carryMode + 1) % 3;
+          }
+        } else if (typeof doPeeAction === 'function') {
+          doPeeAction();
+        }
+      });
+      bindVpadTap('#vpad-g', () => {
+        if (typeof activeVehicle !== 'undefined' && activeVehicle && typeof exitActiveVehicle === 'function') {
+          exitActiveVehicle();
+        } else if (typeof nearestGroundedCraft === 'function' && typeof interactWithCraft === 'function') {
+          const nearC = nearestGroundedCraft(5.2);
+          if (nearC) interactWithCraft(nearC);
+          else heroBubble.show('靠近工坊功能道具再按「互動」使用！', 1.6);
+        }
+      });
+      bindVpadTap('#vpad-del', () => {
+        if (!carried) return;
+        const dead = carried;
+        carried = null;
+        if (dead.uid) {
+          if (dead.isCustomCraft) {
+            if (typeof mpBroadcastCraftRemove === 'function') mpBroadcastCraftRemove(dead.uid);
+          } else if (typeof mpBroadcastWoodRemove === 'function') {
+            mpBroadcastWoodRemove(dead.uid);
+          }
+        }
+        if (dead.mesh && dead.mesh.parent) dead.mesh.parent.remove(dead.mesh);
+        const idx = logs.indexOf(dead);
+        if (idx >= 0) logs.splice(idx, 1);
+        if (dead.isCustomCraft && wsGhostGroup) wsGhostGroup.visible = false;
+        ghostLog.visible = false; ghostBlock.visible = false; mcGridGroup.visible = false;
+        heroBubble.show('已清除手持物件', 1.4);
+      });
+
+      const vpadBtnF = vpadEl.querySelector('#vpad-f');
+      const vpadBtnG = vpadEl.querySelector('#vpad-g');
+      const vpadBtnR = vpadEl.querySelector('#vpad-r');
+      const vpadBtnDel = vpadEl.querySelector('#vpad-del');
+      const vpadBtnMain = vpadEl.querySelector('#vpad-space');
+      let _vpadLastUiT = 0;
+
+      function updateMobileVpad() {
+        const blocked = !inOceanView || lifePage.open || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen;
+        const show = !!(mobileVpadEnabled && !blocked);
+        vpadEl.classList.toggle('is-visible', show);
+        if (!show) {
+          if (vJoy.active) releaseVpadJoy();
+          return;
+        }
+        const now = performance.now();
+        if (now - _vpadLastUiT < 140) return;
+        _vpadLastUiT = now;
+
+        // Update Delete button visibility
+        if (vpadBtnDel) vpadBtnDel.classList.toggle('is-hidden', !carried);
+        // Update R button label
+        if (vpadBtnR) vpadBtnR.innerHTML = carried ? '🔄<br>旋轉' : '🌸<br>種花';
+        // Update G button label
+        if (vpadBtnG) {
+          if (typeof activeVehicle !== 'undefined' && activeVehicle) {
+            vpadBtnG.innerHTML = '🅿️<br>下車';
+          } else {
+            vpadBtnG.innerHTML = '🚗<br>互動';
+          }
+        }
+        // Update F skill cooldown badge
+        if (vpadBtnF && typeof tdState !== 'undefined') {
+          const cd = tdState.specialCd || 0;
+          vpadBtnF.innerHTML = cd > 0.05 ? `⏳<br>${Math.ceil(cd)}s` : '✨<br>技能';
+          vpadBtnF.style.opacity = cd > 0.05 ? '0.62' : '1';
+        }
+        // Update Main button label
+        if (vpadBtnMain) {
+          if (carried) vpadBtnMain.innerHTML = '📦<br>放下';
+          else if (typeof tdState !== 'undefined' && tdState.active) vpadBtnMain.innerHTML = '⚔️<br>攻擊';
+          else vpadBtnMain.innerHTML = '行動<br>Space';
+        }
       }
 
       applyQuality();
