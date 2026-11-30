@@ -14609,7 +14609,58 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         l.mesh.position.copy(l.dir).multiplyScalar(PLANET_R + Math.max(groundHeight(l.dir), 0) + l.base + logHalf(l.mode));
         logBasis(l.dir, l.fwd, l.mode, l.mesh.quaternion);
       }
+      const mousePlaceDir = { active: false, hasGround: false, dir: new THREE.Vector3() };
+      const _mpRay = new THREE.Raycaster();
+      const _mpSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), PLANET_R + 0.55);
+      const _mpHit = new THREE.Vector3();
+      function raycastPlanetPlaceDir(clientX, clientY, outDir) {
+        const rect = oceanCanvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return false;
+        _mpRay.setFromCamera(
+          { x: ((clientX - rect.left) / rect.width) * 2 - 1, y: -((clientY - rect.top) / rect.height) * 2 + 1 },
+          planetCamera
+        );
+        let found = false;
+        // 1. Check grounded blocks/materials first so clicking/hovering on top of a block aims right onto it
+        const blockMeshes = [];
+        for (let i = 0; i < logs.length; i++) {
+          const l = logs[i];
+          if (l !== carried && l.state === 'ground' && l.isBlock && l.mesh) blockMeshes.push(l.mesh);
+        }
+        if (blockMeshes.length > 0) {
+          const bHits = _mpRay.intersectObjects(blockMeshes, true);
+          if (bHits.length > 0) {
+            outDir.copy(bHits[0].point).normalize();
+            found = true;
+          }
+        }
+        // 2. Fallback to analytical planet sphere intersection
+        if (!found) {
+          if (_mpRay.ray.intersectSphere(_mpSphere, _mpHit)) {
+            outDir.copy(_mpHit).normalize();
+            found = true;
+          }
+        }
+        if (!found) return false;
+        // Clamp max placement reach to 13.5u around hero so blocks never snap to the far side of the planet
+        const maxReach = 13.5;
+        const d = surfDist(hero.pos, outDir);
+        if (d > maxReach) {
+          const tang = _mpHit.copy(outDir).addScaledVector(hero.pos, -outDir.dot(hero.pos));
+          if (tang.lengthSq() > 1e-8) {
+            tang.normalize();
+            const a = maxReach / PLANET_R;
+            outDir.copy(hero.pos).multiplyScalar(Math.cos(a)).addScaledVector(tang, Math.sin(a)).normalize();
+          }
+        }
+        const allowWater = carried && carried.isCustomCraft && (carried.craftRole === 'boat' || carried.craftRole === 'ufo');
+        if (!allowWater && groundHeight(outDir) < 0.12) return false;
+        return true;
+      }
       function placeSpot(out) {
+        if (carried && mousePlaceDir.active && mousePlaceDir.hasGround) {
+          return out.copy(mousePlaceDir.dir);
+        }
         const a = 1.25 / PLANET_R;
         out.copy(hero.pos).multiplyScalar(Math.cos(a)).addScaledVector(hero.fwd, Math.sin(a)).normalize();
         const allowWater = carried && carried.isCustomCraft && (carried.craftRole === 'boat' || carried.craftRole === 'ufo');
@@ -17108,8 +17159,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
         const hasSkill = (typeof hasOutfitTdSkill === 'function') ? hasOutfitTdSkill() : (typeof isWarriorOutfit === 'function' ? isWarriorOutfit() : true);
         if (hasSkill && tdState.active && !tdState.lost && tdState.crocs.some((c) => surfDist(hero.pos, c.pos) < (c.isBoss ? 5.2 : 4.2))) return { kind: 'slash' };
+        // Spacebar pickup cancelled for materials & blocks (use mouse click to pick up & place); only keep Spacebar for custom workshop crafts
         const log = nearestLog(1.9);
-        if (log) return { kind: 'pick', log };
+        if (log && log.isCustomCraft) return { kind: 'pick', log };
         if (mirrorSpot && surfDist(hero.pos, mirrorSpot.dir) < 3.1) return { kind: 'mirror' };
         if (bookshelfSpot && bookshelfSpot.near(hero.pos)) return { kind: 'bookshelf' };
         if (coffeeSpot && (surfDist(hero.pos, coffeeSpot.dir) < 3.2 || surfDist(hero.pos, coffeeSpot.shedDir) < 4.0)) return { kind: 'coffee' };
@@ -17122,6 +17174,66 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (tree) return { kind: 'shake', tree };
         if (hasSkill && !tdState.lost && (tdState.active || (typeof isWarriorOutfit === 'function' && isWarriorOutfit() && typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()))) return { kind: 'slash' };
         return null;
+      }
+      function pickMaterialLog(log) {
+        if (!log || carried) return false;
+        if (typeof activeVehicle !== 'undefined' && activeVehicle === log && typeof exitActiveVehicle === 'function') {
+          exitActiveVehicle();
+        }
+        carried = log;
+        carried.state = 'carried';
+        carryMode = carried.mode || 0;
+        if (carried.uid) {
+          if (carried.isCustomCraft) {
+            if (typeof mpBroadcastCraftRemove === 'function') mpBroadcastCraftRemove(carried.uid);
+          } else if (typeof mpBroadcastWoodRemove === 'function') {
+            mpBroadcastWoodRemove(carried.uid);
+          }
+        }
+        if (carried.isBlock && !carried.isCustomCraft && (!carried.matKind || carried.matKind === 'mc_block') && carried.mesh.geometry !== mcCarryGeo) {
+          if (carried.mesh.geometry) carried.mesh.geometry.dispose();
+          carried.mesh.geometry = mcCarryGeo;
+          carried.mesh.scale.set(1, 1, 1);
+        }
+        return true;
+      }
+      function placeCarriedLog() {
+        if (!carried) return false;
+        const l = carried;
+        carried = null;
+        if (!l.uid && typeof mpMakeUid === 'function') l.uid = mpMakeUid(l.isCustomCraft ? 'cr' : 'w');
+        if (l.isBlock) {
+          const res = computeBlockPlacement(l.dir, l);
+          l.gx = res.gx;
+          l.gz = res.gz;
+          l.layer = res.layer;
+          l.r0 = res.r0;
+          l.r1 = res.r1;
+          l.base = res.base;
+          l.state = 'ground';
+          l.organized = true;
+          settleLog(l);
+          l.pop = 1;
+          if (l.isCustomCraft) {
+            if (typeof mpBroadcastCraftUpsert === 'function') mpBroadcastCraftUpsert(l);
+          } else {
+            if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
+            if (typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
+          }
+        } else {
+          l.mode = carryMode;
+          const res = computeLogPlacement(l.dir, l.fwd, l.mode, l);
+          l.base = res.base;
+          l.state = 'ground';
+          l.organized = true;
+          settleLog(l);
+          l.pop = 1;
+          if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
+          if (typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
+        }
+        mousePlaceDir.active = false;
+        mousePlaceDir.hasGround = false;
+        return true;
       }
       function doAction() {
         if (!inOceanView || lifePage.open || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return;
@@ -17136,38 +17248,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return;
         }
         if (act.kind === 'place') {
-          const l = carried;
-          carried = null;
-          if (!l.uid && typeof mpMakeUid === 'function') l.uid = mpMakeUid(l.isCustomCraft ? 'cr' : 'w');
-          if (l.isBlock) {
-            const res = computeBlockPlacement(l.dir, l);
-            l.gx = res.gx;
-            l.gz = res.gz;
-            l.layer = res.layer;
-            l.r0 = res.r0;
-            l.r1 = res.r1;
-            l.base = res.base;
-            l.state = 'ground';
-            l.organized = true;
-            settleLog(l);
-            l.pop = 1;
-            if (l.isCustomCraft) {
-              if (typeof mpBroadcastCraftUpsert === 'function') mpBroadcastCraftUpsert(l);
-            } else {
-              if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
-              if (typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
-            }
-          } else {
-            l.mode = carryMode;
-            const res = computeLogPlacement(l.dir, l.fwd, l.mode, l);
-            l.base = res.base;
-            l.state = 'ground';
-            l.organized = true;
-            settleLog(l);
-            l.pop = 1;
-            if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
-            if (typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
-          }
+          placeCarriedLog();
         } else if (act.kind === 'mirror') {
           openMirrorModal();
         } else if (act.kind === 'bookshelf') {
@@ -17188,40 +17269,73 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } else if (act.kind === 'jump') {
           startDive();
         } else if (act.kind === 'pick') {
-          if (typeof activeVehicle !== 'undefined' && activeVehicle === act.log && typeof exitActiveVehicle === 'function') {
-            exitActiveVehicle();
-          }
-          carried = act.log;
-          carried.state = 'carried';
-          carryMode = carried.mode;
-          if (carried.uid) {
-            if (carried.isCustomCraft) {
-              if (typeof mpBroadcastCraftRemove === 'function') mpBroadcastCraftRemove(carried.uid);
-            } else if (typeof mpBroadcastWoodRemove === 'function') {
-              mpBroadcastWoodRemove(carried.uid);
-            }
-          }
-          if (carried.isBlock && !carried.isCustomCraft && (!carried.matKind || carried.matKind === 'mc_block') && carried.mesh.geometry !== mcCarryGeo) {
-            if (carried.mesh.geometry) carried.mesh.geometry.dispose();
-            carried.mesh.geometry = mcCarryGeo;
-            carried.mesh.scale.set(1, 1, 1);
-          }
+          pickMaterialLog(act.log);
         } else {
           shakeTree(act.tree);
         }
       }
 
-      // Click / tap: a tree shakes; a tap elsewhere on a touch screen does what Space would do
+      // Click / tap: pick up & place materials/blocks with mouse; shake trees; interact with crafts & pets
       const treeRay = new THREE.Raycaster();
       const tapStart = { x: 0, y: 0, t: 0, id: -1 };
+      oceanCanvas.addEventListener('pointermove', (e) => {
+        if (!inOceanView || lifePage.open || !carried || e.pointerType === 'touch') return;
+        if (mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return;
+        mousePlaceDir.active = true;
+        mousePlaceDir.hasGround = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
+      });
+      oceanCanvas.addEventListener('pointerleave', () => {
+        mousePlaceDir.active = false;
+        mousePlaceDir.hasGround = false;
+      });
       oceanCanvas.addEventListener('pointerdown', (e) => { tapStart.x = e.clientX; tapStart.y = e.clientY; tapStart.t = performance.now(); tapStart.id = e.pointerId; });
       oceanCanvas.addEventListener('pointerup', (e) => {
         if (e.pointerId !== tapStart.id || lifePage.open || !inOceanView) return;
         if (performance.now() - tapStart.t > 350 || Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 7) return;
+        const noModal = !mirrorModalOpen && !bookshelfModalOpen && !bookReaderOpen && !petModalOpen && !coffeeBarOpen && !workshopOpen && !hero.inCave && hero.mode === 'walk';
+        // When carrying a material / block / craft: click anywhere on the planet/blocks to place it at that spot!
+        if (carried && noModal) {
+          const hitOk = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
+          if (hitOk) {
+            mousePlaceDir.active = true;
+            mousePlaceDir.hasGround = true;
+            placeCarriedLog();
+            return;
+          }
+          if (e.pointerType === 'touch') { placeCarriedLog(); return; }
+          return;
+        }
         const rect = oceanCanvas.getBoundingClientRect();
         treeRay.setFromCamera({ x: ((e.clientX - rect.left) / rect.width) * 2 - 1, y: -((e.clientY - rect.top) / rect.height) * 2 + 1 }, planetCamera);
+        // Click on any grounded material / block to pick it up and move it!
+        if (!carried && noModal) {
+          const matTargets = logs.filter((l) => !l.isCustomCraft && l.state === 'ground' && l.mesh);
+          if (matTargets.length > 0) {
+            const mHits = treeRay.intersectObjects(matTargets.map((m) => m.mesh), true);
+            if (mHits.length > 0) {
+              const hitObj = mHits[0].object;
+              const matched = matTargets.find((m) => {
+                let p = hitObj;
+                while (p) { if (p === m.mesh) return true; p = p.parent; }
+                return false;
+              });
+              if (matched) {
+                if (surfDist(hero.pos, matched.dir) <= 13.5) {
+                  pickMaterialLog(matched);
+                  if (e.pointerType !== 'touch') {
+                    mousePlaceDir.active = true;
+                    mousePlaceDir.hasGround = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
+                  }
+                } else {
+                  heroBubble.show('走近一點再點擊搬動材料／方塊！', 1.6);
+                }
+                return;
+              }
+            }
+          }
+        }
         // Click the camera on its tripod to enter the Photography simulator
-        if (studioSpot && !mirrorModalOpen && !bookshelfModalOpen && !bookReaderOpen && !petModalOpen && !coffeeBarOpen && !workshopOpen && !hero.inCave && hero.mode === 'walk') {
+        if (studioSpot && noModal) {
           if (treeRay.intersectObject(studioSpot.cam, true).length > 0) {
             if (surfDist(hero.pos, studioSpot.dir) < 9) openLifePage(studioSpot.idx);
             else heroBubble.show('走近相機再點擊進入攝影模擬器！', 1.6);
@@ -17721,12 +17835,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const gridLbl = blockPlaceSnap && blockPlaceSnap.edgeSnapped
             ? '🔗 邊緣對位放置'
             : (blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : (blockPlaceSnap && blockPlaceSnap.div === 4 ? '16格對位放置' : blockPlaceSnap && blockPlaceSnap.div === 2 ? '4格對位放置' : '自動對齊方格'));
-          if (mk === 'mc_block') return `空白鍵 ${gridLbl} · R 換木紋（${MC_STYLE_NAMES[c.blockStyle || 0]}）· Del 清除`;
-          if (mk === 'grad_cube') return `空白鍵 ${gridLbl} · R 換材質（${getGradMatName(c.blockStyle || 0)}）· Del 清除`;
-          if (isRot3dMatKind(mk)) return `空白鍵 ${gridLbl} · R(Y)/T(X)/Y(Z) 轉45° · X 歸零 · Del 清除`;
-          return `空白鍵 ${gridLbl} ${getMatDisplayName(c)} · R 旋轉 90° · Del 清除`;
+          if (mk === 'mc_block') return `🖱️ 點擊位置 ${gridLbl} · R 換木紋（${MC_STYLE_NAMES[c.blockStyle || 0]}）· Del 清除`;
+          if (mk === 'grad_cube') return `🖱️ 點擊位置 ${gridLbl} · R 換材質（${getGradMatName(c.blockStyle || 0)}）· Del 清除`;
+          if (isRot3dMatKind(mk)) return `🖱️ 點擊位置 ${gridLbl} · R(Y)/T(X)/Y(Z) 轉45° · X 歸零 · Del 清除`;
+          return `🖱️ 點擊位置 ${gridLbl} ${getMatDisplayName(c)} · R 旋轉 90° · Del 清除`;
         };
-        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '放置 ' + craftTitle(carried)} · R 旋轉 90° · Del 清除` : carryingBlock ? carriedMatHint(carried) : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `空白鍵 拿起 ${getMatDisplayName(act.log)}` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
+        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? `🖱️ 點擊位置／空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '放置 ' + craftTitle(carried)} · R 旋轉 90° · Del 清除` : carryingBlock ? carriedMatHint(carried) : `🖱️ 點擊位置 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `🖱️ 點擊搬動 ${getMatDisplayName(act.log)}` : '🖱️ 點擊搬動木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
         let text = baseText;
         if (typeof activeVehicle !== 'undefined' && activeVehicle) {
           const armed = activeVehicle.craftTraits && activeVehicle.craftTraits.barrels > 0;
@@ -17735,6 +17849,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const nc = nearestGroundedCraft(4.6);
           if (nc && nc.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[nc.craftRole]) {
             text = `點擊／按 G 使用【${craftTitle(nc)}】`;
+          }
+        }
+        if (!text && !lifePage.open && !carried) {
+          const nearMat = nearestLog(2.6);
+          if (nearMat && !nearMat.isCustomCraft) {
+            text = `🖱️ 滑鼠點擊 ${getMatDisplayName(nearMat)} 可搬動`;
           }
         }
         if (typeof formatPromptForInputMode === 'function' && text) {
