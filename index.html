@@ -11279,6 +11279,26 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               if (terrainBase(capDir(ang, SCHOOL_AZ, probe)) > 0.5) { a1 = ang + 0.03; break; }
             }
             capDir(a1 + 2.6 / PLANET_R, SCHOOL_AZ - 0.026, dir);
+          } else if (page.app === 'coffee') {
+            // Coffee shed and workshop flank the mainland entrance of the school footbridge, one on each side of the path
+            const centre = Math.acos(clamp(SCHOOL_DIR.dot(CONTINENT_DIR), -1, 1));
+            let a0 = centre - (SCHOOL_SHORE + SCHOOL_STRAIT) / PLANET_R;
+            for (let ang = centre - SCHOOL_FOOT / PLANET_R; ang > 0.3; ang -= 0.004) {
+              if (terrainBase(capDir(ang, SCHOOL_AZ, probe)) > 0.5) { a0 = ang - 0.02; break; }
+            }
+            const GATE_BACK = 5.2, COFFEE_SIDE = 6.2, WORKSHOP_SIDE = 5.6;
+            const gateAng = a0 - GATE_BACK / PLANET_R, perUnit = 1 / (PLANET_R * Math.sin(gateAng));
+            const gateMid = capDir(gateAng, SCHOOL_AZ, new THREE.Vector3());
+            // pick the side that leaves the shed's own tree on the outside, away from the path
+            let side = 1;
+            for (const sg of [1, -1]) {
+              capDir(gateAng, SCHOOL_AZ + sg * COFFEE_SIDE * perUnit, dir);
+              const tc = CONTINENT_DIR.clone().addScaledVector(dir, -CONTINENT_DIR.dot(dir)).normalize();
+              const shedX = new THREE.Vector3().crossVectors(dir, tc);
+              if (shedX.dot(probe.copy(dir).sub(gateMid)) > 0) { side = sg; break; }
+            }
+            capDir(gateAng, SCHOOL_AZ + side * COFFEE_SIDE * perUnit, dir);
+            workshopDir = capDir(gateAng, SCHOOL_AZ - side * WORKSHOP_SIDE * perUnit, new THREE.Vector3());
           } else {
             // walk inward from the preferred ring until the spot is on dry land
             for (let ang = 0.3; ang > 0.05; ang -= 0.03) {
@@ -11577,7 +11597,6 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             treeDir = shed.localToWorld(COFFEE_TREE_OFFSET.clone()).normalize();
             const interactDir = shed.localToWorld(new THREE.Vector3(0.18, 0, 2.08)).normalize();
             coffeeSpot = { dir: interactDir, shedDir: dir.clone(), shed, group, label, ring: barRing, rig: shed.userData.coffeeRig };
-            workshopDir = shed.localToWorld(new THREE.Vector3(6.8, 0, 1.4)).normalize();
             label.position.y = 4.6;
           }
 
@@ -11984,6 +12003,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (onSchoolIsland(d)) continue;     // no trees on the school's island
           if (bridge && d.dot(bridge.s) > Math.cos(7.5 / PLANET_R)) continue;   // keep the bridge head open
           if (!clearOfSolids(d, 4.5)) continue; // and keep clear of buildings
+          if (workshopDir && d.dot(workshopDir) > Math.cos(6 / PLANET_R)) continue; // and of the workshop bench
           if (h < BEACH_TOP + 0.25 || h > 2.9) continue;
           if (!farFrom(d, treeSpots.map((t) => t.dir), 8) || !farFrom(d, landmarkDirs, 7) || !farFrom(d, [hero.pos], 9) || onPier(d)) continue;
           treeSpots.push({ dir: d.clone(), h, scale: 0.8 + rnd() * 0.75, yaw: rnd() * Math.PI * 2, variant: Math.floor(rnd() * TREE_VARIANTS) });
@@ -17151,7 +17171,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       (function buildWorkshopOnPlanet() {
         if (!coffeeSpot) return;
         coffeeSpot.shed.updateMatrixWorld(true);
-        const wsDir = coffeeSpot.shed.localToWorld(new THREE.Vector3(6.8, 0, 1.4)).normalize();
+        const wsDir = workshopDir ? workshopDir.clone() : coffeeSpot.shed.localToWorld(new THREE.Vector3(6.8, 0, 1.4)).normalize();
         const gH = Math.max(groundHeight(wsDir), 0.25);
 
         const group = new THREE.Group();
