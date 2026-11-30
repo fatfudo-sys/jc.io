@@ -13037,10 +13037,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
         const mag = Math.min(1, Math.hypot(ix, iy));
         let moving = false;
+        const vehMult = (typeof activeVehicle !== 'undefined' && activeVehicle) ? (activeVehicle.craftRole === 'ufo' ? 2.5 : 2.2) : 1.0;
+        const boostMult = (typeof heroSpeedBoostT !== 'undefined' && heroSpeedBoostT > 0) ? 1.8 : 1.0;
+        const speedMult = vehMult * boostMult;
         if (mag > 0.05) {
           const running = heldKeys.has('ShiftLeft') || heldKeys.has('ShiftRight');
           const ground = PLANET_R + Math.max(groundHeight(hero.pos), 0);
-          const angle = ((running ? 9.5 : 5.4) * mag * dt) / ground;
+          const angle = ((running ? 9.5 : 5.4) * speedMult * mag * dt) / ground;
           const nx = ix / Math.hypot(ix, iy), ny = iy / Math.hypot(ix, iy);
           const dirVec = new THREE.Vector3().addScaledVector(hero.fwd, ny).addScaledVector(right, nx);
           // full step, or slide along the shoreline on one axis
@@ -13059,7 +13062,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           hero.facing = Math.abs(ix) > Math.abs(iy) ? (ix > 0 ? 'right' : 'left') : (iy > 0 ? 'back' : 'front');
           hero.animT += dt * (running ? 1.6 : 1);
           if (moving) {
-            const stride = (running ? 9.5 : 5.4) * mag * dt;
+            const stride = (running ? 9.5 : 5.4) * speedMult * mag * dt;
             const baseH = terrainBase(hero.pos);
             const onPierNow = groundHeight(hero.pos) !== terrainHeight(hero.pos);
             if (!onPierNow && baseH >= BEACH_TOP) {
@@ -13088,9 +13091,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           else { heroTex.repeat.x = 1 / HERO_FRAMES; heroTex.offset.x = frame / HERO_FRAMES; }
         }
 
+        const extraY = (typeof heroBounceY !== 'undefined' ? heroBounceY : 0)
+          + ((typeof activeVehicle !== 'undefined' && activeVehicle) ? (activeVehicle.craftRole === 'ufo' ? 1.25 : 0.48) : 0);
+
         if (hero.inCave) {
           const cfh = caveFloorH(caveS(hero.pos));
-          heroSprite.position.copy(hero.pos).multiplyScalar(PLANET_R + cfh + 0.02 + bob);
+          heroSprite.position.copy(hero.pos).multiplyScalar(PLANET_R + cfh + 0.02 + bob + extraY);
           heroShadow.position.copy(hero.pos).multiplyScalar(PLANET_R + cfh + 0.07);
         } else {
           const hs = caveS(hero.pos), hlat = Math.abs(caveLat(hero.pos));
@@ -13099,10 +13105,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             const blendL = 1 - smooth01(hillCave.halfW - 0.2, hillCave.halfW + 1.3, hlat);
             const gh = groundHeight(hero.pos);
             const yAdj = gh + (caveFloorH(hs) - gh) * blendS * blendL;
-            heroSprite.position.copy(hero.pos).multiplyScalar(PLANET_R + yAdj + 0.02 + bob);
+            heroSprite.position.copy(hero.pos).multiplyScalar(PLANET_R + yAdj + 0.02 + bob + extraY);
             heroShadow.position.copy(hero.pos).multiplyScalar(PLANET_R + yAdj + 0.07);
           } else {
-            surfacePoint(hero.pos, 0.02 + bob, heroSprite.position);
+            surfacePoint(hero.pos, 0.02 + bob + extraY, heroSprite.position);
             surfacePoint(hero.pos, 0.07, heroShadow.position);
           }
         }
@@ -15760,7 +15766,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (act.kind === 'place') {
           const l = carried;
           carried = null;
-          if (!l.uid && typeof mpMakeUid === 'function') l.uid = mpMakeUid('w');
+          if (!l.uid && typeof mpMakeUid === 'function') l.uid = mpMakeUid(l.isCustomCraft ? 'cr' : 'w');
           if (l.isBlock) {
             const res = computeBlockPlacement(l.dir, l);
             l.gx = res.gx;
@@ -15773,8 +15779,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             l.organized = true;
             settleLog(l);
             l.pop = 1;
-            if (!l.isCustomCraft && typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
-            if (!l.isCustomCraft && typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
+            if (l.isCustomCraft) {
+              if (typeof mpBroadcastCraftUpsert === 'function') mpBroadcastCraftUpsert(l);
+            } else {
+              if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
+              if (typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
+            }
           } else {
             l.mode = carryMode;
             const res = computeLogPlacement(l.dir, l.fwd, l.mode, l);
@@ -15804,11 +15814,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } else if (act.kind === 'jump') {
           startDive();
         } else if (act.kind === 'pick') {
+          if (typeof activeVehicle !== 'undefined' && activeVehicle === act.log && typeof exitActiveVehicle === 'function') {
+            exitActiveVehicle();
+          }
           carried = act.log;
           carried.state = 'carried';
           carryMode = carried.mode;
-          if (!carried.isCustomCraft && carried.uid && typeof mpBroadcastWoodRemove === 'function') {
-            mpBroadcastWoodRemove(carried.uid);
+          if (carried.uid) {
+            if (carried.isCustomCraft) {
+              if (typeof mpBroadcastCraftRemove === 'function') mpBroadcastCraftRemove(carried.uid);
+            } else if (typeof mpBroadcastWoodRemove === 'function') {
+              mpBroadcastWoodRemove(carried.uid);
+            }
           }
           if (carried.isBlock && !carried.isCustomCraft && carried.mesh.geometry !== mcCarryGeo) {
             if (carried.mesh.geometry) carried.mesh.geometry.dispose();
@@ -15901,6 +15918,29 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             }
           }
         }
+        // Click on a placed Workshop 3D custom craft to interact (drive car/UFO, rest on bed/chair, spin turntable, etc.)
+        if (!mirrorModalOpen && !bookshelfModalOpen && !bookReaderOpen && !petModalOpen && !coffeeBarOpen && !workshopOpen && !hero.inCave) {
+          const craftTargets = logs.filter((l) => l.isCustomCraft && (l.state === 'ground' || (typeof activeVehicle !== 'undefined' && l === activeVehicle)) && l.mesh);
+          if (craftTargets.length > 0) {
+            const cHits = treeRay.intersectObjects(craftTargets.map((c) => c.mesh), true);
+            if (cHits.length > 0) {
+              const hitObj = cHits[0].object;
+              const matched = craftTargets.find((c) => {
+                let p = hitObj;
+                while (p) { if (p === c.mesh) return true; p = p.parent; }
+                return false;
+              });
+              if (matched) {
+                if ((typeof activeVehicle !== 'undefined' && matched === activeVehicle) || surfDist(hero.pos, matched.dir) < 7.5) {
+                  if (typeof interactWithCraft === 'function') interactWithCraft(matched);
+                } else {
+                  heroBubble.show('走近一點再點擊使用工坊道具！', 1.6);
+                }
+                return;
+              }
+            }
+          }
+        }
         const meshes = [];
         shakeTrees.forEach((t) => { if (meshes.indexOf(t.mesh) === -1) meshes.push(t.mesh); });
         const hit = treeRay.intersectObjects(meshes, false)[0];
@@ -15956,6 +15996,15 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!inOceanView || lifePage.open || e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) && e.code === 'Space') { e.target.blur(); }
         if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) doAction(); }
+        else if (e.code === 'KeyG' && !e.repeat && !(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))) {
+          if (typeof activeVehicle !== 'undefined' && activeVehicle && typeof exitActiveVehicle === 'function') {
+            e.preventDefault();
+            exitActiveVehicle();
+          } else if (typeof nearestGroundedCraft === 'function' && typeof interactWithCraft === 'function') {
+            const nearC = nearestGroundedCraft(4.8);
+            if (nearC) { e.preventDefault(); interactWithCraft(nearC); }
+          }
+        }
         else if (e.code === 'KeyF' && !e.repeat && !(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))) {
           if (typeof performOutfitSpecialSkill === 'function' && performOutfitSpecialSkill()) {
             e.preventDefault();
@@ -15966,7 +16015,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           e.preventDefault();
           const dead = carried;
           carried = null;
-          if (!dead.isCustomCraft && dead.uid && typeof mpBroadcastWoodRemove === 'function') mpBroadcastWoodRemove(dead.uid);
+          if (dead.uid) {
+            if (dead.isCustomCraft) {
+              if (typeof mpBroadcastCraftRemove === 'function') mpBroadcastCraftRemove(dead.uid);
+            } else if (typeof mpBroadcastWoodRemove === 'function') {
+              mpBroadcastWoodRemove(dead.uid);
+            }
+          }
           if (dead.mesh && dead.mesh.parent) dead.mesh.parent.remove(dead.mesh);
           const idx = logs.indexOf(dead);
           if (idx >= 0) logs.splice(idx, 1);
@@ -16141,7 +16196,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             ? `🌳 樹木回復中（${Math.ceil(act.tree.regenTimer)} 秒）`
             : `空白鍵 ${isMiddleStudentOutfit() ? '搖樹掉木方塊' : '搖樹'} ${'●'.repeat(act.tree.hits)}${'○'.repeat(SHAKES_PER_LOG - act.tree.hits)}（剩 ${Math.max(0, TREE_MAX_DROPS - (act.tree.droppedCount || 0))}/${TREE_MAX_DROPS}）`)
           : '';
-        const text = !act ? '' : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊放置作品'} · R 旋轉 90° · Del 清除` : carryingBlock ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊方格'} · R 換木紋（${MC_STYLE_NAMES[carried.blockStyle || 0]}）· Del 清除` : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? '空白鍵 拿起工坊作品' : act.log && act.log.isBlock ? `空白鍵 拿起木頭方塊（${MC_STYLE_NAMES[act.log.blockStyle || 0]}）` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
+        const baseText = !act ? '' : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊放置作品'} · R 旋轉 90° · Del 清除` : carryingBlock ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊方格'} · R 換木紋（${MC_STYLE_NAMES[carried.blockStyle || 0]}）· Del 清除` : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${WS_CRAFT_ROLES[act.log.craftRole].icon} ${WS_CRAFT_ROLES[act.log.craftRole].name}】· 空白鍵 拿起` : '空白鍵 拿起工坊作品') : act.log && act.log.isBlock ? `空白鍵 拿起木頭方塊（${MC_STYLE_NAMES[act.log.blockStyle || 0]}）` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
+        let text = baseText;
+        if (typeof activeVehicle !== 'undefined' && activeVehicle) {
+          const vr = (typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[activeVehicle.craftRole]) || { icon: '🚗', name: '載具' };
+          text = `駕駛中：${vr.icon} ${vr.name} · WASD 高速移動 · 按 G 或點擊下車`;
+        } else if (!text && !lifePage.open && typeof nearestGroundedCraft === 'function') {
+          const nc = nearestGroundedCraft(4.6);
+          if (nc && nc.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[nc.craftRole]) {
+            const cr = WS_CRAFT_ROLES[nc.craftRole];
+            text = `點擊／按 G 使用【${cr.icon} ${cr.name}】`;
+          }
+        }
         if (text !== actionText) {
           actionText = text;
           if (text) actionEl.textContent = text;
@@ -16862,9 +16928,257 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             <button class="ws-btn ws-os-pre" data-os="10">10x</button>
           </div>
         </div>
+        <div class="ws-sec" id="ws-recog-sec" style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:7px 8px;">
+          <div class="ws-sec-label" style="margin-bottom:3px;">
+            <span>🔍 道具識別狀態</span>
+            <button class="ws-btn" id="ws-recipe-toggle" style="padding:1px 7px;font-size:10px;">📖 22種配方</button>
+          </div>
+          <div id="ws-recog-badge" style="font-size:12px;font-weight:700;color:#94a3b8;">🪵 一般自訂擺飾（加入幾何組合可解鎖特殊功能）</div>
+          <div id="ws-recog-hint" style="font-size:10.5px;color:#cbd5e1;margin-top:2px;line-height:1.35;">支援 22 種 3D 識別功能：汽車、雪人守衛、床、椅、炮台、轉盤等！</div>
+          <div id="ws-recipe-list" style="display:none;margin-top:6px;max-height:175px;overflow-y:auto;border-top:1px solid rgba(148,163,184,0.22);padding-top:5px;font-size:10.5px;line-height:1.45;color:#e2e8f0;"></div>
+        </div>
         <button class="ws-btn-ok" id="ws-ok-btn">✅ OK 完成並拿在手上</button>
       `;
       document.body.appendChild(wsPanel);
+
+      // ---- 22 Recognizable 3D Workshop Functional Craft Roles ----
+      const WS_CRAFT_ROLES = {
+        car:         { id: 'car',         icon: '🚗', name: '汽車',       hint: '放在地上點擊／按 G 可上車高速駕駛（2.2x 速度）！', recipe: '4 個同方向、同高度、同大小的圓柱 + 至少 1 個方塊／長方體' },
+        snowman:     { id: 'snowman',     icon: '⛄', name: '雪人守衛',   hint: '放在地上當防塔守衛，自動發射緩速雪球攻擊鱷魚！', recipe: '2 個以上上下堆疊的圓球 + 上方放圓錐／圓台當帽子' },
+        ufo:         { id: 'ufo',         icon: '🛸', name: '飛碟 UFO',   hint: '點擊／按 G 駕駛懸浮飛碟高速飛行（2.5x 速度）！', recipe: '半球 + 圓環' },
+        rocket:      { id: 'rocket',      icon: '🚀', name: '火箭',       hint: '點擊／按 G 點火升空並對周圍鱷魚造成範圍火焰傷害！', recipe: '圓柱／六角柱 + 頂部圓錐／角錐 + 2 個以上尾翼' },
+        turret:      { id: 'turret',      icon: '💣', name: '遠距炮台',   hint: '防塔模式自動遠距發射範圍炮彈（點擊也可試射）！', recipe: '底座（方塊／柱體）+ 橫向或傾斜的圓柱炮管' },
+        magic_tower: { id: 'magic_tower', icon: '🗼', name: '魔法法師塔', hint: '防塔模式自動發射追蹤魔法彈攻擊遠距鱷魚！', recipe: '柱體／方塊塔身 + 頂部多面體（八/十二/二十面體或星柱）' },
+        chair:       { id: 'chair',       icon: '🪑', name: '椅子',       hint: '點擊／按 G 坐下休息回復 +25 HP！', recipe: '4 根直立柱／方塊椅腳 + 上方 1 個扁平方塊椅面' },
+        bed:         { id: 'bed',         icon: '🛏️', name: '床／沙發',   hint: '點擊／按 G 躺下休息回復 +50 HP！', recipe: '寬扁長方體／方塊床墊 + 上方 1–2 個小枕頭' },
+        turntable:   { id: 'turntable',   icon: '🎡', name: '旋轉轉盤',   hint: '自動旋轉，點擊／按 G 抽獎（補血／經驗／加速／護盾）！', recipe: '圓環或星柱 + 圓柱（或扁平圓柱上方加物件）' },
+        tent:        { id: 'tent',        icon: '🏕️', name: '帳篷／小屋', hint: '夜間發出暖光，點擊／按 G 露營回復 +40 HP！', recipe: '三角柱或四角錐屋頂 + 下方方塊／長方體' },
+        trampoline:  { id: 'trampoline',  icon: '🍄', name: '彈跳蘑菇',   hint: '點擊／按 G 強力彈跳飛向半空！', recipe: '圓柱莖部 + 上方半球菇傘' },
+        lamp:        { id: 'lamp',        icon: '🔦', name: '燈塔／路燈', hint: '真正照亮星球（夜間更亮），點擊切換燈色！', recipe: '高圓柱／六角柱燈桿 + 頂部圓球／半球燈泡' },
+        shield_gen:  { id: 'shield_gen',  icon: '🛡️', name: '護盾產生器', hint: '點擊／按 G 獲得 4 秒無敵光盾保護！', recipe: '八／十二／二十面體核心 + 圓環' },
+        fountain:    { id: 'fountain',    icon: '⛲', name: '療癒噴泉',   hint: '點擊／按 G 噴泉水花回復 +30 HP！', recipe: '圓台或圓環水池 + 圓球水珠' },
+        totem:       { id: 'totem',       icon: '🗿', name: '圖騰柱',     hint: '點擊／按 G 獲得 +20 防塔經驗並緩速周圍鱷魚！', recipe: '3 個以上上下堆疊的方塊／六角柱／圓台' },
+        xmas_tree:   { id: 'xmas_tree',   icon: '🌲', name: '聖誕樹',     hint: '點擊／按 G 領取節慶禮物（+25 HP 與 +15 經驗）！', recipe: '2 個以上上下堆疊的圓錐／四角錐' },
+        crystal:     { id: 'crystal',     icon: '💎', name: '能量水晶',   hint: '懸浮發光，點擊／按 G 立刻重置 F 技能冷卻並 +20 經驗！', recipe: '2 個以上多面體（八/十二/二十面體）或放大星柱' },
+        jukebox:     { id: 'jukebox',     icon: '🥁', name: '音樂音箱',   hint: '點擊／按 G 播放電子合成和弦音樂與音波特效！', recipe: '方塊／長方體音箱 + 圓環喇叭口' },
+        booster:     { id: 'booster',     icon: '⚙️', name: '加速齒輪',   hint: '點擊／按 G 獲得 5 秒 1.8x 超高速衝刺！', recipe: '2 個以上星柱 或 2 個以上圓環' },
+        trophy:      { id: 'trophy',      icon: '🏆', name: '榮耀獎盃',   hint: '點擊／按 G 施放慶祝光環並獲得 +25 防塔經驗！', recipe: '圓台底座 + 上方星柱／半球獎盃' },
+        robot:       { id: 'robot',       icon: '🤖', name: '迷你機器人', hint: '防塔模式自動發射雷射光束攻擊鱷魚！', recipe: '2 個以上方塊／長方體 + 2 個以上圓柱' },
+        dummy:       { id: 'dummy',       icon: '🎯', name: '訓練假人',   hint: '點擊／按 G 練習打擊 +15 經驗，防塔時可吸引鱷魚！', recipe: '1 個圓球頭部 + 1 個以上圓柱／方塊身體' }
+      };
+
+      const WS_RECIPE_ORDER = [
+        'car', 'snowman', 'chair', 'bed', 'turret', 'turntable',
+        'ufo', 'rocket', 'magic_tower', 'tent', 'trampoline', 'lamp',
+        'shield_gen', 'fountain', 'totem', 'xmas_tree', 'crystal',
+        'jukebox', 'booster', 'trophy', 'robot', 'dummy'
+      ];
+
+      (function populateWsRecipeList() {
+        const list = wsPanel.querySelector('#ws-recipe-list');
+        if (!list) return;
+        list.innerHTML = WS_RECIPE_ORDER.map((id, i) => {
+          const r = WS_CRAFT_ROLES[id];
+          return `<div style="margin-bottom:3px;"><b style="color:#7dd3fc;">${i + 1}. ${r.icon} ${r.name}</b>：${r.recipe}</div>`;
+        }).join('');
+        const tog = wsPanel.querySelector('#ws-recipe-toggle');
+        if (tog) {
+          tog.onclick = () => {
+            const open = list.style.display !== 'none';
+            list.style.display = open ? 'none' : 'block';
+            tog.textContent = open ? '📖 22種配方' : '📖 收起配方';
+          };
+        }
+      })();
+
+      function _wsPartAxisY(rotDeg) {
+        const e = new THREE.Euler(
+          (rotDeg[0] || 0) * Math.PI / 180,
+          (rotDeg[1] || 0) * Math.PI / 180,
+          (rotDeg[2] || 0) * Math.PI / 180
+        );
+        return new THREE.Vector3(0, 1, 0).applyEuler(e).normalize();
+      }
+
+      function recognizeWorkshopCraft(parts) {
+        if (!Array.isArray(parts) || parts.length === 0) return null;
+        const norm = parts.map((p) => ({
+          t: p.primId || p.t || 'cube',
+          p: p.pos || p.p || [0, 0, 0],
+          r: p.rot || p.r || [0, 0, 0],
+          s: p.scl || p.s || [1, 1, 1]
+        }));
+        const byType = (types) => norm.filter((x) => types.includes(x.t));
+        const cyls = byType(['cylinder']);
+        const boxes = byType(['cube', 'cuboid']);
+        const spheres = byType(['sphere']);
+        const halfs = byType(['halfsphere']);
+        const cones = byType(['cone', 'trunc']);
+        const pureCones = byType(['cone', 'pyramid']);
+        const toruses = byType(['torus']);
+        const stars = byType(['star']);
+        const polys = byType(['octa', 'dodeca', 'icosa']);
+        const pillars = byType(['cylinder', 'hexprism']);
+        const roofs = byType(['triprism', 'pyramid']);
+        const truncs = byType(['trunc']);
+
+        // 1. Car: 4 cylinders with same orientation, same Y height, same scale + at least 1 cube/cuboid
+        if (cyls.length >= 4 && boxes.length >= 1) {
+          const cData = cyls.map((c) => ({ c, ax: _wsPartAxisY(c.r), y: c.p[1], s: c.s }));
+          for (let i = 0; i < cData.length; i++) {
+            const ref = cData[i];
+            const group = cData.filter((o) =>
+              Math.abs(ref.ax.dot(o.ax)) > 0.88 &&
+              Math.abs(ref.y - o.y) <= 0.16 &&
+              Math.abs(ref.s[0] - o.s[0]) <= 0.35 &&
+              Math.abs(ref.s[1] - o.s[1]) <= 0.35 &&
+              Math.abs(ref.s[2] - o.s[2]) <= 0.35
+            );
+            if (group.length >= 4) return WS_CRAFT_ROLES.car;
+          }
+        }
+
+        // 2. Snowman: >=2 vertically stacked spheres + cone/trunc on top
+        if (spheres.length >= 2 && cones.length >= 1) {
+          const sortedS = spheres.slice().sort((a, b) => a.p[1] - b.p[1]);
+          const bot = sortedS[0], top = sortedS[sortedS.length - 1];
+          const stacked = (top.p[1] - bot.p[1]) >= 0.10 && Math.hypot(top.p[0] - bot.p[0], top.p[2] - bot.p[2]) <= 0.42;
+          const hat = cones.some((cn) => cn.p[1] >= top.p[1] + 0.04);
+          if (stacked && hat) return WS_CRAFT_ROLES.snowman;
+        }
+
+        // 3. Chair: >=4 upright legs at similar Y + flat seat box above
+        if (boxes.length >= 1 && norm.length >= 5) {
+          const legCands = norm.filter((x) => ['cylinder', 'cube', 'cuboid'].includes(x.t) && Math.abs(_wsPartAxisY(x.r).y) > 0.85);
+          for (let i = 0; i < boxes.length; i++) {
+            const seat = boxes[i];
+            const legsBelow = legCands.filter((l) => l !== seat && l.p[1] < seat.p[1] - 0.04);
+            if (legsBelow.length >= 4) {
+              const refY = legsBelow[0].p[1];
+              const sameH = legsBelow.filter((l) => Math.abs(l.p[1] - refY) <= 0.18);
+              if (sameH.length >= 4) return WS_CRAFT_ROLES.chair;
+            }
+          }
+        }
+
+        // 4. UFO: halfsphere + torus
+        if (halfs.length >= 1 && toruses.length >= 1) return WS_CRAFT_ROLES.ufo;
+
+        // 5. Rocket: pillar + cone/pyramid on top + >=2 fins
+        if (pillars.length >= 1 && pureCones.length >= 1 && norm.length >= 4) {
+          const body = pillars[0];
+          const nose = pureCones.find((cn) => cn.p[1] > body.p[1] + 0.08);
+          if (nose) {
+            const fins = norm.filter((x) => x !== body && x !== nose && ['cone', 'pyramid', 'triprism', 'cuboid', 'cube'].includes(x.t));
+            if (fins.length >= 2) return WS_CRAFT_ROLES.rocket;
+          }
+        }
+
+        // 6. Shield Generator: polyhedron + torus
+        if (polys.length >= 1 && toruses.length >= 1) return WS_CRAFT_ROLES.shield_gen;
+
+        // 7. Turret: base + tilted/horizontal cylinder barrel
+        if (cyls.length >= 1 && norm.length >= 2) {
+          const barrel = cyls.find((c) => Math.abs(_wsPartAxisY(c.r).y) < 0.88);
+          if (barrel && norm.some((x) => x !== barrel && ['cube', 'cuboid', 'cylinder', 'hexprism', 'trunc', 'halfsphere'].includes(x.t))) {
+            return WS_CRAFT_ROLES.turret;
+          }
+        }
+
+        // 8. Magic Tower: pillar/box + top polyhedron/star
+        if ((polys.length >= 1 || stars.length >= 1) && norm.length >= 2) {
+          const tops = polys.concat(stars);
+          const bases = byType(['cylinder', 'hexprism', 'cube', 'cuboid', 'trunc']);
+          if (bases.some((b) => tops.some((tp) => tp.p[1] > b.p[1] + 0.08))) {
+            return WS_CRAFT_ROLES.magic_tower;
+          }
+        }
+
+        // 9. Trampoline Mushroom: cylinder stem + halfsphere cap above
+        if (cyls.length >= 1 && halfs.length >= 1) {
+          if (halfs.some((h) => cyls.some((c) => h.p[1] >= c.p[1] + 0.04))) return WS_CRAFT_ROLES.trampoline;
+        }
+
+        // 10. Tent / Cabin: triprism/pyramid roof above cube/cuboid
+        if (roofs.length >= 1 && boxes.length >= 1) {
+          if (roofs.some((rf) => boxes.some((b) => rf.p[1] >= b.p[1] + 0.04))) return WS_CRAFT_ROLES.tent;
+        }
+
+        // 11. Lamp / Streetlight: tall pillar + sphere/halfsphere above
+        if (pillars.length >= 1 && (spheres.length >= 1 || halfs.length >= 1)) {
+          const bulbs = spheres.concat(halfs);
+          if (pillars.some((pl) => bulbs.some((bl) => bl.p[1] >= pl.p[1] + 0.12))) return WS_CRAFT_ROLES.lamp;
+        }
+
+        // 12. Fountain: trunc/torus basin + sphere
+        if ((truncs.length >= 1 || toruses.length >= 1) && spheres.length >= 1) return WS_CRAFT_ROLES.fountain;
+
+        // 13. Jukebox: box + torus speaker ring
+        if (boxes.length >= 1 && toruses.length >= 1) return WS_CRAFT_ROLES.jukebox;
+
+        // 14. Trophy: trunc base + star/halfsphere top
+        if (truncs.length >= 1 && (stars.length >= 1 || halfs.length >= 1)) {
+          const cups = stars.concat(halfs);
+          if (truncs.some((tr) => cups.some((cp) => cp.p[1] >= tr.p[1] + 0.04))) return WS_CRAFT_ROLES.trophy;
+        }
+
+        // 15. Turntable: (torus/star + cylinder) or flat cylinder + part above
+        if (cyls.length >= 1 && (toruses.length >= 1 || stars.length >= 1)) return WS_CRAFT_ROLES.turntable;
+        if (cyls.some((c) => c.s[1] <= 0.65 && norm.some((o) => o !== c && o.p[1] > c.p[1] + 0.04))) return WS_CRAFT_ROLES.turntable;
+
+        // 16. Bed / Sofa: wide/flat box + 1-2 smaller pillow parts above
+        if (boxes.length >= 1 && norm.length >= 2) {
+          const mattress = boxes.find((b) => b.t === 'cuboid' || b.s[0] >= 1.2 || b.s[2] >= 1.2 || b.s[1] <= 0.65);
+          if (mattress) {
+            const above = norm.filter((o) => o !== mattress && o.p[1] > mattress.p[1] + 0.03);
+            if (above.length >= 1 && above.length <= 2) return WS_CRAFT_ROLES.bed;
+          }
+        }
+
+        // 17. Xmas Tree: >=2 vertically stacked cones/pyramids
+        if (pureCones.length >= 2) {
+          const sc = pureCones.slice().sort((a, b) => a.p[1] - b.p[1]);
+          if (sc[sc.length - 1].p[1] - sc[0].p[1] >= 0.10) return WS_CRAFT_ROLES.xmas_tree;
+        }
+
+        // 18. Totem: >=3 vertically stacked boxes/hexprisms/truncs
+        const stackables = byType(['cube', 'cuboid', 'hexprism', 'trunc']);
+        if (stackables.length >= 3) {
+          const st = stackables.slice().sort((a, b) => a.p[1] - b.p[1]);
+          if ((st[st.length - 1].p[1] - st[0].p[1]) >= 0.24) return WS_CRAFT_ROLES.totem;
+        }
+
+        // 19. Energy Crystal: >=2 polyhedra or enlarged star
+        if (polys.length >= 2 || stars.some((st) => Math.max(st.s[0], st.s[1], st.s[2]) >= 1.25)) return WS_CRAFT_ROLES.crystal;
+
+        // 20. Booster Gear: >=2 stars or >=2 toruses
+        if (stars.length >= 2 || toruses.length >= 2) return WS_CRAFT_ROLES.booster;
+
+        // 21. Mini Robot: >=2 boxes + >=2 cylinders
+        if (boxes.length >= 2 && cyls.length >= 2) return WS_CRAFT_ROLES.robot;
+
+        // 22. Training Dummy: 1 sphere + >=1 cylinder/box
+        if (spheres.length >= 1 && (cyls.length >= 1 || boxes.length >= 1)) return WS_CRAFT_ROLES.dummy;
+
+        return null;
+      }
+
+      function updateWsRecognitionUI() {
+        const badge = wsPanel.querySelector('#ws-recog-badge');
+        const hint = wsPanel.querySelector('#ws-recog-hint');
+        const sec = wsPanel.querySelector('#ws-recog-sec');
+        if (!badge || !hint) return;
+        const role = recognizeWorkshopCraft(wsParts);
+        if (role) {
+          badge.innerHTML = `<span style="color:#4ade80;">✨ 已識別：${role.icon} ${role.name}</span>`;
+          hint.textContent = role.hint;
+          if (sec) sec.style.borderColor = 'rgba(74,222,128,0.65)';
+        } else {
+          badge.innerHTML = `<span style="color:#94a3b8;">🪵 一般自訂擺飾（目前 ${wsParts.length} 個零件）</span>`;
+          hint.textContent = '點擊右上「📖 22種配方」查看可識別功能道具（汽車、雪人、炮台、床、椅等）';
+          if (sec) sec.style.borderColor = 'rgba(56,189,248,0.28)';
+        }
+      }
 
       function getSelPart() { return wsParts.find((p) => p.id === wsSelectedId) || null; }
 
@@ -17038,6 +17352,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           });
         }
         updateWsSelectionHelper();
+        updateWsRecognitionUI();
       }
 
       function applyPartTransform(p) {
@@ -17058,6 +17373,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const mesh = new THREE.Mesh(prim.make(), makeWorkshopMaterial(color, matType));
         const part = {
           id,
+          primId: prim.id,
           name: `${prim.name}#${id}`,
           mesh,
           color,
@@ -17099,6 +17415,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const mesh = new THREE.Mesh(newGeo, makeWorkshopMaterial(pA.color, pA.matType, pA.tex || null));
           const part = {
             id,
+            primId: pA.primId || 'cube',
             name: `${opName}#${id}`,
             mesh,
             color: pA.color,
@@ -17119,11 +17436,80 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
       }
 
+      function buildCraftGroupFromRecipe(parts, overallScale) {
+        const craftGroup = new THREE.Group();
+        const ghostGroup = new THREE.Group();
+        const ghostMatCraft = new THREE.MeshBasicMaterial({ color: 0x7ef3c2, transparent: true, opacity: 0.42, depthWrite: false });
+        const bbox = new THREE.Box3();
+        const list = Array.isArray(parts) ? parts : [];
+        list.forEach((p) => {
+          const prim = WS_PRIMITIVES.find((x) => x.id === (p.t || p.primId)) || WS_PRIMITIVES[0];
+          const geo = prim.make();
+          const tmp = new THREE.Mesh(geo);
+          const pos = p.p || p.pos || [0, 0.24, 0];
+          const rot = p.r || p.rot || [0, 0, 0];
+          const scl = p.s || p.scl || [1, 1, 1];
+          tmp.position.set(pos[0] || 0, pos[1] || 0, pos[2] || 0);
+          tmp.rotation.set((rot[0] || 0) * Math.PI / 180, (rot[1] || 0) * Math.PI / 180, (rot[2] || 0) * Math.PI / 180);
+          tmp.scale.set(scl[0] || 1, scl[1] || 1, scl[2] || 1);
+          tmp.updateMatrix();
+          geo.applyMatrix4(tmp.matrix);
+          geo.computeBoundingBox();
+          bbox.union(geo.boundingBox);
+          const m = new THREE.Mesh(geo, makeWorkshopMaterial(p.c || p.color || '#d8dee6', p.m || p.matType || 'matte', null));
+          craftGroup.add(m);
+          ghostGroup.add(new THREE.Mesh(geo, ghostMatCraft));
+        });
+        if (craftGroup.children.length === 0) {
+          const fallbackGeo = WS_PRIMITIVES[0].make();
+          fallbackGeo.computeBoundingBox();
+          bbox.union(fallbackGeo.boundingBox);
+          craftGroup.add(new THREE.Mesh(fallbackGeo, makeWorkshopMaterial('#d8dee6', 'matte')));
+          ghostGroup.add(new THREE.Mesh(fallbackGeo, ghostMatCraft));
+        }
+        const size = new THREE.Vector3(), center = new THREE.Vector3();
+        bbox.getSize(size);
+        bbox.getCenter(center);
+        const maxXZ = Math.max(size.x, size.z, 0.25);
+        const baseFit = clamp(MC_SIZE / maxXZ, 1.15, 2.35);
+        const finalScale = baseFit * clamp(Number(overallScale) || 1.0, 0.5, 10.0);
+        craftGroup.children.forEach((m) => {
+          m.geometry.translate(-center.x, -bbox.min.y, -center.z);
+          m.geometry.scale(finalScale, finalScale, finalScale);
+          m.geometry.computeBoundingSphere();
+        });
+        const craftHeight = Math.max(0.45, size.y * finalScale);
+        return { craftGroup, ghostGroup, craftHeight };
+      }
+
+      function attachCraftRoleExtras(entry) {
+        if (!entry || !entry.mesh) return;
+        const roleId = entry.craftRole || '';
+        if (roleId === 'lamp' || roleId === 'tent' || roleId === 'crystal') {
+          const col = roleId === 'crystal' ? 0x38bdf8 : (roleId === 'tent' ? 0xffb347 : 0xfff3c4);
+          const light = new THREE.PointLight(col, roleId === 'lamp' ? 1.8 : 1.1, roleId === 'lamp' ? 14 : 9, 1.6);
+          light.position.set(0, Math.max(0.9, (entry.craftHeight || 1.2) * 0.85), 0);
+          entry.mesh.add(light);
+          entry.craftLight = light;
+        }
+      }
+
       function finishWorkshopCraft() {
         if (wsParts.length === 0) {
           heroBubble.show('工作區還是空的，先點上方白色幾何吧！', 1.8);
           return;
         }
+        const recognized = recognizeWorkshopCraft(wsParts);
+        const craftParts = wsParts.slice(0, 32).map((p) => ({
+          t: p.primId || 'cube',
+          c: p.color || '#d8dee6',
+          m: p.matType || 'matte',
+          p: p.pos.map((v) => Math.round(v * 1000) / 1000),
+          r: p.rot.map((v) => Math.round(v * 10) / 10),
+          s: p.scl.map((v) => Math.round(v * 100) / 100)
+        }));
+        const overallScale = clamp(wsOverallScale || 1.0, 0.5, 10.0);
+
         // Bake all parts on the workbench into a single portable 3D object for the hero!
         const craftGroup = new THREE.Group();
         const ghostGroup = new THREE.Group();
@@ -17144,7 +17530,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         bbox.getCenter(center);
         const maxXZ = Math.max(size.x, size.z, 0.25);
         const baseFit = clamp(MC_SIZE / maxXZ, 1.15, 2.35);
-        const finalScale = baseFit * clamp(wsOverallScale || 1.0, 0.5, 10.0);
+        const finalScale = baseFit * overallScale;
         // Shift so bottom sits cleanly at y = 0 and centered on X/Z
         craftGroup.children.forEach((m) => {
           m.geometry.translate(-center.x, -bbox.min.y, -center.z);
@@ -17170,6 +17556,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         // Place into hero's hands as a grid-aligned carryable 3D object!
         planetScene.add(craftGroup);
         const craftEntry = {
+          uid: (typeof mpMakeUid === 'function') ? mpMakeUid('cr') : ('cr_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6)),
           mesh: craftGroup,
           dir: hero.pos.clone(),
           fwd: hero.fwd.clone(),
@@ -17180,9 +17567,17 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           isCustomCraft: true,
           craftRot: 0,
           craftHeight,
+          craftParts,
+          overallScale,
+          craftRole: recognized ? recognized.id : '',
+          craftSpinY: 0,
+          craftFireCd: 0,
+          craftRocketT: 0,
+          craftLightIdx: 0,
           gx: 0, gz: 0, layer: 0, r0: null, r1: null,
           lift: 0, vy: 0, spin: 0, pop: 0
         };
+        attachCraftRoleExtras(craftEntry);
         if (carried) {
           // Drop any previously carried item neatly first
           carried.state = 'ground';
@@ -17191,7 +17586,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         logs.push(craftEntry);
         carried = craftEntry;
         closeWorkshop();
-        heroBubble.show('作品完成！對齊地面方格按空白鍵放下，按 R 旋轉', 2.6);
+        if (recognized) {
+          heroBubble.show(`✨ 成功識別【${recognized.icon} ${recognized.name}】！按空白鍵放下後點擊或按 G 使用！`, 3.4);
+        } else {
+          heroBubble.show('作品完成！對齊地面方格按空白鍵放下，按 R 旋轉', 2.6);
+        }
       }
 
       // Bind Workshop UI controls
@@ -17204,6 +17603,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           applyPartTransform(p);
           const vl = wsPanel.querySelector('#' + id + '-v');
           if (vl) vl.textContent = prop === 'rot' ? Math.round(p[prop][idx]) + '°' : p[prop][idx].toFixed(2);
+          updateWsRecognitionUI();
         });
       });
       wsPanel.querySelector('#ws-pos-reset').onclick = () => { const p = getSelPart(); if (!p) return; p.pos = [0, 0.24, 0]; applyPartTransform(p); syncWsUI(); };
@@ -17295,7 +17695,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const p = getSelPart(); if (!p) return;
         const id = wsNextPartId++;
         const mesh = new THREE.Mesh(p.mesh.geometry.clone(), makeWorkshopMaterial(p.color, p.matType, p.tex || null));
-        const np = { id, name: `${p.name.split('#')[0]}#${id}`, mesh, color: p.color, matType: p.matType, tex: p.tex || null, pos: [clamp(p.pos[0] + 0.16, -0.85, 0.85), p.pos[1], p.pos[2]], rot: p.rot.slice(), scl: p.scl.slice() };
+        const np = { id, primId: p.primId || 'cube', name: `${p.name.split('#')[0]}#${id}`, mesh, color: p.color, matType: p.matType, tex: p.tex || null, pos: [clamp(p.pos[0] + 0.16, -0.85, 0.85), p.pos[1], p.pos[2]], rot: p.rot.slice(), scl: p.scl.slice() };
         mesh.userData.wsPartId = id;
         applyPartTransform(np);
         wsWorkGroup.add(mesh);
@@ -17348,6 +17748,374 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         wsTopBar.classList.remove('is-open');
         if (wsGizmoGroup) wsGizmoGroup.visible = false;
         if (wsSelBox) wsSelBox.visible = false;
+      }
+
+      // ---- Interactive Planet Behaviors for All 22 Recognized Workshop Crafts ----
+      var activeVehicle = null;
+      var heroSpeedBoostT = 0;
+      var heroBounceY = 0;
+      var heroBounceVy = 0;
+      var craftProjectiles = [];
+      let _craftAudioCtx = null;
+
+      function playJukeboxChord() {
+        try {
+          if (!_craftAudioCtx) _craftAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const ctx = _craftAudioCtx;
+          if (ctx.state === 'suspended') ctx.resume();
+          const chords = [
+            [261.63, 329.63, 392.00, 523.25],
+            [293.66, 369.99, 440.00, 587.33],
+            [329.63, 415.30, 493.88, 659.25],
+            [349.23, 440.00, 523.25, 698.46]
+          ];
+          const notes = chords[Math.floor(Math.random() * chords.length)];
+          const now = ctx.currentTime;
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.06 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.48);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.5);
+          });
+        } catch (_) {}
+      }
+
+      function spawnCraftRingFx(dirVec, colorHex, r0, r1, life) {
+        const h = Math.max(groundHeight(dirVec), 0.14);
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(r0 || 0.6, r1 || 2.1, 28),
+          new THREE.MeshBasicMaterial({ color: colorHex || 0x38bdf8, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false })
+        );
+        ring.position.copy(dirVec).multiplyScalar(PLANET_R + h + 0.14);
+        ring.quaternion.setFromUnitVectors(UP, dirVec);
+        ring.rotateX(-Math.PI / 2);
+        planetScene.add(ring);
+        if (typeof tdState !== 'undefined' && tdState.slashFx) {
+          tdState.slashFx.push({ mesh: ring, life: life || 0.45, maxLife: life || 0.45 });
+        }
+      }
+
+      function exitActiveVehicle() {
+        if (!activeVehicle) return;
+        const v = activeVehicle;
+        activeVehicle = null;
+        v.dir.copy(hero.pos);
+        v.fwd.copy(hero.fwd);
+        v.state = 'ground';
+        const res = computeBlockPlacement(v.dir, v, v.dir);
+        v.gx = res.gx; v.gz = res.gz; v.layer = res.layer; v.r0 = res.r0; v.r1 = res.r1; v.base = res.base;
+        settleLog(v);
+        if (typeof mpBroadcastCraftUpsert === 'function') mpBroadcastCraftUpsert(v);
+        const role = WS_CRAFT_ROLES[v.craftRole];
+        heroBubble.show(`已停好${role ? role.icon + ' ' + role.name : '載具'}！`, 1.6);
+      }
+
+      function nearestGroundedCraft(maxDist) {
+        let best = null, bestD = maxDist || 3.8;
+        for (let i = 0; i < logs.length; i++) {
+          const l = logs[i];
+          if (!l.isCustomCraft || l.state !== 'ground' || !l.craftRole || l === activeVehicle) continue;
+          const d = surfDist(hero.pos, l.dir);
+          if (d < bestD) { bestD = d; best = l; }
+        }
+        return best;
+      }
+
+      function spawnCraftProjectile(fromDir, targetDir, kind, colorHex, dmg, opts) {
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(kind === 'cannon' ? 0.28 : (kind === 'snow' ? 0.22 : 0.19), 8, 8),
+          new THREE.MeshBasicMaterial({ color: colorHex || 0xffffff, fog: false })
+        );
+        planetScene.add(mesh);
+        craftProjectiles.push({
+          mesh,
+          from: fromDir.clone().normalize(),
+          to: targetDir.clone().normalize(),
+          t: 0,
+          dur: kind === 'laser' ? 0.22 : (kind === 'cannon' ? 0.46 : 0.36),
+          arc: kind === 'cannon' ? 2.4 : (kind === 'snow' ? 1.1 : 0.4),
+          kind,
+          dmg: dmg || 0,
+          opts: opts || {}
+        });
+      }
+
+      function interactWithCraft(craft) {
+        if (!craft || !craft.isCustomCraft) return false;
+        if (activeVehicle === craft) { exitActiveVehicle(); return true; }
+        if (activeVehicle && activeVehicle !== craft) exitActiveVehicle();
+        const roleId = craft.craftRole || '';
+        const role = WS_CRAFT_ROLES[roleId];
+        if (!role) {
+          heroBubble.show('這是自訂 3D 擺飾！按空白鍵可拿起移動', 1.8);
+          return true;
+        }
+        const healHero = (amt, label) => {
+          if (typeof tdState !== 'undefined') {
+            const before = tdState.heroHp;
+            tdState.heroHp = Math.min(tdState.heroMaxHp, tdState.heroHp + amt);
+            if (typeof updateHeroHpSprite === 'function') updateHeroHpSprite();
+            if (typeof syncTdHud === 'function') syncTdHud();
+            const gained = Math.round(tdState.heroHp - before);
+            heroBubble.show(`${label}（HP +${gained > 0 ? gained : amt}）`, 2.0);
+          } else {
+            heroBubble.show(`${label}！`, 2.0);
+          }
+          spawnCraftRingFx(craft.dir, 0x4ade80, 0.7, 2.4, 0.55);
+        };
+        const grantXp = (amt) => {
+          if (typeof awardTdXp === 'function') awardTdXp(amt);
+        };
+
+        if (roleId === 'car' || roleId === 'ufo') {
+          activeVehicle = craft;
+          craft.state = 'driving';
+          hero.pos.copy(craft.dir);
+          heroBubble.show(`已坐上 ${role.icon} ${role.name}！WASD 高速行駛，按 G 或點擊下車！`, 2.8);
+          spawnCraftRingFx(craft.dir, roleId === 'ufo' ? 0x38bdf8 : 0xfacc15, 0.8, 2.6, 0.45);
+          return true;
+        }
+        if (roleId === 'bed') { healHero(50, '🛏️ 躺床好好休息'); return true; }
+        if (roleId === 'chair') { healHero(25, '🪑 坐椅子小憩'); return true; }
+        if (roleId === 'tent') { healHero(40, '🏕️ 在帳篷露營休息'); return true; }
+        if (roleId === 'fountain') {
+          healHero(30, '⛲ 噴泉清涼療癒');
+          spawnCraftRingFx(craft.dir, 0x38bdf8, 0.6, 2.8, 0.55);
+          return true;
+        }
+        if (roleId === 'xmas_tree') {
+          healHero(25, '🌲 收到聖誕禮物');
+          grantXp(15);
+          return true;
+        }
+        if (roleId === 'turntable') {
+          craft.craftSpinBoost = 12.0;
+          const roll = Math.floor(Math.random() * 4);
+          spawnCraftRingFx(craft.dir, 0xf472b6, 0.7, 2.8, 0.6);
+          if (roll === 0) { healHero(30, '🎡 轉盤抽中【生命回復】'); }
+          else if (roll === 1) { grantXp(35); heroBubble.show('🎡 轉盤抽中【防塔經驗 +35】！', 2.2); }
+          else if (roll === 2) { heroSpeedBoostT = Math.max(heroSpeedBoostT, 5.0); heroBubble.show('🎡 轉盤抽中【5 秒超高速加速】！', 2.2); }
+          else {
+            if (typeof tdState !== 'undefined') tdState.shieldT = Math.max(tdState.shieldT || 0, 4.0);
+            heroBubble.show('🎡 轉盤抽中【4 秒無敵護盾】！', 2.2);
+          }
+          return true;
+        }
+        if (roleId === 'trampoline') {
+          heroBounceVy = 11.5;
+          heroBounceY = Math.max(heroBounceY, 0.15);
+          spawnCraftRingFx(craft.dir, 0xfb7185, 0.6, 2.2, 0.4);
+          heroBubble.show('🍄 Boing! 彈跳蘑菇起飛！', 1.6);
+          return true;
+        }
+        if (roleId === 'lamp') {
+          const palette = [0xfff3c4, 0x38bdf8, 0xf472b6, 0x4ade80, 0xf59e0b];
+          craft.craftLightIdx = ((craft.craftLightIdx || 0) + 1) % palette.length;
+          if (craft.craftLight) craft.craftLight.color.setHex(palette[craft.craftLightIdx]);
+          spawnCraftRingFx(craft.dir, palette[craft.craftLightIdx], 0.5, 2.0, 0.45);
+          heroBubble.show('🔦 已切換燈光顏色！', 1.5);
+          return true;
+        }
+        if (roleId === 'shield_gen') {
+          if (typeof tdState !== 'undefined') tdState.shieldT = Math.max(tdState.shieldT || 0, 4.5);
+          spawnCraftRingFx(craft.dir, 0x38bdf8, 0.8, 3.2, 0.6);
+          heroBubble.show('🛡️ 護盾產生器啟動！4.5 秒無敵光盾！', 2.2);
+          return true;
+        }
+        if (roleId === 'crystal') {
+          if (typeof tdState !== 'undefined') tdState.specialCd = 0;
+          grantXp(20);
+          spawnCraftRingFx(craft.dir, 0x67e8f9, 0.6, 2.6, 0.5);
+          heroBubble.show('💎 能量水晶充能！F 特殊技能冷卻重置 + 經驗 20！', 2.4);
+          return true;
+        }
+        if (roleId === 'jukebox') {
+          playJukeboxChord();
+          spawnCraftRingFx(craft.dir, 0xc084fc, 0.7, 3.4, 0.65);
+          heroBubble.show('🥁 ♪ 播放電子合成音樂！', 1.8);
+          return true;
+        }
+        if (roleId === 'booster') {
+          heroSpeedBoostT = Math.max(heroSpeedBoostT, 5.0);
+          spawnCraftRingFx(craft.dir, 0xfacc15, 0.6, 2.5, 0.5);
+          heroBubble.show('⚙️ 加速齒輪啟動！5 秒 1.8x 超高速衝刺！', 2.2);
+          return true;
+        }
+        if (roleId === 'trophy') {
+          grantXp(25);
+          spawnCraftRingFx(craft.dir, 0xfbbf24, 0.7, 3.2, 0.6);
+          heroBubble.show('🏆 榮耀時刻！防塔經驗 +25！', 2.0);
+          return true;
+        }
+        if (roleId === 'totem') {
+          grantXp(20);
+          spawnCraftRingFx(craft.dir, 0xa78bfa, 0.8, 4.5, 0.65);
+          if (typeof tdState !== 'undefined' && tdState.active) {
+            tdState.crocs.forEach((c) => {
+              if (surfDist(craft.dir, c.pos) <= 9.5) c.slowT = Math.max(c.slowT || 0, 2.8);
+            });
+          }
+          heroBubble.show('🗿 圖騰祝福！經驗 +20 並緩速周圍鱷魚！', 2.2);
+          return true;
+        }
+        if (roleId === 'rocket') {
+          if (craft.craftRocketT > 0) return true;
+          craft.craftRocketT = 2.4;
+          spawnCraftRingFx(craft.dir, 0xf97316, 0.8, 5.0, 0.7);
+          if (typeof tdState !== 'undefined' && tdState.active) {
+            const hits = tdState.crocs.slice().filter((c) => surfDist(craft.dir, c.pos) <= 9.5);
+            hits.forEach((c) => {
+              if (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()) {
+                if (typeof mpSendTdHit === 'function') mpSendTdHit(c.cid, 70, '#f97316', { p: [craft.dir.x, craft.dir.y, craft.dir.z] });
+              } else if (typeof damageCrocodile === 'function') {
+                damageCrocodile(c, 70, '#f97316');
+              }
+            });
+          }
+          heroBubble.show('🚀 3…2…1… 火箭點火升空！', 2.2);
+          return true;
+        }
+        if (roleId === 'dummy') {
+          grantXp(15);
+          craft.pop = 1;
+          spawnCraftRingFx(craft.dir, 0xf87171, 0.5, 1.8, 0.35);
+          heroBubble.show('🎯 訓練假人受擊！防塔經驗 +15！', 1.7);
+          return true;
+        }
+        if (roleId === 'snowman' || roleId === 'turret' || roleId === 'magic_tower' || roleId === 'robot') {
+          const fwdDir = craft.dir.clone().addScaledVector(hero.fwd, 0.25).normalize();
+          const kind = roleId === 'turret' ? 'cannon' : (roleId === 'snowman' ? 'snow' : (roleId === 'robot' ? 'laser' : 'magic'));
+          const col = roleId === 'turret' ? 0xf97316 : (roleId === 'snowman' ? 0xe0f2fe : (roleId === 'robot' ? 0xef4444 : 0xc084fc));
+          spawnCraftProjectile(craft.dir, fwdDir, kind, col, 0, {});
+          heroBubble.show(`${role.icon} ${role.name}試射！防塔模式會自動鎖定攻擊鱷魚！`, 2.2);
+          return true;
+        }
+        return true;
+      }
+
+      function updateCustomCrafts(dt, elapsed) {
+        if (heroSpeedBoostT > 0) heroSpeedBoostT = Math.max(0, heroSpeedBoostT - dt);
+        if (heroBounceY > 0 || heroBounceVy !== 0) {
+          heroBounceVy -= 26 * dt;
+          heroBounceY += heroBounceVy * dt;
+          if (heroBounceY <= 0) { heroBounceY = 0; heroBounceVy = 0; }
+        }
+        const nightBoost = (typeof isWorldNightActive === 'function' && isWorldNightActive()) ? 1.85 : 0.75;
+        const tdOn = (typeof tdState !== 'undefined' && tdState.active && !tdState.lost);
+        const guestMode = (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest());
+
+        for (let i = 0; i < logs.length; i++) {
+          const l = logs[i];
+          if (!l.isCustomCraft) continue;
+          const roleId = l.craftRole || '';
+
+          // Vehicle driving transform
+          if (activeVehicle === l) {
+            const hoverH = roleId === 'ufo' ? (0.85 + Math.sin(elapsed * 5.2) * 0.18) : 0.02;
+            const gh = Math.max(groundHeight(hero.pos), 0);
+            l.dir.copy(hero.pos);
+            l.fwd.copy(hero.fwd);
+            l.mesh.position.copy(hero.pos).multiplyScalar(PLANET_R + gh + hoverH);
+            const right = _pc.crossVectors(hero.fwd, hero.pos).normalize();
+            const basis = new THREE.Matrix4().makeBasis(right, hero.pos, hero.fwd.clone().negate());
+            l.mesh.quaternion.setFromRotationMatrix(basis);
+            if (roleId === 'ufo') {
+              l.craftSpinY = (l.craftSpinY || 0) + dt * 3.4;
+              l.mesh.rotateY(l.craftSpinY);
+            }
+            continue;
+          }
+
+          if (l.state !== 'ground') continue;
+
+          // Lights
+          if (l.craftLight) {
+            l.craftLight.intensity = (roleId === 'lamp' ? 2.1 : 1.2) * nightBoost;
+          }
+
+          // Continuous idle animations
+          if (roleId === 'turntable' || roleId === 'booster' || roleId === 'crystal' || roleId === 'trophy' || roleId === 'ufo') {
+            const extraSpin = l.craftSpinBoost > 0 ? l.craftSpinBoost : 0;
+            if (l.craftSpinBoost > 0) l.craftSpinBoost = Math.max(0, l.craftSpinBoost - dt * 5.5);
+            const baseSpeed = roleId === 'turntable' ? 1.8 : (roleId === 'booster' ? 2.8 : 1.1);
+            l.craftSpinY = (l.craftSpinY || 0) + dt * (baseSpeed + extraSpin);
+            mcBlockBasis(l.dir, l.mesh.quaternion);
+            l.mesh.rotateY((l.craftRot || 0) * Math.PI * 0.5 + l.craftSpinY);
+            if (roleId === 'crystal' || roleId === 'ufo') {
+              const rBase = l.r0 != null ? l.r0 : (PLANET_R + Math.max(groundHeight(l.dir), 0) + (l.base || 0));
+              l.mesh.position.copy(l.dir).multiplyScalar(rBase + 0.25 + Math.sin(elapsed * 3.2 + i) * 0.14);
+            }
+          }
+
+          // Rocket launch & return animation
+          if (roleId === 'rocket' && l.craftRocketT > 0) {
+            l.craftRocketT = Math.max(0, l.craftRocketT - dt);
+            const p = 1 - l.craftRocketT / 2.4;
+            const lift = Math.sin(p * Math.PI) * 9.5;
+            const rBase = l.r0 != null ? l.r0 : (PLANET_R + Math.max(groundHeight(l.dir), 0) + (l.base || 0));
+            l.mesh.position.copy(l.dir).multiplyScalar(rBase + lift);
+          }
+
+          // Tower Defense automated guardians (snowman, turret, magic_tower, robot)
+          if (tdOn && (roleId === 'snowman' || roleId === 'turret' || roleId === 'magic_tower' || roleId === 'robot')) {
+            l.craftFireCd = Math.max(0, (l.craftFireCd || 0) - dt);
+            if (l.craftFireCd <= 0 && tdState.crocs.length > 0) {
+              const cfg = roleId === 'turret'
+                ? { range: 18, cd: 1.55, dmg: 42, kind: 'cannon', col: 0xf97316, opts: { aoe: 3.4 } }
+                : roleId === 'snowman'
+                ? { range: 13.5, cd: 1.25, dmg: 24, kind: 'snow', col: 0xe0f2fe, opts: { slow: 1.8 } }
+                : roleId === 'magic_tower'
+                ? { range: 15.5, cd: 1.15, dmg: 32, kind: 'magic', col: 0xc084fc, opts: {} }
+                : { range: 14.5, cd: 1.05, dmg: 30, kind: 'laser', col: 0xef4444, opts: {} };
+              let best = null, bestD = cfg.range;
+              for (let ci = 0; ci < tdState.crocs.length; ci++) {
+                const c = tdState.crocs[ci];
+                const d = surfDist(l.dir, c.pos);
+                if (d < bestD) { bestD = d; best = c; }
+              }
+              if (best) {
+                l.craftFireCd = cfg.cd;
+                const dmgScaled = Math.round(cfg.dmg * (typeof getTdAtkMult === 'function' ? getTdAtkMult() : 1));
+                spawnCraftProjectile(l.dir, best.pos, cfg.kind, cfg.col, dmgScaled, { ...cfg.opts, targetCid: best.cid, guestMode });
+              }
+            }
+          }
+        }
+
+        // Update craft projectiles
+        for (let i = craftProjectiles.length - 1; i >= 0; i--) {
+          const pr = craftProjectiles[i];
+          pr.t += dt;
+          const u = clamp(pr.t / pr.dur, 0, 1);
+          const dir = pr.from.clone().lerp(pr.to, u).normalize();
+          const gh = Math.max(groundHeight(dir), 0.15);
+          const lift = 0.85 + Math.sin(u * Math.PI) * pr.arc;
+          pr.mesh.position.copy(dir).multiplyScalar(PLANET_R + gh + lift);
+          if (u >= 1) {
+            planetScene.remove(pr.mesh);
+            craftProjectiles.splice(i, 1);
+            if (pr.dmg > 0 && tdOn) {
+              const hitRadius = pr.opts.aoe || 2.2;
+              const targets = tdState.crocs.slice().filter((c) => c.cid === pr.opts.targetCid || (pr.opts.aoe && surfDist(pr.to, c.pos) <= hitRadius));
+              if (pr.opts.aoe) spawnCraftRingFx(pr.to, 0xf97316, 0.5, hitRadius, 0.35);
+              targets.forEach((c) => {
+                if (pr.opts.guestMode) {
+                  if (typeof mpSendTdHit === 'function') mpSendTdHit(c.cid, pr.dmg, '#fbbf24', { slow: pr.opts.slow || 0 });
+                } else {
+                  if (typeof damageCrocodile === 'function') damageCrocodile(c, pr.dmg, pr.kind === 'snow' ? '#bae6fd' : '#fbbf24');
+                  if (pr.opts.slow) c.slowT = Math.max(c.slowT || 0, pr.opts.slow);
+                }
+              });
+            }
+          }
+        }
       }
 
       // Click white polygons on the shelf or parts on the tabletop + drag to orbit workbench camera
@@ -18417,6 +19185,35 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         mpSendRaw({ type: 'woodRemove', from: mpState.myId, uid });
       }
 
+      function mpSerializeCraft(l) {
+        if (!l.uid) l.uid = mpMakeUid('cr');
+        return {
+          uid: l.uid,
+          role: l.craftRole || '',
+          overallScale: clamp(Number(l.overallScale) || 1.0, 0.5, 10.0),
+          craftRot: l.craftRot || 0,
+          parts: Array.isArray(l.craftParts) ? l.craftParts.slice(0, 32) : [],
+          gx: l.gx || 0,
+          gz: l.gz || 0,
+          layer: l.layer || 0,
+          r0: l.r0 != null ? l.r0 : null,
+          r1: l.r1 != null ? l.r1 : null,
+          base: Number(l.base) || 0,
+          dir: [l.dir.x, l.dir.y, l.dir.z],
+          fwd: l.fwd ? [l.fwd.x, l.fwd.y, l.fwd.z] : [1, 0, 0]
+        };
+      }
+
+      function mpBroadcastCraftUpsert(l) {
+        if (!mpState || !mpState.connected || !l || !l.isCustomCraft) return;
+        mpSendRaw({ type: 'craftUpsert', from: mpState.myId, ...mpSerializeCraft(l) });
+      }
+
+      function mpBroadcastCraftRemove(uid) {
+        if (!mpState || !mpState.connected || !uid) return;
+        mpSendRaw({ type: 'craftRemove', from: mpState.myId, uid });
+      }
+
       function mpSerializeFlower(sp) {
         if (!sp.uid) sp.uid = mpMakeUid('fl');
         return {
@@ -18618,6 +19415,66 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const idx = logs.findIndex((x) => !x.isCustomCraft && x.uid === uid && x !== carried);
         if (idx < 0) return;
         const l = logs[idx];
+        if (l.mesh && l.mesh.parent) l.mesh.parent.remove(l.mesh);
+        logs.splice(idx, 1);
+      }
+
+      function applyRemoteCraftUpsert(msg) {
+        if (!msg || !Array.isArray(msg.dir) || msg.dir.length !== 3 || !Array.isArray(msg.parts) || msg.parts.length === 0) return;
+        const uid = String(msg.uid || mpMakeUid('cr'));
+        if ((carried && carried.uid === uid) || (typeof activeVehicle !== 'undefined' && activeVehicle && activeVehicle.uid === uid)) return;
+        const dir = new THREE.Vector3(msg.dir[0], msg.dir[1], msg.dir[2]).normalize();
+        const fwd = Array.isArray(msg.fwd) && msg.fwd.length === 3
+          ? new THREE.Vector3(msg.fwd[0], msg.fwd[1], msg.fwd[2]).normalize()
+          : new THREE.Vector3(1, 0, 0);
+        const existingIdx = logs.findIndex((x) => x.isCustomCraft && x.uid === uid);
+        if (existingIdx >= 0) {
+          const old = logs[existingIdx];
+          if (old.mesh && old.mesh.parent) old.mesh.parent.remove(old.mesh);
+          logs.splice(existingIdx, 1);
+        }
+        const overallScale = clamp(Number(msg.overallScale) || 1.0, 0.5, 10.0);
+        const built = buildCraftGroupFromRecipe(msg.parts, overallScale);
+        planetScene.add(built.craftGroup);
+        const roleObj = msg.role ? WS_CRAFT_ROLES[msg.role] : recognizeWorkshopCraft(msg.parts);
+        const l = {
+          uid,
+          mesh: built.craftGroup,
+          dir,
+          fwd,
+          mode: 0,
+          base: Number(msg.base) || 0,
+          state: 'ground',
+          isBlock: true,
+          isCustomCraft: true,
+          craftRot: msg.craftRot || 0,
+          craftHeight: built.craftHeight,
+          craftParts: msg.parts.slice(0, 32),
+          overallScale,
+          craftRole: roleObj ? roleObj.id : '',
+          craftSpinY: 0,
+          craftFireCd: 0,
+          craftRocketT: 0,
+          craftLightIdx: 0,
+          gx: msg.gx || 0,
+          gz: msg.gz || 0,
+          layer: msg.layer || 0,
+          r0: msg.r0 != null ? msg.r0 : null,
+          r1: msg.r1 != null ? msg.r1 : null,
+          organized: true,
+          lift: 0, vy: 0, spin: 0, pop: 1
+        };
+        attachCraftRoleExtras(l);
+        logs.push(l);
+        settleLog(l);
+      }
+
+      function applyRemoteCraftRemove(uid) {
+        if (!uid) return;
+        const idx = logs.findIndex((x) => x.isCustomCraft && x.uid === uid && x !== carried);
+        if (idx < 0) return;
+        const l = logs[idx];
+        if (typeof activeVehicle !== 'undefined' && activeVehicle === l) activeVehicle = null;
         if (l.mesh && l.mesh.parent) l.mesh.parent.remove(l.mesh);
         logs.splice(idx, 1);
       }
@@ -18833,6 +19690,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           applyRemoteWoodUpsert(msg);
         } else if (msg.type === 'woodRemove') {
           applyRemoteWoodRemove(msg.uid);
+        } else if (msg.type === 'craftUpsert') {
+          applyRemoteCraftUpsert(msg);
+        } else if (msg.type === 'craftRemove') {
+          applyRemoteCraftRemove(msg.uid);
         } else if (msg.type === 'flowerUpsert' || msg.type === 'flower') {
           applyRemoteFlower(msg);
         } else if (msg.type === 'treeShake' && typeof msg.treeIdx === 'number') {
@@ -18925,6 +19786,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
           if (Array.isArray(msg.woods)) msg.woods.forEach(applyRemoteWoodUpsert);
           if (Array.isArray(msg.blocks)) msg.blocks.forEach((b) => applyRemoteWoodUpsert({ ...b, isBlock: true }));
+          if (Array.isArray(msg.crafts)) msg.crafts.forEach(applyRemoteCraftUpsert);
           if (Array.isArray(msg.flowers)) msg.flowers.forEach(applyRemoteFlower);
           if (Array.isArray(msg.wearStamps)) {
             msg.wearStamps.forEach((st) => {
@@ -18958,6 +19820,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           syncMpUI();
           if (mpState.isHost) {
             const woods = logs.filter((l) => l.state === 'ground' && !l.isCustomCraft).map(mpSerializeWood);
+            const crafts = logs.filter((l) => l.state === 'ground' && l.isCustomCraft).map(mpSerializeCraft);
             const flowers = flowerSpots.map(mpSerializeFlower);
             const players = [];
             mpState.remotes.forEach((r) => players.push({ id: r.id, name: r.name, outfit: r.outfitId, p: [r.pos.x, r.pos.y, r.pos.z] }));
@@ -18967,6 +19830,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               leaderId: mpState.myId,
               players,
               woods,
+              crafts,
               flowers,
               wearStamps: mpState.wearLog,
               worldMode: { night: isWorldNightActive() },
@@ -19001,7 +19865,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       function resetLocalPlanetWorld() {
-        // Clear non-custom-craft wood blocks & round logs
+        if (typeof activeVehicle !== 'undefined' && activeVehicle) activeVehicle = null;
+        // Clear wood blocks, round logs, and placed custom crafts (keep a craft currently carried in hand)
         if (carried && !carried.isCustomCraft) {
           carried = null;
           if (typeof ghostLog !== 'undefined' && ghostLog) ghostLog.visible = false;
@@ -19009,7 +19874,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (typeof mcGridGroup !== 'undefined' && mcGridGroup) mcGridGroup.visible = false;
         }
         for (let i = logs.length - 1; i >= 0; i--) {
-          if (logs[i].isCustomCraft) continue;
+          if (logs[i] === carried && logs[i].isCustomCraft) continue;
           if (logs[i].mesh && logs[i].mesh.parent) logs[i].mesh.parent.remove(logs[i].mesh);
           logs.splice(i, 1);
         }
@@ -19042,7 +19907,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const httpBase = wsBase.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:');
         fetch(httpBase + '/status').then((r) => r.ok ? r.json() : null).then((d) => {
           if (!d || !d.ok) return;
-          infoEl.innerHTML = `🟢 <b>24hr 官方空間運行中</b> · 目前 <b>${d.online || 0}</b> 人在線<br>🪵 已永久保存 <b>${d.woods || 0}</b> 個木件 · 🌸 <b>${d.flowers || 0}</b> 朵花`;
+          infoEl.innerHTML = `🟢 <b>24hr 官方空間運行中</b> · 目前 <b>${d.online || 0}</b> 人在線<br>🪵 <b>${d.woods || 0}</b> 木件 · 🛠️ <b>${d.crafts || 0}</b> 工坊作品 · 🌸 <b>${d.flowers || 0}</b> 花`;
         }).catch(() => {});
       }
 
@@ -22059,6 +22924,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         updateCoffeeSim3D(lifePage.open ? 0 : dt);
         if (typeof updateWorkshop === 'function') updateWorkshop(lifePage.open ? 0 : dt, elapsed);
         updateWoodwork(lifePage.open ? 0 : dt, elapsed);
+        if (typeof updateCustomCrafts === 'function') updateCustomCrafts(lifePage.open ? 0 : dt, elapsed);
         updatePet(lifePage.open ? 0 : dt, elapsed);
         updateFlowers(lifePage.open ? 0 : dt, elapsed);
         updateTowerDefense(lifePage.open ? 0 : dt, elapsed);

@@ -56,6 +56,7 @@ export class PlanetRoom {
     this.leaderId = null;
     this.loaded = false;
     this.woods = [];
+    this.crafts = [];
     this.flowers = [];
     this.wearStamps = [];
     this.recentChat = [];
@@ -69,14 +70,15 @@ export class PlanetRoom {
 
   async ensureLoaded() {
     if (this.loaded) return;
-    const [w, b, f, c, ws, wm, lb] = await Promise.all([
+    const [w, b, f, c, ws, wm, lb, cr] = await Promise.all([
       this.state.storage.get('woods'),
       this.state.storage.get('blocks'),
       this.state.storage.get('flowers'),
       this.state.storage.get('recentChat'),
       this.state.storage.get('wearStamps'),
       this.state.storage.get('worldMode'),
-      this.state.storage.get('leaderboard')
+      this.state.storage.get('leaderboard'),
+      this.state.storage.get('crafts')
     ]);
     if (Array.isArray(w)) {
       this.woods = w;
@@ -97,6 +99,7 @@ export class PlanetRoom {
     this.wearStamps = Array.isArray(ws) ? ws : [];
     this.worldMode = (wm && typeof wm === 'object') ? { night: !!wm.night } : { night: false };
     this.leaderboard = Array.isArray(lb) ? lb : [];
+    this.crafts = Array.isArray(cr) ? cr : [];
     this.loaded = true;
   }
 
@@ -159,6 +162,7 @@ export class PlanetRoom {
         ok: true,
         online: this.sessions.size,
         woods: this.woods.length,
+        crafts: this.crafts.length,
         flowers: this.flowers.length,
         wearStamps: this.wearStamps.length,
         leaderboardCount: this.leaderboard.length
@@ -208,6 +212,7 @@ export class PlanetRoom {
       leaderId: this.leaderId,
       players,
       woods: this.woods,
+      crafts: this.crafts,
       flowers: this.flowers,
       wearStamps: this.wearStamps,
       worldMode: this.worldMode,
@@ -287,6 +292,31 @@ export class PlanetRoom {
         this.woods = this.woods.filter((w) => w.uid !== msg.uid);
         if (this.woods.length !== prevLen) this.state.storage.put('woods', this.woods);
         this.broadcast({ type: 'woodRemove', from: meta.id, uid: msg.uid }, server);
+      } else if (msg.type === 'craftUpsert' && Array.isArray(msg.dir) && msg.dir.length === 3 && Array.isArray(msg.parts)) {
+        const uid = String(msg.uid || ('cr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))).slice(0, 48);
+        const rec = {
+          uid,
+          gx: msg.gx || 0, gz: msg.gz || 0, layer: msg.layer || 0,
+          r0: msg.r0 != null ? msg.r0 : null,
+          r1: msg.r1 != null ? msg.r1 : null,
+          base: Number(msg.base) || 0,
+          dir: msg.dir,
+          craftRot: msg.craftRot || 0,
+          craftHeight: Number(msg.craftHeight) || 1.5,
+          overallScale: Number(msg.overallScale) || 1.0,
+          roleId: typeof msg.roleId === 'string' ? msg.roleId.slice(0, 24) : '',
+          parts: msg.parts.slice(0, 32)
+        };
+        this.crafts = this.crafts.filter((c) => c.uid !== uid);
+        this.crafts.push(rec);
+        if (this.crafts.length > 60) this.crafts.shift();
+        this.state.storage.put('crafts', this.crafts);
+        this.broadcast({ type: 'craftUpsert', from: meta.id, ...rec }, server);
+      } else if (msg.type === 'craftRemove' && typeof msg.uid === 'string') {
+        const prevLen = this.crafts.length;
+        this.crafts = this.crafts.filter((c) => c.uid !== msg.uid);
+        if (this.crafts.length !== prevLen) this.state.storage.put('crafts', this.crafts);
+        this.broadcast({ type: 'craftRemove', from: meta.id, uid: msg.uid }, server);
       } else if (msg.type === 'block' && Array.isArray(msg.dir) && msg.dir.length === 3) {
         const uid = 'b_' + msg.gx + '_' + msg.gz + '_' + msg.layer;
         const rec = {
