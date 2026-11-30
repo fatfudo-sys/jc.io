@@ -364,6 +364,7 @@ export class PlanetRoom {
           dmg: Math.min(250, Math.max(0, Number(msg.dmg) || 0)),
           slow: Math.min(5, Math.max(0, Number(msg.slow) || 0)),
           blind: Math.min(5, Math.max(0, Number(msg.blind) || 0)),
+          freeze: Math.min(5, Math.max(0, Number(msg.freeze) || 0)),
           push: Math.min(5, Math.max(0, Number(msg.push) || 0)),
           p: Array.isArray(msg.p) && msg.p.length === 3 ? msg.p : null,
           popColor: typeof msg.popColor === 'string' ? msg.popColor.slice(0, 16) : '#38bdf8'
