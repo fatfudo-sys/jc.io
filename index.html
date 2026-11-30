@@ -16511,28 +16511,52 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return g;
       }
       function makeHalfSphereGeo() {
-        const g = new THREE.SphereGeometry(0.24, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
-        g.rotateX(Math.PI);
-        g.translate(0, 0.12, 0);
+        const g = new THREE.SphereGeometry(0.24, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.5);
+        g.translate(0, -0.06, 0);
+        return g;
+      }
+      function makeTriRoofGeo() {
+        const sh = new THREE.Shape();
+        sh.moveTo(-0.24, -0.18);
+        sh.lineTo(0.24, -0.18);
+        sh.lineTo(0, 0.22);
+        sh.closePath();
+        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.42, bevelEnabled: false, curveSegments: 1 });
+        g.center();
+        return g;
+      }
+      function makeArchGeo() {
+        const g = new THREE.TorusGeometry(0.20, 0.062, 10, 16, Math.PI);
+        g.translate(0, -0.06, 0);
+        return g;
+      }
+      function makeCrystalGeo() {
+        const g = new THREE.OctahedronGeometry(0.22, 0);
+        g.scale(0.82, 1.35, 0.82);
         return g;
       }
       const WS_PRIMITIVES = [
-        { id: 'cube', name: '立方體', make: () => new THREE.BoxGeometry(0.38, 0.38, 0.38) },
-        { id: 'cuboid', name: '長方體', make: () => new THREE.BoxGeometry(0.50, 0.30, 0.32) },
-        { id: 'sphere', name: '球體', make: () => new THREE.SphereGeometry(0.23, 14, 10) },
-        { id: 'halfsphere', name: '半球', make: makeHalfSphereGeo },
-        { id: 'cylinder', name: '圓柱', make: () => new THREE.CylinderGeometry(0.19, 0.19, 0.44, 14) },
-        { id: 'cone', name: '圓錐', make: () => new THREE.ConeGeometry(0.22, 0.46, 14) },
-        { id: 'trunc', name: '截頭圓錐', make: () => new THREE.CylinderGeometry(0.12, 0.23, 0.40, 14) },
-        { id: 'pyramid', name: '四角錐', make: () => new THREE.ConeGeometry(0.25, 0.44, 4) },
-        { id: 'hexprism', name: '六角柱', make: () => new THREE.CylinderGeometry(0.21, 0.21, 0.42, 6) },
-        { id: 'triprism', name: '三角柱', make: () => new THREE.CylinderGeometry(0.23, 0.23, 0.44, 3) },
-        { id: 'torus', name: '圓環', make: () => new THREE.TorusGeometry(0.19, 0.075, 10, 16) },
-        { id: 'star', name: '星形柱', make: makeStarPrismGeo },
-        { id: 'octa', name: '八面體', make: () => new THREE.OctahedronGeometry(0.24, 0) },
-        { id: 'dodeca', name: '十二面體', make: () => new THREE.DodecahedronGeometry(0.23, 0) },
-        { id: 'icosa', name: '二十面體', make: () => new THREE.IcosahedronGeometry(0.23, 0) }
+        { id: 'cube',       name: '立方體',   make: () => new THREE.BoxGeometry(0.38, 0.38, 0.38) },
+        { id: 'cuboid',     name: '扁方板',   make: () => new THREE.BoxGeometry(0.56, 0.20, 0.36) },
+        { id: 'sphere',     name: '球體',     make: () => new THREE.SphereGeometry(0.23, 14, 10) },
+        { id: 'halfsphere', name: '圓頂半球', make: makeHalfSphereGeo },
+        { id: 'cylinder',   name: '圓柱',     make: () => new THREE.CylinderGeometry(0.19, 0.19, 0.44, 14) },
+        { id: 'cone',       name: '圓錐',     make: () => new THREE.ConeGeometry(0.22, 0.46, 14) },
+        { id: 'trunc',      name: '圓台底座', make: () => new THREE.CylinderGeometry(0.13, 0.24, 0.38, 14) },
+        { id: 'disc',       name: '圓盤輪子', make: () => new THREE.CylinderGeometry(0.24, 0.24, 0.10, 18) },
+        { id: 'rod',        name: '細長圓桿', make: () => new THREE.CylinderGeometry(0.075, 0.075, 0.56, 12) },
+        { id: 'triprism',   name: '三角屋頂', make: makeTriRoofGeo },
+        { id: 'pyramid',    name: '四角錐',   make: () => new THREE.ConeGeometry(0.25, 0.44, 4) },
+        { id: 'torus',      name: '圓環',     make: () => new THREE.TorusGeometry(0.19, 0.068, 10, 18) },
+        { id: 'arch',       name: '半圓拱門', make: makeArchGeo },
+        { id: 'star',       name: '星形柱',   make: makeStarPrismGeo },
+        { id: 'octa',       name: '能量菱晶', make: makeCrystalGeo }
       ];
+      const WS_LEGACY_PRIMITIVES = {
+        hexprism: () => new THREE.CylinderGeometry(0.21, 0.21, 0.42, 6),
+        dodeca:   () => new THREE.DodecahedronGeometry(0.23, 0),
+        icosa:    () => new THREE.IcosahedronGeometry(0.23, 0)
+      };
 
       // Real 360° Planet-Matched Environment Map captured live from planetScene via CubeCamera!
       let wsEnvMap = null;
@@ -16943,28 +16967,28 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       // ---- 22 Recognizable 3D Workshop Functional Craft Roles ----
       const WS_CRAFT_ROLES = {
-        car:         { id: 'car',         icon: '🚗', name: '汽車',       hint: '放在地上點擊／按 G 可上車高速駕駛（2.2x 速度）！', recipe: '4 個同方向、同高度、同大小的圓柱 + 至少 1 個方塊／長方體' },
-        snowman:     { id: 'snowman',     icon: '⛄', name: '雪人守衛',   hint: '放在地上當防塔守衛，自動發射緩速雪球攻擊鱷魚！', recipe: '2 個以上上下堆疊的圓球 + 上方放圓錐／圓台當帽子' },
-        ufo:         { id: 'ufo',         icon: '🛸', name: '飛碟 UFO',   hint: '點擊／按 G 駕駛懸浮飛碟高速飛行（2.5x 速度）！', recipe: '半球 + 圓環' },
-        rocket:      { id: 'rocket',      icon: '🚀', name: '火箭',       hint: '點擊／按 G 點火升空並對周圍鱷魚造成範圍火焰傷害！', recipe: '圓柱／六角柱 + 頂部圓錐／角錐 + 2 個以上尾翼' },
-        turret:      { id: 'turret',      icon: '💣', name: '遠距炮台',   hint: '防塔模式自動遠距發射範圍炮彈（點擊也可試射）！', recipe: '底座（方塊／柱體）+ 橫向或傾斜的圓柱炮管' },
-        magic_tower: { id: 'magic_tower', icon: '🗼', name: '魔法法師塔', hint: '防塔模式自動發射追蹤魔法彈攻擊遠距鱷魚！', recipe: '柱體／方塊塔身 + 頂部多面體（八/十二/二十面體或星柱）' },
-        chair:       { id: 'chair',       icon: '🪑', name: '椅子',       hint: '點擊／按 G 坐下休息回復 +25 HP！', recipe: '4 根直立柱／方塊椅腳 + 上方 1 個扁平方塊椅面' },
-        bed:         { id: 'bed',         icon: '🛏️', name: '床／沙發',   hint: '點擊／按 G 躺下休息回復 +50 HP！', recipe: '寬扁長方體／方塊床墊 + 上方 1–2 個小枕頭' },
-        turntable:   { id: 'turntable',   icon: '🎡', name: '旋轉轉盤',   hint: '自動旋轉，點擊／按 G 抽獎（補血／經驗／加速／護盾）！', recipe: '圓環或星柱 + 圓柱（或扁平圓柱上方加物件）' },
-        tent:        { id: 'tent',        icon: '🏕️', name: '帳篷／小屋', hint: '夜間發出暖光，點擊／按 G 露營回復 +40 HP！', recipe: '三角柱或四角錐屋頂 + 下方方塊／長方體' },
-        trampoline:  { id: 'trampoline',  icon: '🍄', name: '彈跳蘑菇',   hint: '點擊／按 G 強力彈跳飛向半空！', recipe: '圓柱莖部 + 上方半球菇傘' },
-        lamp:        { id: 'lamp',        icon: '🔦', name: '燈塔／路燈', hint: '真正照亮星球（夜間更亮），點擊切換燈色！', recipe: '高圓柱／六角柱燈桿 + 頂部圓球／半球燈泡' },
-        shield_gen:  { id: 'shield_gen',  icon: '🛡️', name: '護盾產生器', hint: '點擊／按 G 獲得 4 秒無敵光盾保護！', recipe: '八／十二／二十面體核心 + 圓環' },
-        fountain:    { id: 'fountain',    icon: '⛲', name: '療癒噴泉',   hint: '點擊／按 G 噴泉水花回復 +30 HP！', recipe: '圓台或圓環水池 + 圓球水珠' },
-        totem:       { id: 'totem',       icon: '🗿', name: '圖騰柱',     hint: '點擊／按 G 獲得 +20 防塔經驗並緩速周圍鱷魚！', recipe: '3 個以上上下堆疊的方塊／六角柱／圓台' },
-        xmas_tree:   { id: 'xmas_tree',   icon: '🌲', name: '聖誕樹',     hint: '點擊／按 G 領取節慶禮物（+25 HP 與 +15 經驗）！', recipe: '2 個以上上下堆疊的圓錐／四角錐' },
-        crystal:     { id: 'crystal',     icon: '💎', name: '能量水晶',   hint: '懸浮發光，點擊／按 G 立刻重置 F 技能冷卻並 +20 經驗！', recipe: '2 個以上多面體（八/十二/二十面體）或放大星柱' },
-        jukebox:     { id: 'jukebox',     icon: '🥁', name: '音樂音箱',   hint: '點擊／按 G 播放電子合成和弦音樂與音波特效！', recipe: '方塊／長方體音箱 + 圓環喇叭口' },
-        booster:     { id: 'booster',     icon: '⚙️', name: '加速齒輪',   hint: '點擊／按 G 獲得 5 秒 1.8x 超高速衝刺！', recipe: '2 個以上星柱 或 2 個以上圓環' },
-        trophy:      { id: 'trophy',      icon: '🏆', name: '榮耀獎盃',   hint: '點擊／按 G 施放慶祝光環並獲得 +25 防塔經驗！', recipe: '圓台底座 + 上方星柱／半球獎盃' },
-        robot:       { id: 'robot',       icon: '🤖', name: '迷你機器人', hint: '防塔模式自動發射雷射光束攻擊鱷魚！', recipe: '2 個以上方塊／長方體 + 2 個以上圓柱' },
-        dummy:       { id: 'dummy',       icon: '🎯', name: '訓練假人',   hint: '點擊／按 G 練習打擊 +15 經驗，防塔時可吸引鱷魚！', recipe: '1 個圓球頭部 + 1 個以上圓柱／方塊身體' }
+        car:         { id: 'car',         icon: '🚗', name: '汽車',       hint: '放在地上點擊／按 G 可上車高速駕駛（2.2x 速度）！', recipe: '4 個同方向、同高度、同大小的圓盤輪子／圓柱 + ≥1 扁方板／立方體' },
+        snowman:     { id: 'snowman',     icon: '⛄', name: '雪人守衛',   hint: '放在地上當防塔守衛，自動發射緩速雪球攻擊鱷魚！', recipe: '≥2 個上下堆疊的球體 + 上方圓錐／圓台底座' },
+        ufo:         { id: 'ufo',         icon: '🛸', name: '飛碟 UFO',   hint: '點擊／按 G 駕駛懸浮飛碟高速飛行（2.5x 速度）！', recipe: '圓頂半球 + 圓盤輪子 或 圓環' },
+        rocket:      { id: 'rocket',      icon: '🚀', name: '火箭',       hint: '點擊／按 G 點火升空並對周圍鱷魚造成範圍火焰傷害！', recipe: '圓柱／圓桿 + 頂部圓錐／四角錐 + ≥2 尾翼（三角屋頂／圓錐等）' },
+        turret:      { id: 'turret',      icon: '💣', name: '遠距炮台',   hint: '防塔模式自動遠距發射範圍炮彈（點擊也可試射）！', recipe: '底座（圓台／方塊／圓頂）+ 橫向或傾斜的圓柱／細長圓桿炮管' },
+        magic_tower: { id: 'magic_tower', icon: '🗼', name: '魔法法師塔', hint: '防塔模式自動發射追蹤魔法彈攻擊遠距鱷魚！', recipe: '圓柱／圓桿／方塊塔身 + 頂部能量菱晶或星形柱' },
+        chair:       { id: 'chair',       icon: '🪑', name: '椅子',       hint: '點擊／按 G 坐下休息回復 +25 HP！', recipe: '4 根直立細長圓桿／圓柱／方塊椅腳 + 上方扁方板／立方體椅面' },
+        bed:         { id: 'bed',         icon: '🛏️', name: '床／沙發',   hint: '點擊／按 G 躺下休息回復 +50 HP！', recipe: '扁方板／寬方塊床墊 + 上方 1–2 個枕頭或半圓拱門床頭' },
+        turntable:   { id: 'turntable',   icon: '🎡', name: '旋轉轉盤',   hint: '自動旋轉，點擊／按 G 抽獎（補血／經驗／加速／護盾）！', recipe: '圓盤輪子／圓環／星形柱 + 圓柱／細長圓桿轉軸' },
+        tent:        { id: 'tent',        icon: '🏕️', name: '帳篷／小屋', hint: '夜間發出暖光，點擊／按 G 露營回復 +40 HP！', recipe: '三角屋頂／四角錐／半圓拱門 + 下方立方體／扁方板' },
+        trampoline:  { id: 'trampoline',  icon: '🍄', name: '彈跳蘑菇',   hint: '點擊／按 G 強力彈跳飛向半空！', recipe: '圓柱／細長圓桿莖部 + 上方圓頂半球菇傘' },
+        lamp:        { id: 'lamp',        icon: '🔦', name: '燈塔／路燈', hint: '真正照亮星球（夜間更亮），點擊切換燈色！', recipe: '細長圓桿／圓柱燈桿 + 頂部球體／圓頂半球燈泡' },
+        shield_gen:  { id: 'shield_gen',  icon: '🛡️', name: '護盾產生器', hint: '點擊／按 G 獲得 4.5 秒無敵光盾保護！', recipe: '能量菱晶核心 + 圓環 或 半圓拱門' },
+        fountain:    { id: 'fountain',    icon: '⛲', name: '療癒噴泉',   hint: '點擊／按 G 噴泉水花回復 +30 HP！', recipe: '圓台底座／圓環／圓盤水池 + 球體水珠' },
+        totem:       { id: 'totem',       icon: '🗿', name: '圖騰柱',     hint: '點擊／按 G 獲得 +20 防塔經驗並緩速周圍鱷魚！', recipe: '≥3 個上下堆疊的立方體／扁方板／圓台底座' },
+        xmas_tree:   { id: 'xmas_tree',   icon: '🌲', name: '聖誕樹',     hint: '點擊／按 G 領取節慶禮物（+25 HP 與 +15 經驗）！', recipe: '≥2 個上下堆疊的圓錐／四角錐' },
+        crystal:     { id: 'crystal',     icon: '💎', name: '能量水晶',   hint: '懸浮發光，點擊／按 G 立刻重置 F 技能冷卻並 +20 經驗！', recipe: '≥2 個能量菱晶 或 放大星形柱' },
+        jukebox:     { id: 'jukebox',     icon: '🥁', name: '音樂音箱',   hint: '點擊／按 G 播放電子合成和弦音樂與音波特效！', recipe: '立方體／扁方板音箱 + 圓環／圓盤喇叭口' },
+        booster:     { id: 'booster',     icon: '⚙️', name: '加速齒輪',   hint: '點擊／按 G 獲得 5 秒 1.8x 超高速衝刺！', recipe: '≥2 個星形柱 或 ≥2 個圓環 或 ≥2 個圓盤輪子' },
+        trophy:      { id: 'trophy',      icon: '🏆', name: '榮耀獎盃',   hint: '點擊／按 G 施放慶祝光環並獲得 +25 防塔經驗！', recipe: '圓台底座 + 上方星形柱／圓頂半球／半圓拱門' },
+        robot:       { id: 'robot',       icon: '🤖', name: '迷你機器人', hint: '防塔模式自動發射雷射光束攻擊鱷魚！', recipe: '≥2 個立方體／扁方板 + ≥2 個圓柱／細長圓桿' },
+        dummy:       { id: 'dummy',       icon: '🎯', name: '訓練假人',   hint: '點擊／按 G 練習打擊 +15 經驗，防塔時可吸引鱷魚！', recipe: '1 個球體頭部 + ≥1 個細長圓桿／圓柱／方塊身體' }
       };
 
       const WS_RECIPE_ORDER = [
@@ -17009,25 +17033,29 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           s: p.scl || p.s || [1, 1, 1]
         }));
         const byType = (types) => norm.filter((x) => types.includes(x.t));
-        const cyls = byType(['cylinder']);
+        const wheels = byType(['cylinder', 'disc']);
+        const cyls = byType(['cylinder', 'rod']);
+        const discs = byType(['disc']);
         const boxes = byType(['cube', 'cuboid']);
         const spheres = byType(['sphere']);
         const halfs = byType(['halfsphere']);
         const cones = byType(['cone', 'trunc']);
         const pureCones = byType(['cone', 'pyramid']);
         const toruses = byType(['torus']);
+        const arches = byType(['arch']);
         const stars = byType(['star']);
         const polys = byType(['octa', 'dodeca', 'icosa']);
-        const pillars = byType(['cylinder', 'hexprism']);
-        const roofs = byType(['triprism', 'pyramid']);
+        const pillars = byType(['cylinder', 'rod', 'hexprism']);
+        const roofs = byType(['triprism', 'pyramid', 'arch']);
         const truncs = byType(['trunc']);
 
-        // 1. Car: 4 cylinders with same orientation, same Y height, same scale + at least 1 cube/cuboid
-        if (cyls.length >= 4 && boxes.length >= 1) {
-          const cData = cyls.map((c) => ({ c, ax: _wsPartAxisY(c.r), y: c.p[1], s: c.s }));
+        // 1. Car: 4 cylinders or discs with same orientation, same Y height, same scale + at least 1 cube/cuboid
+        if (wheels.length >= 4 && boxes.length >= 1) {
+          const cData = wheels.map((c) => ({ c, ax: _wsPartAxisY(c.r), y: c.p[1], s: c.s, t: c.t }));
           for (let i = 0; i < cData.length; i++) {
             const ref = cData[i];
             const group = cData.filter((o) =>
+              o.t === ref.t &&
               Math.abs(ref.ax.dot(o.ax)) > 0.88 &&
               Math.abs(ref.y - o.y) <= 0.16 &&
               Math.abs(ref.s[0] - o.s[0]) <= 0.35 &&
@@ -17047,9 +17075,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (stacked && hat) return WS_CRAFT_ROLES.snowman;
         }
 
-        // 3. Chair: >=4 upright legs at similar Y + flat seat box above
+        // 3. Chair: >=4 upright legs (rod/cylinder/cube/cuboid) at similar Y + seat box above
         if (boxes.length >= 1 && norm.length >= 5) {
-          const legCands = norm.filter((x) => ['cylinder', 'cube', 'cuboid'].includes(x.t) && Math.abs(_wsPartAxisY(x.r).y) > 0.85);
+          const legCands = norm.filter((x) => ['rod', 'cylinder', 'cube', 'cuboid'].includes(x.t) && Math.abs(_wsPartAxisY(x.r).y) > 0.85);
           for (let i = 0; i < boxes.length; i++) {
             const seat = boxes[i];
             const legsBelow = legCands.filter((l) => l !== seat && l.p[1] < seat.p[1] - 0.04);
@@ -17061,8 +17089,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
         }
 
-        // 4. UFO: halfsphere + torus
-        if (halfs.length >= 1 && toruses.length >= 1) return WS_CRAFT_ROLES.ufo;
+        // 4. UFO: halfsphere + torus or disc
+        if (halfs.length >= 1 && (toruses.length >= 1 || discs.length >= 1)) return WS_CRAFT_ROLES.ufo;
 
         // 5. Rocket: pillar + cone/pyramid on top + >=2 fins
         if (pillars.length >= 1 && pureCones.length >= 1 && norm.length >= 4) {
@@ -17074,56 +17102,57 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
         }
 
-        // 6. Shield Generator: polyhedron + torus
-        if (polys.length >= 1 && toruses.length >= 1) return WS_CRAFT_ROLES.shield_gen;
+        // 6. Shield Generator: crystal octahedron + torus or arch
+        if (polys.length >= 1 && (toruses.length >= 1 || arches.length >= 1)) return WS_CRAFT_ROLES.shield_gen;
 
-        // 7. Turret: base + tilted/horizontal cylinder barrel
+        // 7. Turret: base + tilted/horizontal cylinder or rod barrel
         if (cyls.length >= 1 && norm.length >= 2) {
           const barrel = cyls.find((c) => Math.abs(_wsPartAxisY(c.r).y) < 0.88);
-          if (barrel && norm.some((x) => x !== barrel && ['cube', 'cuboid', 'cylinder', 'hexprism', 'trunc', 'halfsphere'].includes(x.t))) {
+          if (barrel && norm.some((x) => x !== barrel && ['cube', 'cuboid', 'cylinder', 'rod', 'hexprism', 'trunc', 'halfsphere', 'disc'].includes(x.t))) {
             return WS_CRAFT_ROLES.turret;
           }
         }
 
-        // 8. Magic Tower: pillar/box + top polyhedron/star
+        // 8. Magic Tower: pillar/box + top crystal/star
         if ((polys.length >= 1 || stars.length >= 1) && norm.length >= 2) {
           const tops = polys.concat(stars);
-          const bases = byType(['cylinder', 'hexprism', 'cube', 'cuboid', 'trunc']);
+          const bases = byType(['cylinder', 'rod', 'hexprism', 'cube', 'cuboid', 'trunc']);
           if (bases.some((b) => tops.some((tp) => tp.p[1] > b.p[1] + 0.08))) {
             return WS_CRAFT_ROLES.magic_tower;
           }
         }
 
-        // 9. Trampoline Mushroom: cylinder stem + halfsphere cap above
+        // 9. Trampoline Mushroom: cylinder/rod stem + halfsphere cap above
         if (cyls.length >= 1 && halfs.length >= 1) {
           if (halfs.some((h) => cyls.some((c) => h.p[1] >= c.p[1] + 0.04))) return WS_CRAFT_ROLES.trampoline;
         }
 
-        // 10. Tent / Cabin: triprism/pyramid roof above cube/cuboid
+        // 10. Tent / Cabin: triprism/pyramid/arch roof above cube/cuboid
         if (roofs.length >= 1 && boxes.length >= 1) {
           if (roofs.some((rf) => boxes.some((b) => rf.p[1] >= b.p[1] + 0.04))) return WS_CRAFT_ROLES.tent;
         }
 
-        // 11. Lamp / Streetlight: tall pillar + sphere/halfsphere above
+        // 11. Lamp / Streetlight: tall rod/cylinder + sphere/halfsphere above
         if (pillars.length >= 1 && (spheres.length >= 1 || halfs.length >= 1)) {
           const bulbs = spheres.concat(halfs);
           if (pillars.some((pl) => bulbs.some((bl) => bl.p[1] >= pl.p[1] + 0.12))) return WS_CRAFT_ROLES.lamp;
         }
 
-        // 12. Fountain: trunc/torus basin + sphere
-        if ((truncs.length >= 1 || toruses.length >= 1) && spheres.length >= 1) return WS_CRAFT_ROLES.fountain;
+        // 12. Fountain: trunc/torus/disc basin + sphere
+        if ((truncs.length >= 1 || toruses.length >= 1 || discs.length >= 1) && spheres.length >= 1) return WS_CRAFT_ROLES.fountain;
 
-        // 13. Jukebox: box + torus speaker ring
-        if (boxes.length >= 1 && toruses.length >= 1) return WS_CRAFT_ROLES.jukebox;
+        // 13. Jukebox: box + torus or disc speaker ring
+        if (boxes.length >= 1 && (toruses.length >= 1 || discs.length >= 1)) return WS_CRAFT_ROLES.jukebox;
 
-        // 14. Trophy: trunc base + star/halfsphere top
-        if (truncs.length >= 1 && (stars.length >= 1 || halfs.length >= 1)) {
-          const cups = stars.concat(halfs);
+        // 14. Trophy: trunc base + star/halfsphere/arch top
+        if (truncs.length >= 1 && (stars.length >= 1 || halfs.length >= 1 || arches.length >= 1)) {
+          const cups = stars.concat(halfs, arches);
           if (truncs.some((tr) => cups.some((cp) => cp.p[1] >= tr.p[1] + 0.04))) return WS_CRAFT_ROLES.trophy;
         }
 
-        // 15. Turntable: (torus/star + cylinder) or flat cylinder + part above
-        if (cyls.length >= 1 && (toruses.length >= 1 || stars.length >= 1)) return WS_CRAFT_ROLES.turntable;
+        // 15. Turntable: (disc/torus/star + cylinder/rod) or disc + part above
+        if (cyls.length >= 1 && (discs.length >= 1 || toruses.length >= 1 || stars.length >= 1)) return WS_CRAFT_ROLES.turntable;
+        if (discs.some((d) => norm.some((o) => o !== d && o.p[1] > d.p[1] + 0.03))) return WS_CRAFT_ROLES.turntable;
         if (cyls.some((c) => c.s[1] <= 0.65 && norm.some((o) => o !== c && o.p[1] > c.p[1] + 0.04))) return WS_CRAFT_ROLES.turntable;
 
         // 16. Bed / Sofa: wide/flat box + 1-2 smaller pillow parts above
@@ -17151,13 +17180,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         // 19. Energy Crystal: >=2 polyhedra or enlarged star
         if (polys.length >= 2 || stars.some((st) => Math.max(st.s[0], st.s[1], st.s[2]) >= 1.25)) return WS_CRAFT_ROLES.crystal;
 
-        // 20. Booster Gear: >=2 stars or >=2 toruses
-        if (stars.length >= 2 || toruses.length >= 2) return WS_CRAFT_ROLES.booster;
+        // 20. Booster Gear: >=2 stars, >=2 toruses, or >=2 discs
+        if (stars.length >= 2 || toruses.length >= 2 || discs.length >= 2) return WS_CRAFT_ROLES.booster;
 
-        // 21. Mini Robot: >=2 boxes + >=2 cylinders
+        // 21. Mini Robot: >=2 boxes + >=2 cylinders/rods
         if (boxes.length >= 2 && cyls.length >= 2) return WS_CRAFT_ROLES.robot;
 
-        // 22. Training Dummy: 1 sphere + >=1 cylinder/box
+        // 22. Training Dummy: 1 sphere + >=1 cylinder/rod/box
         if (spheres.length >= 1 && (cyls.length >= 1 || boxes.length >= 1)) return WS_CRAFT_ROLES.dummy;
 
         return null;
@@ -17443,8 +17472,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const bbox = new THREE.Box3();
         const list = Array.isArray(parts) ? parts : [];
         list.forEach((p) => {
-          const prim = WS_PRIMITIVES.find((x) => x.id === (p.t || p.primId)) || WS_PRIMITIVES[0];
-          const geo = prim.make();
+          const pid = p.t || p.primId;
+          const prim = WS_PRIMITIVES.find((x) => x.id === pid);
+          const geo = prim ? prim.make() : (WS_LEGACY_PRIMITIVES[pid] ? WS_LEGACY_PRIMITIVES[pid]() : WS_PRIMITIVES[0].make());
           const tmp = new THREE.Mesh(geo);
           const pos = p.p || p.pos || [0, 0.24, 0];
           const rot = p.r || p.rot || [0, 0, 0];
