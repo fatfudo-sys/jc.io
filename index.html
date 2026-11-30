@@ -13598,7 +13598,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return true;
         }
         const vehRole = (typeof activeVehicle !== 'undefined' && activeVehicle) ? activeVehicle.craftRole : '';
-        const canWater = (vehRole === 'boat' || vehRole === 'ufo');
+        const canWater = (typeof isWatercraftRole === 'function' ? isWatercraftRole(vehRole) : vehRole === 'boat') || vehRole === 'ufo';
         const canFlyCliff = (vehRole === 'ufo');
         if (!canWater && groundHeight(_pb) < 0.12) return false;   // the sea is not walkable unless in a Boat or UFO!
         if (!canFlyCliff && Math.abs(groundHeight(_pb) - groundHeight(hero.pos)) > 2.4 * angle * PLANET_R + 0.03) { stoppedByDrop = true; return false; }
@@ -13665,7 +13665,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         let vehMult = 1.0;
         if (typeof activeVehicle !== 'undefined' && activeVehicle) {
           const vr = activeVehicle.craftRole;
-          vehMult = vr === 'ufo' ? 2.55 : (vr === 'motorcycle' ? 2.4 : (vr === 'boat' ? 2.15 : 2.2));
+          vehMult = vr === 'ufo' ? 2.55 : (vr === 'motorcycle' ? 2.4 : (vr === 'sailboat' ? 2.35 : (vr === 'boat' ? 2.15 : (vr === 'canoe' ? 2.10 : (vr === 'wood_boat' ? 2.05 : 2.2)))));
           if (activeVehicle.craftTraits && activeVehicle.craftTraits.turbo) vehMult *= 1.32;
         }
         const boostMult = (typeof heroSpeedBoostT !== 'undefined' && heroSpeedBoostT > 0) ? 1.8 : 1.0;
@@ -14609,6 +14609,20 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         l.mesh.position.copy(l.dir).multiplyScalar(PLANET_R + Math.max(groundHeight(l.dir), 0) + l.base + logHalf(l.mode));
         logBasis(l.dir, l.fwd, l.mode, l.mesh.quaternion);
       }
+      function isBeachOnlyBoatRole(roleId) {
+        return roleId === 'wood_boat' || roleId === 'sailboat' || roleId === 'canoe';
+      }
+      function isWatercraftRole(roleId) {
+        return roleId === 'boat' || roleId === 'wood_boat' || roleId === 'sailboat' || roleId === 'canoe';
+      }
+      function isOnBeachSpot(dir) {
+        if (!dir) return false;
+        const hb = terrainBase(dir);
+        const onPierNow = groundHeight(dir) !== terrainHeight(dir);
+        if (onPierNow) return false;
+        if (typeof cliffFactor === 'function' && cliffFactor(dir) > 0.38) return false;
+        return hb >= -0.10 && hb < BEACH_TOP + 0.14;
+      }
       const mousePlaceDir = { active: false, hasGround: false, dir: new THREE.Vector3() };
       const _mpRay = new THREE.Raycaster();
       const _mpSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), PLANET_R + 0.55);
@@ -14653,7 +14667,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             outDir.copy(hero.pos).multiplyScalar(Math.cos(a)).addScaledVector(tang, Math.sin(a)).normalize();
           }
         }
-        const allowWater = carried && carried.isCustomCraft && (carried.craftRole === 'boat' || carried.craftRole === 'ufo');
+        const cRole = carried && carried.isCustomCraft ? carried.craftRole : '';
+        const allowWater = cRole === 'boat' || cRole === 'ufo' || isBeachOnlyBoatRole(cRole);
         if (!allowWater && groundHeight(outDir) < 0.12) return false;
         return true;
       }
@@ -14663,8 +14678,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
         const a = 1.25 / PLANET_R;
         out.copy(hero.pos).multiplyScalar(Math.cos(a)).addScaledVector(hero.fwd, Math.sin(a)).normalize();
-        const allowWater = carried && carried.isCustomCraft && (carried.craftRole === 'boat' || carried.craftRole === 'ufo');
-        if (!allowWater && groundHeight(out) < 0.12) out.copy(hero.pos);       // never out over the water unless boat/ufo
+        const cRole = carried && carried.isCustomCraft ? carried.craftRole : '';
+        const allowWater = cRole === 'boat' || cRole === 'ufo' || isBeachOnlyBoatRole(cRole);
+        if (!allowWater && groundHeight(out) < 0.12) out.copy(hero.pos);       // never out over the water unless watercraft/ufo
         return out;
       }
       const _snRaw = new THREE.Vector3(), _snU = new THREE.Vector3(), _snV = new THREE.Vector3();
@@ -17200,6 +17216,15 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function placeCarriedLog() {
         if (!carried) return false;
         const l = carried;
+        // 木船、帆船、獨木舟 must be placed on the sandy beach!
+        if (l.isCustomCraft && isBeachOnlyBoatRole(l.craftRole)) {
+          const checkDir = new THREE.Vector3();
+          computeBlockPlacement(checkDir, l);
+          if (!isOnBeachSpot(checkDir)) {
+            if (typeof heroBubble !== 'undefined') heroBubble.show('🏖️ 木船／帆船／獨木舟必須在海邊沙灘才能放下！', 2.2);
+            return false;
+          }
+        }
         carried = null;
         if (!l.uid && typeof mpMakeUid === 'function') l.uid = mpMakeUid(l.isCustomCraft ? 'cr' : 'w');
         if (l.isBlock) {
@@ -17788,6 +17813,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
           updateMcGridOverlay(blockPlaceSnap.gx, blockPlaceSnap.gz, blockPlaceSnap.r0, elapsed, blockPlaceSnap.div);
           updateEdgeSnapOverlay(blockPlaceSnap, carried, elapsed);
+          const beachBlocked = !!(carryingCraft && isBeachOnlyBoatRole(carried.craftRole) && !isOnBeachSpot(_pb));
+          mcTargetPadMat.color.setHex(beachBlocked ? 0xff5e6c : 0x5effb2);
+          mcTargetLines.material.color.setHex(beachBlocked ? 0xff7b86 : 0x5effb2);
         } else if (carried) {
           edgeSnapGroup.visible = false;
           placeSnap = computeLogPlacement(_pb, _pc, carryMode, carried);
@@ -17840,7 +17868,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (isRot3dMatKind(mk)) return `🖱️ 點擊位置 ${gridLbl} · R(Y)/T(X)/Y(Z) 轉45° · X 歸零 · Del 清除`;
           return `🖱️ 點擊位置 ${gridLbl} ${getMatDisplayName(c)} · R 旋轉 90° · Del 清除`;
         };
-        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? `🖱️ 點擊位置／空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '放置 ' + craftTitle(carried)} · R 旋轉 90° · Del 清除` : carryingBlock ? carriedMatHint(carried) : `🖱️ 點擊位置 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `🖱️ 點擊搬動 ${getMatDisplayName(act.log)}` : '🖱️ 點擊搬動木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
+        const beachNeedHint = carryingCraft && isBeachOnlyBoatRole(carried.craftRole) && !isOnBeachSpot(_pb);
+        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? (beachNeedHint ? `🏖️ 【${craftTitle(carried)}】必須在沙灘才能放下！請移至海邊沙灘 · R 旋轉 90°` : `🖱️ 點擊位置／空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : (isBeachOnlyBoatRole(carried.craftRole) ? '在沙灘放下 ' : '放置 ') + craftTitle(carried)} · R 旋轉 90° · Del 清除`) : carryingBlock ? carriedMatHint(carried) : `🖱️ 點擊位置 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `🖱️ 點擊搬動 ${getMatDisplayName(act.log)}` : '🖱️ 點擊搬動木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
         let text = baseText;
         if (typeof activeVehicle !== 'undefined' && activeVehicle) {
           const armed = activeVehicle.craftTraits && activeVehicle.craftTraits.barrels > 0;
@@ -18662,7 +18691,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const WS_CRAFT_ROLES = {
         car:         { id: 'car',         icon: '🚗', name: '汽車',       cat: '載具', hint: '點擊／G 上車駕駛（空白鍵鳴笛／武裝開火）！加噴射錐可渦輪加速！', recipe: '4 個同向同高同大的【橡膠／深色】輪子 + ≥1 車身方塊' },
         motorcycle:  { id: 'motorcycle',  icon: '🏍️', name: '重機摩托車', cat: '載具', hint: '點擊／G 騎乘重機（2.4x 靈活極速，空白鍵翹孤輪彈跳震退鱷魚）！', recipe: '2 個前後對齊的【橡膠／深色】輪子 + ≥1 車架（扁方板／圓桿／方塊）' },
-        boat:        { id: 'boat',        icon: '🚤', name: '水陸快艇',   cat: '載具', hint: '點擊／G 開船，可真正駛入整片海洋環遊星球水面！', recipe: '【原木／金屬】船體（扁方板／圓頂／圓台）+ 上方帆／桅杆（三角屋頂／圓桿／圓錐）' },
+        boat:        { id: 'boat',        icon: '🚤', name: '水陸快艇',   cat: '載具', hint: '點擊／G 開船，可真正駛入整片海洋環遊星球水面！', recipe: '【金屬】船體（扁方板／圓頂／圓台）+ 擋風／尾翼（玻璃／三角屋頂／圓頂）' },
+        sailboat:    { id: 'sailboat',    icon: '⛵', name: '帆船',       cat: '載具', hint: '🏖️ 僅限沙灘放下！點擊／G 揚帆出海，高速乘風破浪環遊大海！', recipe: '【原木】船體（扁方板／圓台／圓頂）+ 桅杆（圓桿／圓柱）+ 風帆（布料／白色三角屋頂）' },
+        wood_boat:   { id: 'wood_boat',   icon: '🚣', name: '木船',       cat: '載具', hint: '🏖️ 僅限沙灘放下！點擊／G 划木船出海探險！', recipe: '寬厚【原木】船身（扁方板／圓台／方塊）+ 原木船舷／座椅／船槳（無風帆）' },
+        canoe:       { id: 'canoe',       icon: '🛶', name: '獨木舟',     cat: '載具', hint: '🏖️ 僅限沙灘放下！點擊／G 划輕盈獨木舟暢遊海面！', recipe: '修長細窄【原木】獨木舟身（長寬比 ≥ 1.75）+ 船頭尾／木槳（無風帆）' },
         ufo:         { id: 'ufo',         icon: '🛸', name: '飛碟 UFO',   cat: '載具', hint: '點擊／G 駕駛懸浮飛碟，可跨越海洋與懸崖全地形飛行！', recipe: '【玻璃／發光】圓頂半球座艙 + 【金屬／發光】圓盤或圓環' },
         snowman:     { id: 'snowman',     icon: '⛄', name: '雪人守衛',   cat: '防塔', hint: '防塔模式自動發射緩速冰霜雪球攻擊鱷魚！加能量核心提升射速！', recipe: '≥2 個上下堆疊的【冰雪／白色】球體雪球 + 上方圓錐／圓台帽' },
         turret:      { id: 'turret',      icon: '💣', name: '遠距炮台',   cat: '防塔', hint: '防塔模式遠距發射範圍爆炸炮彈！多裝金屬炮管可連發齊射！', recipe: '底座 + 橫向或傾斜的【金屬／深色】圓柱／圓桿炮管' },
@@ -18714,9 +18746,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           { t: 'rod',    c: '#d8dee6', m: 'metal',  p: [0, 0.44, -0.20], r: [0, 0, 90], s: [0.7, 0.65, 0.7] }
         ],
         boat: [
-          { t: 'cuboid',   c: '#d6b07c', m: 'wood',   p: [0, 0.16, 0],    r: [0, 90, 0], s: [1.35, 0.85, 1.05] },
-          { t: 'rod',      c: '#d6b07c', m: 'wood',   p: [0, 0.48, 0],    r: [0, 0, 0],  s: [0.7, 1.1, 0.7] },
-          { t: 'triprism', c: '#f8fafc', m: 'fabric', p: [0, 0.56, 0.04], r: [0, 90, 0], s: [1.0, 1.15, 0.25] }
+          { t: 'cuboid',   c: '#e2e8f0', m: 'metal',  p: [0, 0.16, 0],     r: [0, 90, 0], s: [1.35, 0.80, 1.0] },
+          { t: 'triprism', c: '#38bdf8', m: 'glass',  p: [0, 0.34, 0.08],  r: [0, 90, 0], s: [0.65, 0.55, 0.72] }
+        ],
+        sailboat: [
+          { t: 'cuboid',   c: '#b57b45', m: 'wood',   p: [0, 0.16, 0],     r: [0, 90, 0], s: [1.45, 0.80, 0.95] },
+          { t: 'rod',      c: '#8a5a32', m: 'wood',   p: [0, 0.50, 0],     r: [0, 0, 0],  s: [0.65, 1.15, 0.65] },
+          { t: 'triprism', c: '#f8fafc', m: 'fabric', p: [0, 0.58, 0.05],  r: [0, 90, 0], s: [1.05, 1.15, 0.22] }
+        ],
+        wood_boat: [
+          { t: 'cuboid',   c: '#a86e3b', m: 'wood',   p: [0, 0.14, 0],     r: [0, 90, 0], s: [1.30, 0.65, 1.05] },
+          { t: 'cuboid',   c: '#8c582b', m: 'wood',   p: [-0.26, 0.28, 0], r: [0, 90, 0], s: [1.20, 0.45, 0.18] },
+          { t: 'cuboid',   c: '#8c582b', m: 'wood',   p: [ 0.26, 0.28, 0], r: [0, 90, 0], s: [1.20, 0.45, 0.18] },
+          { t: 'cuboid',   c: '#d6b07c', m: 'wood',   p: [0, 0.26, 0],     r: [0, 0, 0],  s: [0.65, 0.22, 0.32] }
+        ],
+        canoe: [
+          { t: 'cuboid',   c: '#b57b45', m: 'wood',   p: [0, 0.14, 0],     r: [0, 90, 0], s: [1.95, 0.48, 0.52] },
+          { t: 'cone',     c: '#9a6234', m: 'wood',   p: [0, 0.16,  0.52], r: [90, 0, 0], s: [0.46, 0.55, 0.46] },
+          { t: 'cone',     c: '#9a6234', m: 'wood',   p: [0, 0.16, -0.52], r: [-90, 0, 0],s: [0.46, 0.55, 0.46] },
+          { t: 'rod',      c: '#d6b07c', m: 'wood',   p: [0.16, 0.26, 0],  r: [20, 0, 70],s: [0.45, 1.15, 0.45] }
         ],
         ufo: [
           { t: 'disc',       c: '#d8dee6', m: 'metal', p: [0, 0.22, 0], r: [0, 0, 0], s: [1.85, 0.75, 1.85] },
@@ -19193,15 +19241,49 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (woodLogs.length >= 2 && pureCones.length >= 1) addCand('campfire', 80, '把中間圓錐改成「發光」或橘紅色火焰即可點燃營火！');
         else if (woodLogs.length >= 2) addCand('campfire', 65, '在交錯原木上方加一個發光橘紅圓錐當火焰！');
 
-        // 6. Boat (wood/metal hull cuboid/halfsphere/trunc at bottom + sail/mast triprism/cone/rod above, no rubber wheels)
+        // 6. Watercraft: Sailboat (帆船), Speedboat (水陸快艇), Canoe (獨木舟), Wooden Boat (木船)
         if (rubberWheelsInBest.length === 0 && norm.length >= 2) {
-          const hulls = norm.filter((x) => ['cuboid', 'trunc', 'halfsphere'].includes(x.t) && (x.m === 'wood' || x.m === 'metal') && x.ob.footprint >= 0.44);
+          const isWoodMat = (x) => x.m === 'wood' || x.cf.isWarmWood;
+          const realFlames = flames.filter((f) => f.m !== 'wood');
+          const hulls = norm.filter((x) => ['cuboid', 'trunc', 'halfsphere'].includes(x.t) && (isWoodMat(x) || x.m === 'metal') && x.ob.footprint >= 0.24);
           const sails = norm.filter((x) => ['triprism', 'pyramid'].includes(x.t) && (x.m === 'fabric' || x.cf.isWhite || x.cf.isRedPink || x.cf.isBlueCyan));
-          const masts = byType(['rod', 'cylinder']);
-          if (hulls.length >= 1 && sails.length >= 1 && (masts.length >= 1 || hulls.some((h) => sails.some((s) => s.p[1] > h.p[1] + 0.12)))) {
+          const masts = byType(['rod', 'cylinder']).filter((m) => Math.abs(m.ax.y) > 0.65);
+          // 6a. Sailboat (帆船): wood hull + mast + fabric/bright sail above
+          const woodHulls = hulls.filter((h) => isWoodMat(h));
+          if (woodHulls.length >= 1 && sails.length >= 1 && (masts.length >= 1 || woodHulls.some((h) => sails.some((s) => s.p[1] > h.p[1] + 0.14)))) {
+            return finalizeRole('sailboat');
+          }
+          // 6b. Speedboat (水陸快艇): metal hull + glass/bright windshield or sail above
+          const metalHulls = hulls.filter((h) => h.m === 'metal');
+          const windshields = norm.filter((x) => ['triprism', 'pyramid', 'halfsphere'].includes(x.t) && (x.m === 'glass' || x.m === 'fabric' || x.cf.isBlueCyan || x.cf.isWhite));
+          if (metalHulls.length >= 1 && windshields.some((w) => metalHulls.some((h) => w !== h && w.p[1] > h.p[1] + 0.06))) {
             return finalizeRole('boat');
           }
-          if (hulls.length >= 1 && masts.length >= 1) addCand('boat', 68, '在桅杆上加一片「布料」三角屋頂當風帆即可變成水陸快艇！');
+          // 6c. Canoe (獨木舟): long slender wood hull (aspect >= 1.75) + tapered bow/stern cones or paddle, no sail/flame
+          if (woodHulls.length >= 1 && sails.length === 0 && realFlames.length === 0) {
+            const longHull = woodHulls.find((h) => {
+              const mx = Math.max(h.ob.sx, h.ob.sz), mn = Math.max(0.05, Math.min(h.ob.sx, h.ob.sz));
+              return (mx / mn) >= 1.75 && h.ob.sy <= mx * 0.55;
+            });
+            if (longHull) {
+              const hasPaddleOrTip = norm.some((x) => x !== longHull && ['cone', 'rod', 'triprism', 'cylinder'].includes(x.t) && isWoodMat(x));
+              if (hasPaddleOrTip) return finalizeRole('canoe');
+              addCand('canoe', 78, '在修長原木船身加上木槳（圓桿）或尖船頭（圓錐）即可完成獨木舟！');
+            }
+          }
+          // 6d. Wooden Boat (木船): broad wood hull + >=2 wood side rails / seats / oars at or above hull, no sail/flame/legs
+          if (woodHulls.length >= 1 && sails.length === 0 && realFlames.length === 0 && norm.length >= 3) {
+            const broadHull = woodHulls.find((h) => h.ob.footprint >= 0.44 && h.ob.sy < 0.55);
+            if (broadHull) {
+              const woodPartsAbove = norm.filter((x) => x !== broadHull && ['cuboid', 'rod', 'cylinder', 'cube'].includes(x.t) && isWoodMat(x) && x.p[1] >= broadHull.p[1] + 0.02);
+              const uprightBelow = norm.filter((x) => x !== broadHull && x.p[1] < broadHull.p[1] - 0.04);
+              const hasRoof = norm.some((x) => ['triprism', 'pyramid', 'arch'].includes(x.t));
+              if (woodPartsAbove.length >= 2 && uprightBelow.length === 0 && !hasRoof) {
+                return finalizeRole('wood_boat');
+              }
+            }
+          }
+          if (woodHulls.length >= 1 && masts.length >= 1) addCand('sailboat', 72, '在桅杆上加一片「布料」三角屋頂當風帆即可變成帆船！');
         }
 
         // 7. Chair (>=4 upright non-rubber legs at similar Y + seat box above)
@@ -20369,7 +20451,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         v.state = 'ground';
         const res = computeBlockPlacement(v.dir, v, v.dir);
         v.gx = res.gx; v.gz = res.gz; v.layer = res.layer; v.r0 = res.r0; v.r1 = res.r1; v.base = res.base;
-        if (overWater && (v.craftRole === 'boat' || v.craftRole === 'ufo')) {
+        if (overWater && (isWatercraftRole(v.craftRole) || v.craftRole === 'ufo')) {
           v.r0 = PLANET_R + Math.max(groundHeight(v.dir), 0.03);
           v.r1 = v.r0 + (v.craftHeight || MC_SIZE);
         }
@@ -20389,7 +20471,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         playCraftSfx(roleId === 'ufo' ? 'teleport' : 'horn');
         heroBounceVy = roleId === 'motorcycle' ? 8.6 : 5.8;
         heroBounceY = Math.max(heroBounceY, 0.12);
-        const fxCol = roleId === 'ufo' ? 0x38bdf8 : (roleId === 'boat' ? 0x22d3ee : 0xfacc15);
+        const fxCol = roleId === 'ufo' ? 0x38bdf8 : (isWatercraftRole(roleId) ? 0x22d3ee : 0xfacc15);
         spawnCraftRingFx(hero.pos, fxCol, 0.65, 3.0, 0.42);
         if (typeof mpBroadcastSkillFx === 'function') {
           mpBroadcastSkillFx({ sk: 'c_horn', p: [hero.pos.x, hero.pos.y, hero.pos.z] });
@@ -20507,18 +20589,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return amt;
         };
 
-        if (roleId === 'car' || roleId === 'motorcycle' || roleId === 'boat' || roleId === 'ufo') {
+        if (roleId === 'car' || roleId === 'motorcycle' || isWatercraftRole(roleId) || roleId === 'ufo') {
           activeVehicle = craft;
           craft.state = 'driving';
           hero.pos.copy(craft.dir);
           const extra = [];
           if (traits.turbo) extra.push('🚀渦輪加速');
           if (traits.barrels > 0) extra.push(`🔫機炮x${traits.barrels}`);
-          if (roleId === 'boat') extra.push('🌊可航行大海');
+          if (isWatercraftRole(roleId)) extra.push('🌊可航行大海');
           if (roleId === 'ufo') extra.push('🛸全地形跨海飛行');
           const tagStr = extra.length ? ` [${extra.join('・')}]` : '';
           heroBubble.show(`已乘上 ${role.icon} ${dispTitle}${tagStr}！空白鍵${traits.barrels > 0 ? '開火/' : ''}特技，G 下車`, 3.0);
-          spawnCraftRingFx(craft.dir, roleId === 'ufo' ? 0x38bdf8 : (roleId === 'boat' ? 0x22d3ee : 0xfacc15), 0.8, 2.6, 0.45);
+          spawnCraftRingFx(craft.dir, roleId === 'ufo' ? 0x38bdf8 : (isWatercraftRole(roleId) ? 0x22d3ee : 0xfacc15), 0.8, 2.6, 0.45);
           playCraftSfx(roleId === 'ufo' ? 'teleport' : 'horn');
           return true;
         }
@@ -20762,7 +20844,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             const onSea = rawGh < 0.14;
             const hoverH = roleId === 'ufo'
               ? (0.92 + Math.sin(elapsed * 5.2) * 0.18)
-              : (roleId === 'boat' && onSea ? (0.06 + Math.sin(elapsed * 4.4) * 0.05) : 0.02);
+              : (isWatercraftRole(roleId) && onSea ? (0.06 + Math.sin(elapsed * 4.4) * 0.05) : 0.02);
             const gh = Math.max(rawGh, 0);
             l.dir.copy(hero.pos);
             if (!l.vehFwd) {
@@ -20796,7 +20878,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               l.mesh.rotateX(0.28); // Cool wheelie tilt when hopping!
             }
             // Boat water wake ripple
-            if (roleId === 'boat' && onSea && hero.moving) {
+            if (isWatercraftRole(roleId) && onSea && hero.moving) {
               l.craftWakeTick = (l.craftWakeTick || 0) - dt;
               if (l.craftWakeTick <= 0) {
                 l.craftWakeTick = 0.28;
