@@ -10810,9 +10810,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       let workshopCamT = 0;
       let insideSchoolYard = null; // (dir) => true where the school's paved yard covers the ground
       let bridge = null; // { s, t, w, length, halfWidth, deckAt } - footbridge to the school's island
+      let fujiBridge = null; // { s, t, w, length, halfWidth, deckAt } - Japanese Taikobashi arched wooden bridge from School Island to Mt. Fuji Great Island
       let pier = null; // { s, t, w, length, halfWidth, deck } - wooden jetty at the Voyage beacon
 
-      // Ground height including the walkable pier deck
+      // Ground height including the walkable pier & bridge decks
       function groundHeight(d) {
         const h = terrainHeight(d);
         if (pier) {
@@ -10825,6 +10826,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const along = Math.atan2(d.dot(bridge.t), d.dot(bridge.s)) * PLANET_R;
           if (along > -0.3 && along < bridge.length + 0.3 && Math.abs(d.dot(bridge.w)) * PLANET_R < bridge.halfWidth) {
             return Math.max(h, bridge.deckAt(along));
+          }
+        }
+        if (fujiBridge) {
+          const along = Math.atan2(d.dot(fujiBridge.t), d.dot(fujiBridge.s)) * PLANET_R;
+          if (along > -0.35 && along < fujiBridge.length + 0.35 && Math.abs(d.dot(fujiBridge.w)) * PLANET_R < fujiBridge.halfWidth) {
+            return Math.max(h, fujiBridge.deckAt(along));
           }
         }
         return h;
@@ -10880,6 +10887,117 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
           if (k % 6 === 4) [-1.0, 1.0].forEach((side) => place(new THREE.Mesh(pileGeo, pileMat), along, side, y - 1.9, 0));
         }
+        if (!fujiBridge) buildFujiJapaneseBridge();
+      }
+
+      // Traditional Japanese Taikobashi (太鼓橋) arched wooden bridge connecting School Island to the Mt. Fuji Great Island
+      function buildFujiJapaneseBridge() {
+        const toFuji = FUJI_DIR.clone().addScaledVector(SCHOOL_DIR, -FUJI_DIR.dot(SCHOOL_DIR)).normalize();
+        const totalAng = Math.acos(clamp(SCHOOL_DIR.dot(FUJI_DIR), -1, 1));
+        const arcDir = (ang, out) => out.copy(SCHOOL_DIR).multiplyScalar(Math.cos(ang)).addScaledVector(toFuji, Math.sin(ang)).normalize();
+        const probe = new THREE.Vector3();
+
+        // Scan outward from School Island plateau to find the school shore (a0) and Fuji Island shore (a1)
+        let a0 = (SCHOOL_SHORE - 0.5) / PLANET_R;
+        let inWater = false;
+        for (let ang = SCHOOL_PLATEAU / PLANET_R; ang < totalAng; ang += 0.004) {
+          const hb = terrainBase(arcDir(ang, probe));
+          if (!inWater) {
+            if (hb < 0.45) { a0 = Math.max(SCHOOL_PLATEAU / PLANET_R, ang - 0.028); inWater = true; }
+          } else {
+            if (hb > 0.45) { var a1 = ang + 0.028; break; }
+          }
+        }
+        if (typeof a1 === 'undefined' || a1 <= a0 + 0.04) a1 = a0 + 0.28;
+
+        const s = arcDir(a0, new THREE.Vector3());
+        const t = arcDir(a0 + 0.02, new THREE.Vector3()).sub(s);
+        t.addScaledVector(s, -t.dot(s)).normalize();
+        const length = (a1 - a0) * PLANET_R;
+        const RISE = clamp(length * 0.16, 1.35, 2.35);
+        const BASE = 0.55;
+        fujiBridge = {
+          s, t, w: new THREE.Vector3().crossVectors(s, t).normalize(),
+          length, halfWidth: 1.35,
+          deckAt: (along) => BASE + RISE * Math.sin(Math.PI * clamp(along / length, 0, 1))
+        };
+        const slopeAt = (along) => Math.atan(RISE * Math.PI / length * Math.cos(Math.PI * clamp(along / length, 0, 1)));
+
+        // Iconic Japanese Taikobashi palette: light warm hinoki wood planks, bright vermilion railings, charcoal arch beams & black giboshi caps
+        const hinokiA = new THREE.MeshLambertMaterial({ color: 0xe3c296 });
+        const hinokiB = new THREE.MeshLambertMaterial({ color: 0xd6b181 });
+        const vermilionMat = new THREE.MeshLambertMaterial({ color: 0xef4b2c, emissive: 0x1e0703 });
+        const charcoalMat = new THREE.MeshLambertMaterial({ color: 0x2a2c30 });
+        const giboshiMat = new THREE.MeshStandardMaterial({ color: 0x25272b, roughness: 0.35, metalness: 0.35 });
+
+        const n = new THREE.Vector3(), f = new THREE.Vector3(), x = new THREE.Vector3(), mtx = new THREE.Matrix4();
+        const place = (mesh, along, side, radial, tilt) => {
+          const a = along / PLANET_R;
+          n.copy(s).multiplyScalar(Math.cos(a)).addScaledVector(t, Math.sin(a)).normalize();
+          f.copy(s).multiplyScalar(-Math.sin(a)).addScaledVector(t, Math.cos(a)).normalize();
+          x.crossVectors(n, f).normalize();
+          mtx.makeBasis(x, n, f);
+          mesh.quaternion.setFromRotationMatrix(mtx);
+          if (tilt) mesh.rotateX(-tilt);
+          mesh.position.copy(n).multiplyScalar(PLANET_R + radial).addScaledVector(x, side);
+          planetScene.add(mesh);
+        };
+
+        const STEP = 0.55, planks = Math.ceil(length / STEP);
+        const plankGeo = new THREE.BoxGeometry(2.85, 0.14, STEP * 0.94);
+        const underBeamGeo = new THREE.BoxGeometry(0.18, 0.30, STEP * 1.12);
+        const balusterGeo = new THREE.BoxGeometry(0.12, 0.92, 0.12);
+        const topRailGeo = new THREE.BoxGeometry(0.15, 0.13, STEP * 1.16);
+        const midRailGeo = new THREE.BoxGeometry(0.11, 0.10, STEP * 1.16);
+        const baseRailGeo = new THREE.BoxGeometry(0.13, 0.11, STEP * 1.16);
+        const pileGeo = new THREE.CylinderGeometry(0.15, 0.17, 3.8, 8);
+
+        for (let k = 0; k < planks; k++) {
+          const along = (k + 0.5) * STEP;
+          const y = fujiBridge.deckAt(along), tilt = slopeAt(along);
+          // Warm hinoki wooden deck planks with subtle seam spacing
+          place(new THREE.Mesh(plankGeo, k % 2 ? hinokiA : hinokiB), along, 0, y - 0.07, tilt);
+          // Dark charcoal curved arch under-beams + vermilion curved handrails & lower rails
+          [-1.24, 1.24].forEach((side) => {
+            place(new THREE.Mesh(underBeamGeo, charcoalMat), along, side * 0.96, y - 0.25, tilt);
+            place(new THREE.Mesh(topRailGeo, vermilionMat), along, side, y + 0.96, tilt);
+            place(new THREE.Mesh(midRailGeo, vermilionMat), along, side, y + 0.56, tilt);
+            place(new THREE.Mesh(baseRailGeo, vermilionMat), along, side, y + 0.12, tilt);
+          });
+          // Dense vertical vermilion balusters (matching Japanese taikobashi rhythm)
+          if (k % 2 === 1 && k > 0 && k < planks - 1) {
+            [-1.24, 1.24].forEach((side) => {
+              place(new THREE.Mesh(balusterGeo, vermilionMat), along, side, y + 0.50, 0);
+            });
+          }
+          // Underwater dark support piles along longer spans
+          if (k > 1 && k < planks - 2 && k % 6 === 3) {
+            [-1.10, 1.10].forEach((side) => place(new THREE.Mesh(pileGeo, charcoalMat), along, side, y - 2.05, 0));
+          }
+        }
+
+        // 4 chunky round vermilion corner pillars with iconic black giboshi (擬宝珠) finial caps!
+        const pillarGeo = new THREE.CylinderGeometry(0.20, 0.21, 1.28, 12);
+        const collarGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.10, 12);
+        const capGeo = new THREE.SphereGeometry(0.19, 12, 10);
+        const makeCornerPillar = () => {
+          const g = new THREE.Group();
+          const body = new THREE.Mesh(pillarGeo, vermilionMat);
+          body.position.y = 0.64;
+          g.add(body);
+          const collar = new THREE.Mesh(collarGeo, giboshiMat);
+          collar.position.y = 1.28;
+          g.add(collar);
+          const cap = new THREE.Mesh(capGeo, giboshiMat);
+          cap.position.y = 1.38;
+          cap.scale.set(1, 0.88, 1);
+          g.add(cap);
+          return g;
+        };
+        [0.18, length - 0.18].forEach((endAlong) => {
+          const ey = fujiBridge.deckAt(endAlong);
+          [-1.24, 1.24].forEach((side) => place(makeCornerPillar(), endAlong, side, ey - 0.04, 0));
+        });
       }
 
       // Open cylinder whose brightness (additive) falls off with height, so the beam dissolves into the sky
