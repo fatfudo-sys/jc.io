@@ -13690,6 +13690,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             }
           }
           hero.facing = Math.abs(ix) > Math.abs(iy) ? (ix > 0 ? 'right' : 'left') : (iy > 0 ? 'back' : 'front');
+          hero.moving = moving;
+          if (!hero.moveDir) hero.moveDir = new THREE.Vector3();
+          const wishDir = new THREE.Vector3().addScaledVector(hero.fwd, ny).addScaledVector(right, nx);
+          wishDir.addScaledVector(hero.pos, -wishDir.dot(hero.pos));
+          if (wishDir.lengthSq() > 1e-8) hero.moveDir.copy(wishDir).normalize();
           hero.animT += dt * (running ? 1.6 : 1);
           if (moving) {
             const stride = (running ? 9.5 : 5.4) * speedMult * mag * dt;
@@ -13706,6 +13711,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             if (hero.walked > 5 && planetHintEl) planetHintEl.classList.add('is-hidden');
           }
         } else {
+          hero.moving = false;
           hero.animT = 0;
         }
 
@@ -20639,10 +20645,29 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               : (roleId === 'boat' && onSea ? (0.06 + Math.sin(elapsed * 4.4) * 0.05) : 0.02);
             const gh = Math.max(rawGh, 0);
             l.dir.copy(hero.pos);
-            l.fwd.copy(hero.fwd);
+            if (!l.vehFwd) {
+              l.vehFwd = (hero.moveDir && hero.moveDir.lengthSq() > 0.01) ? hero.moveDir.clone() : hero.fwd.clone();
+            }
+            // Keep vehicle heading tangent to the curved planet surface
+            l.vehFwd.addScaledVector(hero.pos, -l.vehFwd.dot(hero.pos));
+            if (l.vehFwd.lengthSq() < 1e-8) l.vehFwd.copy(hero.fwd).addScaledVector(hero.pos, -hero.fwd.dot(hero.pos));
+            l.vehFwd.normalize();
+            // Smoothly steer toward the actual travel direction when driving
+            if (hero.moveDir && hero.moveDir.lengthSq() > 0.01 && (hero.moving || hero.animT > 0)) {
+              const targetFwd = _pa.copy(hero.moveDir).addScaledVector(hero.pos, -hero.moveDir.dot(hero.pos));
+              if (targetFwd.lengthSq() > 1e-8) {
+                targetFwd.normalize();
+                const sinA = _pb.crossVectors(l.vehFwd, targetFwd).dot(hero.pos);
+                const cosA = clamp(l.vehFwd.dot(targetFwd), -1, 1);
+                const deltaA = Math.atan2(sinA, cosA);
+                const turnStep = deltaA * Math.min(1, dt * 13);
+                l.vehFwd.applyAxisAngle(hero.pos, turnStep).normalize();
+              }
+            }
+            l.fwd.copy(l.vehFwd);
             l.mesh.position.copy(hero.pos).multiplyScalar(PLANET_R + gh + hoverH + heroBounceY * 0.65);
-            const right = _pc.crossVectors(hero.fwd, hero.pos).normalize();
-            const basis = new THREE.Matrix4().makeBasis(right, hero.pos, hero.fwd.clone().negate());
+            const vehRight = _pc.crossVectors(hero.pos, l.vehFwd).normalize();
+            const basis = new THREE.Matrix4().makeBasis(vehRight, hero.pos, l.vehFwd);
             l.mesh.quaternion.setFromRotationMatrix(basis);
             if (roleId === 'ufo') {
               l.craftSpinY = (l.craftSpinY || 0) + dt * 3.4;
