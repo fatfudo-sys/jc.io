@@ -100,6 +100,18 @@ export class PlanetRoom {
     this.worldMode = (wm && typeof wm === 'object') ? { night: !!wm.night } : { night: false };
     this.leaderboard = Array.isArray(lb) ? lb : [];
     this.crafts = Array.isArray(cr) ? cr : [];
+    // Shared library works: each one lives under its own key (they can carry an image), plus an ordered id index
+    const ids = await this.state.storage.get('workIds');
+    this.workIds = Array.isArray(ids) ? ids.slice(-48) : [];
+    this.works = new Map();
+    if (this.workIds.length) {
+      const recs = await this.state.storage.get(this.workIds.map((id) => 'work:' + id));
+      this.workIds = this.workIds.filter((id) => {
+        const rec = recs.get('work:' + id);
+        if (rec) this.works.set(id, rec);
+        return !!rec;
+      });
+    }
     this.loaded = true;
   }
 
@@ -163,6 +175,7 @@ export class PlanetRoom {
         online: this.sessions.size,
         woods: this.woods.length,
         crafts: this.crafts.length,
+        works: this.workIds.length,
         flowers: this.flowers.length,
         wearStamps: this.wearStamps.length,
         leaderboardCount: this.leaderboard.length
@@ -221,6 +234,12 @@ export class PlanetRoom {
       friends: this.friendsSnap,
       td: this.tdSnap
     }));
+
+    // library works go out one message each (they can carry an image); the owner key never leaves the server
+    for (const id of this.workIds) {
+      const rec = this.works.get(id);
+      if (rec) { const { key, ...pub } = rec; server.send(JSON.stringify({ type: 'workUpsert', ...pub })); }
+    }
 
     server.addEventListener('message', async (ev) => {
       let msg;
@@ -317,6 +336,44 @@ export class PlanetRoom {
         if (this.crafts.length > 60) this.crafts.shift();
         this.state.storage.put('crafts', this.crafts);
         this.broadcast({ type: 'craftUpsert', from: meta.id, ...rec }, server);
+      } else if (msg.type === 'workUpsert' && typeof msg.uid === 'string' && typeof msg.title === 'string') {
+        const uid = msg.uid.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+        const title = msg.title.trim().slice(0, 24);
+        const img = (typeof msg.img === 'string' && msg.img.length <= 96000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(msg.img)) ? msg.img : '';
+        const text = String(msg.text || '').slice(0, 6000);
+        const key = String(msg.key || '').slice(0, 40);
+        const prev = this.works.get(uid);
+        // a work can only be replaced by whoever holds its owner key
+        if (uid && title && key && (img || text.trim()) && (!prev || prev.key === key)) {
+          const rec = {
+            uid, title, text, img, key,
+            author: String(msg.author || meta.name || '旅人').trim().slice(0, 18) || '旅人',
+            desc: String(msg.desc || '').trim().slice(0, 80),
+            color: /^#[0-9a-fA-F]{6}$/.test(msg.color || '') ? msg.color : '#b84c14',
+            ts: prev ? prev.ts : Date.now()
+          };
+          this.works.set(uid, rec);
+          if (!prev) this.workIds.push(uid);
+          while (this.workIds.length > 48) {
+            const old = this.workIds.shift();
+            this.works.delete(old);
+            this.state.storage.delete('work:' + old);
+            this.broadcast({ type: 'workRemove', uid: old });
+          }
+          this.state.storage.put('work:' + uid, rec);
+          this.state.storage.put('workIds', this.workIds);
+          const { key: _k, ...pub } = rec;
+          this.broadcast({ type: 'workUpsert', from: meta.id, ...pub }, server);
+        }
+      } else if (msg.type === 'workRemove' && typeof msg.uid === 'string') {
+        const rec = this.works.get(msg.uid);
+        if (rec && rec.key === String(msg.key || '')) {
+          this.works.delete(msg.uid);
+          this.workIds = this.workIds.filter((id) => id !== msg.uid);
+          this.state.storage.delete('work:' + msg.uid);
+          this.state.storage.put('workIds', this.workIds);
+          this.broadcast({ type: 'workRemove', from: meta.id, uid: msg.uid }, server);
+        }
       } else if (msg.type === 'craftRemove' && typeof msg.uid === 'string') {
         const prevLen = this.crafts.length;
         this.crafts = this.crafts.filter((c) => c.uid !== msg.uid);

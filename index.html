@@ -1252,9 +1252,67 @@
       gap: 14px;
       transform: translateY(18px) scale(0.92);
       transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-      max-width: 440px;
+      max-width: min(96vw, 1840px);
       width: 100%;
     }
+    .shelf-row-scroll { width: 100%; overflow-x: auto; overflow-y: visible; padding: 26px 4px 30px; }
+    .shelf-row { display: flex; gap: 14px; width: max-content; margin: 0 auto; align-items: stretch; }
+    .shelf-row .wood-case { flex: 0 0 auto; width: 390px; max-width: none; }
+    .shelf-row .wood-case.works { width: 340px; }
+    .wood-case-tag {
+      position: absolute; top: -22px; left: 14px;
+      font-size: 12px; letter-spacing: 0.06em; color: rgba(248, 220, 180, 0.9); white-space: nowrap;
+    }
+    .wood-tier.works { flex-direction: row-reverse; justify-content: flex-start; }
+    .shelf-book.work { width: 38px; padding: 9px 3px; }
+    .shelf-book.work .shelf-book-title { font-size: 13px; letter-spacing: 0.08em; max-height: 100px; overflow: hidden; }
+    .shelf-book.work.mine::after {
+      content: ''; position: absolute; top: -5px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
+      background: #fde68a; box-shadow: 0 0 0 2px rgba(60, 36, 16, 0.7);
+    }
+    .work-upload-open {
+      margin-left: auto; margin-right: 10px; border: 1px solid rgba(253, 230, 138, 0.55); background: rgba(253, 186, 116, 0.18);
+      color: #fde9c8; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .work-upload-open:hover { background: rgba(253, 186, 116, 0.34); }
+    .shelf-book-info .work-remove-btn {
+      margin-left: 10px; border: 1px solid rgba(252, 165, 165, 0.6); background: rgba(127, 29, 29, 0.35); color: #fecaca;
+      border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer;
+    }
+    #work-upload-modal {
+      position: fixed; inset: 0; z-index: 66; display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: rgba(4, 8, 16, 0.62); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    #work-upload-modal.is-open { opacity: 1; pointer-events: auto; }
+    .work-upload-card {
+      width: min(460px, 100%); max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      padding: 18px 18px 16px; border-radius: 18px; color: #f3ead9;
+      background: linear-gradient(160deg, #3b2a1c 0%, #2a1d13 100%);
+      border: 1px solid rgba(232, 196, 153, 0.35); box-shadow: 0 28px 60px rgba(0, 0, 0, 0.6);
+    }
+    .work-upload-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+    .work-upload-card label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: rgba(243, 234, 217, 0.78); }
+    .work-upload-card input[type=text], .work-upload-card textarea {
+      font: inherit; font-size: 14px; color: #fff7ea; background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(232, 196, 153, 0.3);
+      border-radius: 9px; padding: 8px 10px; outline: none; resize: vertical;
+    }
+    .work-upload-card input[type=text]:focus, .work-upload-card textarea:focus { border-color: #f4cfa0; box-shadow: 0 0 0 3px rgba(244, 207, 160, 0.2); }
+    .work-upload-files { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .work-upload-card .work-file-btn {
+      flex-direction: row; align-items: center; cursor: pointer; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; color: #fde9c8;
+      background: rgba(232, 196, 153, 0.14); border: 1px solid rgba(232, 196, 153, 0.35);
+    }
+    .work-img-name { font-size: 11.5px; color: rgba(243, 234, 217, 0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+    .work-upload-colors { display: flex; gap: 8px; flex-wrap: wrap; }
+    .work-color { width: 26px; height: 26px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; padding: 0; }
+    .work-color.sel { border-color: #fff7ea; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5); }
+    .work-upload-msg { min-height: 16px; font-size: 12px; color: #fca5a5; }
+    .work-upload-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .work-upload-submit {
+      border: none; border-radius: 999px; padding: 8px 18px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      color: #2a1d13; background: linear-gradient(180deg, #fbd9a8, #e9b26f);
+    }
+    .book-page-body .bk-img { display: block; max-width: 100%; max-height: 300px; margin: 8px auto 12px; border-radius: 6px; object-fit: contain; box-shadow: 0 4px 14px rgba(60, 40, 20, 0.25); }
     #bookshelf-modal.is-open .shelf-stage {
       transform: translateY(0) scale(1);
     }
@@ -3073,13 +3131,19 @@
       <div class="shelf-top-bar">
         <div>
           <div class="shelf-top-title">📚 作品書架 · Library</div>
-          <div class="shelf-top-sub">點擊書背即可取出並翻開閱讀</div>
+          <div class="shelf-top-sub">點擊書背即可取出並翻開閱讀 · 右邊書架開放上傳分享你的作品</div>
         </div>
+        <button id="work-upload-open" type="button" class="work-upload-open">＋ 上傳作品</button>
         <button id="bookshelf-close" type="button" class="mirror-close-btn" aria-label="離開書架" title="離開書架 (Esc)">×</button>
       </div>
-      <div class="wood-case">
-        <div id="shelf-tier-0" class="wood-tier"></div>
-        <div id="shelf-tier-1" class="wood-tier"></div>
+      <div class="shelf-row-scroll">
+        <div id="shelf-row" class="shelf-row">
+          <div class="wood-case">
+            <div class="wood-case-tag">Johnny 的小說</div>
+            <div id="shelf-tier-0" class="wood-tier"></div>
+            <div id="shelf-tier-1" class="wood-tier"></div>
+          </div>
+        </div>
       </div>
       <div id="shelf-book-info" class="shelf-book-info">
         <div>
@@ -3088,6 +3152,33 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- Upload-a-work dialog (opened from the bookshelf) -->
+  <div id="work-upload-modal" aria-hidden="true" role="dialog" aria-label="上傳作品">
+    <form id="work-upload-form" class="work-upload-card" autocomplete="off">
+      <div class="work-upload-head">
+        <strong>📤 上傳作品到書架</strong>
+        <button id="work-upload-cancel" type="button" class="mirror-close-btn" aria-label="取消" title="取消 (Esc)">×</button>
+      </div>
+      <label>作品名稱<input id="work-title" type="text" maxlength="24" required placeholder="最多 24 字"></label>
+      <label>作者<input id="work-author" type="text" maxlength="18" placeholder="你的名字"></label>
+      <label>簡介<input id="work-desc" type="text" maxlength="80" placeholder="一句話介紹（選填）"></label>
+      <label>內容
+        <textarea id="work-text" rows="7" maxlength="6000" placeholder="貼上文字，或用下方按鈕載入 .txt / .md 檔（最多 6000 字）"></textarea>
+      </label>
+      <div class="work-upload-files">
+        <label class="work-file-btn">📄 載入文字檔<input id="work-text-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden></label>
+        <label class="work-file-btn">🖼 加入圖片<input id="work-img-file" type="file" accept="image/*" hidden></label>
+        <span id="work-img-name" class="work-img-name"></span>
+      </div>
+      <div class="work-upload-colors" id="work-colors" role="radiogroup" aria-label="書背顏色"></div>
+      <div id="work-upload-msg" class="work-upload-msg"></div>
+      <div class="work-upload-actions">
+        <button type="button" id="work-upload-cancel2" class="book-tool-btn">取消</button>
+        <button type="submit" class="work-upload-submit">放上書架</button>
+      </div>
+    </form>
   </div>
 
   <!-- Open Two-Page Book Reader Modal -->
@@ -9869,6 +9960,7 @@ return {
       }
       // The school stands on its own small island off the coast, joined to the mainland by a footbridge
       const SCHOOL_AZ = (4 / 8) * Math.PI * 2 + 0.6;   // direction from the continent centre (keeps the school-days slot)
+      const SCHOOL_YARD_H = 1.15;                      // height of the flat school lawn at the island centre (lowered ground)
       const SCHOOL_TOP = 2.2;                          // height of the island's level top above sea level
       const SCHOOL_PLATEAU = 12.8, SCHOOL_FOOT = 20.2; // expanded level top & underwater foot for the enlarged school
       const SCHOOL_SHORE = 16.2;                       // radius where the island meets the water
@@ -9890,7 +9982,9 @@ return {
         const dist = Math.acos(clamp(d.dot(SCHOOL_DIR), -1, 1)) * PLANET_R;
         const wobble = (fbm3(d.x * 9 + 1.7, d.y * 9 + 5.2, d.z * 9 + 8.4) - 0.5) * 3.2 * smooth01(SCHOOL_PLATEAU, SCHOOL_PLATEAU + 2.5, dist);
         const t = smooth01(SCHOOL_PLATEAU, SCHOOL_FOOT, dist + wobble);   // 0 on the level top, 1 at the underwater foot
-        return SCHOOL_TOP - (SCHOOL_TOP + 1.8) * t;
+        // the top is a true flat plane (not a spherical cap) so the school's paved yard sits flush on the lawn
+        const flatTop = (PLANET_R + SCHOOL_YARD_H) / Math.max(0.5, Math.cos(Math.min(dist, SCHOOL_PLATEAU + 1.5) / PLANET_R)) - PLANET_R;
+        return flatTop - (flatTop + 1.8) * t;
       }
       function hillDome(d) {   // the hill as it would be without the cliff
         const dist = Math.acos(clamp(d.dot(HILL_DIR), -1, 1)) * PLANET_R;
@@ -10593,6 +10687,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       let coffeeSpot = null;
       let lighthouseSpot = null;
       let practiceSpot = null;
+      let schoolMesh = null; // the school building mesh (its local frame places things beside it)
+      let studioSpot = null; // { idx, dir, cam, ring } clickable camera on its tripod
       let coffeeBarOpen = false;
       let coffeeCamT = 0; // 360° rotating light beam assembly atop the Taiwan hill lighthouse
       let workshopSpot = null;
@@ -10881,6 +10977,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         signFront.position.copy(L(-11.5, 205, 350.5));
         signFront.rotation.y = Math.PI;
         school.add(signFront);
+        // ...and large on the tower's front face (the side seen when arriving over the bridge)
+        const signFace = new THREE.Mesh(new THREE.PlaneGeometry(0.046, 0.19), signMat);
+        signFace.position.set(-0.3545, 0.182, 0.164);
+        signFace.rotation.y = -Math.PI / 2;
+        school.add(signFace);
         const signSide = new THREE.Mesh(new THREE.PlaneGeometry(U(34), U(170 / SCHOOL_TALL)), signMat);    // tower face toward the wing (+x)
         signSide.position.copy(L(25.5, 205, 390));
         signSide.rotation.y = Math.PI / 2;
@@ -10977,13 +11078,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return g;
       }
 
-      // A small original box camera on a tripod marking the Photography spot
+      // Medium-format SLR in the style of a Hasselblad 500C/M (cube body, film magazine, waist-level finder, 80mm lens) on a tripod
       function buildCameraOnTripod(accent) {
         const g = new THREE.Group();
-        const dark = new THREE.MeshLambertMaterial({ color: 0x2b2f38 });
-        const metal = new THREE.MeshLambertMaterial({ color: 0x9aa3ad });
-        const legMat = new THREE.MeshLambertMaterial({ color: 0x3a3f4a });
-        const accentMat = new THREE.MeshLambertMaterial({ color: accent });
+        const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
+        const leather = lam(0x1d1f24), black = lam(0x121317), chrome = lam(0xaeb4bd), chromeDark = lam(0x7f8690), legMat = lam(0x3a3f4a);
         const apex = new THREE.Vector3(0, 1.72, 0);
         for (let i = 0; i < 3; i++) {
           const a = (i / 3) * Math.PI * 2 + 0.5;
@@ -10993,35 +11092,84 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           leg.quaternion.setFromUnitVectors(UP, apex.clone().sub(foot).normalize());
           g.add(leg);
         }
-        const column = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 10), metal);
+        const column = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 10), chromeDark);
         column.position.y = 1.9;
         g.add(column);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.26), legMat);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.3), legMat);
         head.position.y = 2.18;
         g.add(head);
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.5, 0.5), dark);
-        body.position.y = 2.48;
-        g.add(body);
-        const band = new THREE.Mesh(new THREE.BoxGeometry(0.675, 0.07, 0.51), accentMat);
-        band.position.y = 2.62;
-        g.add(band);
-        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.3, 20), dark);
-        barrel.rotation.x = Math.PI / 2;
-        barrel.position.set(0, 2.46, 0.4);
-        g.add(barrel);
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 20), metal);
-        rim.rotation.x = Math.PI / 2;
-        rim.position.set(0, 2.46, 0.56);
-        g.add(rim);
-        const glass = new THREE.Mesh(new THREE.CircleGeometry(0.15, 20), new THREE.MeshBasicMaterial({ color: 0x8ecbff, fog: false }));
-        glass.position.set(0, 2.46, 0.59);
-        g.add(glass);
-        const finder = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.2), dark);
-        finder.position.set(-0.14, 2.79, -0.05);
-        g.add(finder);
-        const button = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 12), accentMat);
-        button.position.set(0.2, 2.755, 0.08);
-        g.add(button);
+
+        const cam = new THREE.Group();           // camera: origin at its base plate, lens along +z
+        cam.position.y = 2.23;
+        cam.scale.setScalar(1.18);
+        g.add(cam);
+        const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); cam.add(m); return m; };
+        const cylZ = (r0, r1, len, mat, x, y, z, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, len, seg || 28), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); cam.add(m); return m; };
+        const cylX = (r, len, mat, x, y, z, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg || 24), mat); m.rotation.z = Math.PI / 2; m.position.set(x, y, z); cam.add(m); return m; };
+
+        // cube body: black leatherette panels inside chrome edge trim
+        box(0.56, 0.035, 0.46, chrome, 0, 0.018, 0.07);          // base plate
+        box(0.54, 0.50, 0.44, leather, 0, 0.285, 0.07);          // body
+        box(0.56, 0.035, 0.46, chrome, 0, 0.552, 0.07);          // top frame under the finder
+        box(0.56, 0.06, 0.02, chrome, 0, 0.505, 0.295);          // nameplate band above the lens
+        box(0.30, 0.022, 0.006, black, 0, 0.505, 0.307);           // engraved lettering strip
+        [-1, 1].forEach((sx) => box(0.022, 0.50, 0.022, chrome, sx * 0.272, 0.285, 0.285)); // front corner trims
+        // film magazine (A12) clipped on the back, with a chrome seam between it and the body
+        box(0.57, 0.545, 0.022, chrome, 0, 0.285, -0.158);
+        box(0.54, 0.50, 0.30, leather, 0, 0.285, -0.32);
+        box(0.56, 0.035, 0.30, chrome, 0, 0.552, -0.32);
+        box(0.56, 0.035, 0.30, chrome, 0, 0.018, -0.32);
+        box(0.56, 0.52, 0.02, chromeDark, 0, 0.285, -0.478);     // magazine back plate
+        cylX(0.085, 0.03, chrome, 0.283, 0.30, -0.33);           // film winding key
+        box(0.012, 0.03, 0.13, chromeDark, 0.302, 0.30, -0.33);
+        cylX(0.038, 0.02, chrome, 0.28, 0.46, -0.24);            // frame counter window
+        cylX(0.026, 0.024, black, 0.281, 0.46, -0.24);
+        // winding crank knob on the right side of the body
+        cylX(0.125, 0.045, chrome, 0.29, 0.27, 0.09, 32);
+        cylX(0.085, 0.03, black, 0.322, 0.27, 0.09, 32);
+        const crank = box(0.02, 0.03, 0.16, chrome, 0.345, 0.27, 0.09);
+        crank.rotation.x = 0.6;
+        cylX(0.022, 0.06, chromeDark, 0.37, 0.315, 0.155, 12);
+        // strap lugs
+        [-1, 1].forEach((sx) => cylX(0.03, 0.03, chrome, sx * 0.285, 0.45, 0.2, 12));
+        // 80mm lens: chrome mount, black barrel with a chrome shutter ring and a knurled focus ring
+        cylZ(0.215, 0.215, 0.03, chrome, 0, 0.255, 0.305, 36);
+        cylZ(0.185, 0.195, 0.10, black, 0, 0.255, 0.365, 36);
+        cylZ(0.205, 0.205, 0.055, chrome, 0, 0.255, 0.43, 36);   // shutter-speed / aperture ring
+        cylZ(0.19, 0.19, 0.09, black, 0, 0.255, 0.50, 36);
+        for (let k = 0; k < 18; k++) {                           // knurling on the focus ring
+          const a = (k / 18) * Math.PI * 2;
+          const rib = box(0.022, 0.022, 0.07, leather, Math.cos(a) * 0.192, 0.255 + Math.sin(a) * 0.192, 0.50);
+          rib.rotation.z = a;
+        }
+        cylZ(0.178, 0.178, 0.035, chrome, 0, 0.255, 0.558, 36);  // front filter rim
+        cylZ(0.15, 0.15, 0.03, black, 0, 0.255, 0.566, 36);
+        const glass = new THREE.Mesh(new THREE.CircleGeometry(0.122, 32), new THREE.MeshBasicMaterial({ color: 0x6fb6ee, fog: false }));
+        glass.position.set(0, 0.255, 0.583);
+        cam.add(glass);
+        const glint = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), new THREE.MeshBasicMaterial({ color: 0xe8f6ff, fog: false }));
+        glint.position.set(-0.045, 0.30, 0.585);
+        cam.add(glint);
+        cylZ(0.028, 0.028, 0.05, chrome, 0.2, 0.075, 0.31, 12);  // shutter release, lower front corner
+        cylZ(0.02, 0.02, 0.04, chromeDark, -0.21, 0.42, 0.305, 12); // flash sync / depth-of-field preview
+        // waist-level finder: four thin folding flaps standing open above the ground glass
+        const hoodMat = new THREE.MeshLambertMaterial({ color: 0x17191d, side: THREE.DoubleSide });
+        const screen = box(0.44, 0.012, 0.40, new THREE.MeshBasicMaterial({ color: 0xbfd9e6, fog: false }), 0, 0.575, 0.07);
+        screen.material.transparent = false;
+        const flap = (w, h, x, y, z, rx, rz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.014), hoodMat); m.position.set(x, y, z); m.rotation.set(rx || 0, 0, rz || 0); cam.add(m); return m; };
+        flap(0.46, 0.34, 0, 0.735, 0.275, 0.06);                 // front flap (tallest)
+        flap(0.46, 0.27, 0, 0.70, -0.135, -0.06);                // rear flap
+        [-1, 1].forEach((sx) => {
+          const side = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.27, 0.40), hoodMat);
+          side.position.set(sx * 0.226, 0.70, 0.07);
+          side.rotation.z = -sx * 0.05;
+          cam.add(side);
+        });
+        box(0.13, 0.13, 0.012, chromeDark, 0, 0.80, 0.262);      // flip-up magnifier on the front flap
+        // generous invisible hit box so the camera is easy to click / tap
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.4, 1.7), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.y = 1.7;
+        g.add(hit);
         return g;
       }
 
@@ -11259,6 +11407,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               planetScene.add(holder);
               holder.updateMatrixWorld(true);
               schoolObj = school;
+              schoolMesh = school;
               dir.copy(school.localToWorld(new THREE.Vector3(0.227, 0, -0.098))).normalize(); // centre of the court
             } else {
               dir.copy(SCHOOL_DIR);
@@ -11524,7 +11673,23 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               .applyQuaternion(group.quaternion.clone().invert());
             cam.rotation.y = Math.atan2(toCentre.x, toCentre.z);
             group.add(cam);
-            label.position.y = 6.2;
+            // No light pillar & no auto-open: click the camera (or press Space beside it) to enter the simulator
+            beam.visible = false;
+            halo.visible = false;
+            core.visible = false;
+            pool.visible = false;
+            ring.visible = false;
+            page.noBeacon = true;
+            page.noAutoOpen = true;
+            const stRing = new THREE.Mesh(
+              new THREE.RingGeometry(0.95, 1.12, 36),
+              new THREE.MeshBasicMaterial({ color: 0xfdba74, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, fog: false })
+            );
+            stRing.rotation.x = -Math.PI / 2;
+            stRing.position.y = 0.1;
+            group.add(stRing);
+            studioSpot = { idx: i, dir: dir.clone(), cam, ring: stRing };
+            label.position.y = 4.5;
           }
 
           if (page.app === 'practice') {
@@ -12252,83 +12417,102 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           mirrorSpot.ring = ring;
         })();
 
-        // ---- Wooden 2-Tier Bookshelf (placed in the grassy clearing left of the Taiwan cave entrance) ----
+        // ---- Library: a row of five wooden 2-tier bookshelves on the lawn in front of the school ----
         (() => {
-          const baseDir = caveDir(hillCave.sLand - 2.3, new THREE.Vector3());
-          // +CAVE_SIDE = left of cave mouth (toward Hong Kong); find a clear open grass spot near the tree left of the cave
-          const cand = new THREE.Vector3();
-          const offsets = [
-            [6.4, -0.6], [7.2, -1.2], [5.8, -1.6], [8.0, -0.4], [6.8, 0.4]
-          ];
-          let chosen = null;
-          for (let oi = 0; oi < offsets.length; oi++) {
-            const latOff = offsets[oi][0], fwdOff = offsets[oi][1];
-            const sDir = caveDir(hillCave.sLand - 2.3 + fwdOff, new THREE.Vector3());
-            const a = latOff / PLANET_R;
-            cand.copy(sDir).multiplyScalar(Math.cos(a)).addScaledVector(CAVE_SIDE, Math.sin(a)).normalize();
-            const h = terrainHeight(cand);
-            if (h < BEACH_TOP + 0.25) continue;
-            let clear = true;
-            for (let ti = 0; ti < treeSpots.length; ti++) {
-              if (Math.acos(clamp(cand.dot(treeSpots[ti].dir), -1, 1)) * PLANET_R < 2.2) { clear = false; break; }
-            }
-            if (clear) { chosen = { dir: cand.clone(), h }; break; }
-          }
-          if (!chosen) {
+          const SHELF_COUNT = 5, SHELF_PITCH = 1.84;
+          const row = new THREE.Group();           // row-local: +x = viewer's right, +z = toward the reader
+          if (schoolMesh && schoolMesh.parent) {
+            // laid out in the school's own (unscaled) frame so the row stands square to the building on the flat lawn
+            const lib = new THREE.Group();
+            lib.rotation.y = schoolMesh.rotation.y;
+            schoolMesh.parent.add(lib);
+            row.position.set(-11.15, 0, -1.3);
+            row.rotation.y = -Math.PI / 2;
+            lib.add(row);
+          } else {
+            const baseDir = caveDir(hillCave.sLand - 2.3, new THREE.Vector3());
             const a = 6.6 / PLANET_R;
-            cand.copy(baseDir).multiplyScalar(Math.cos(a)).addScaledVector(CAVE_SIDE, Math.sin(a)).normalize();
-            chosen = { dir: cand.clone(), h: Math.max(terrainHeight(cand), 0.9) };
+            const c = baseDir.clone().multiplyScalar(Math.cos(a)).addScaledVector(CAVE_SIDE, Math.sin(a)).normalize();
+            const face = CAVE_SEA.clone().negate().addScaledVector(c, CAVE_SEA.dot(c)).normalize();
+            const qUp = new THREE.Quaternion().setFromUnitVectors(UP, c);
+            const localFace = face.applyQuaternion(qUp.clone().invert());
+            row.position.copy(c).multiplyScalar(PLANET_R + Math.max(terrainHeight(c), 0.9));
+            row.quaternion.copy(qUp).multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(localFace.x, localFace.z)));
+            planetScene.add(row);
           }
-          const face = CAVE_SEA.clone().negate().addScaledVector(chosen.dir, CAVE_SEA.dot(chosen.dir)).normalize();
-          bookshelfSpot = { dir: chosen.dir, faceDir: face, h: chosen.h };
 
-          // Chunky warm-oak 2-tier 3D bookshelf matching user's reference image
-          const bg = new THREE.Group();
           const woodLight = new THREE.MeshLambertMaterial({ color: 0xe0ba8d });
           const woodMid = new THREE.MeshLambertMaterial({ color: 0xc99c6b });
           const woodDark = new THREE.MeshLambertMaterial({ color: 0x6f4a2e });
-          const addBox = (w, h, d, mat, x, y, z, rz) => {
-            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-            mesh.position.set(x, y, z);
-            if (rz) mesh.rotation.z = rz;
-            bg.add(mesh);
-            return mesh;
-          };
           const SW = 1.65, SH = 2.05, SD = 0.62, sideW = 0.20, shelfH = 0.16;
-          // Left & right chunky wooden side pillars
-          addBox(sideW, SH, SD, woodLight, -SW / 2 + sideW / 2, SH / 2, 0);
-          addBox(sideW, SH, SD, woodLight, SW / 2 - sideW / 2, SH / 2, 0);
-          // Back panel
-          addBox(SW - sideW, SH - 0.12, 0.08, woodDark, 0, SH / 2, -SD / 2 + 0.06);
-          // Bottom, middle & top shelves
-          addBox(SW - sideW * 1.6, shelfH, SD * 0.92, woodMid, 0, shelfH / 2 + 0.02, 0);
-          addBox(SW - sideW * 1.6, shelfH, SD * 0.92, woodMid, 0, SH * 0.50, 0);
-          addBox(SW - sideW * 1.6, shelfH, SD * 0.92, woodLight, 0, SH - shelfH / 2 - 0.02, 0);
+          const topY = SH * 0.50 + shelfH / 2, botY = shelfH + 0.02;
+          const shelves = [];
+          for (let si = 0; si < SHELF_COUNT; si++) {
+            const bg = new THREE.Group();
+            bg.position.x = (si - (SHELF_COUNT - 1) / 2) * SHELF_PITCH;
+            row.add(bg);
+            shelves.push(bg);
+            const addBox = (w, h, d, mat, x, y, z, rz) => {
+              const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+              mesh.position.set(x, y, z);
+              if (rz) mesh.rotation.z = rz;
+              bg.add(mesh);
+              return mesh;
+            };
+            // chunky side pillars, back panel, bottom / middle / top shelves
+            addBox(sideW, SH, SD, woodLight, -SW / 2 + sideW / 2, SH / 2, 0);
+            addBox(sideW, SH, SD, woodLight, SW / 2 - sideW / 2, SH / 2, 0);
+            addBox(SW - sideW, SH - 0.12, 0.08, woodDark, 0, SH / 2, -SD / 2 + 0.06);
+            addBox(SW - sideW * 1.6, shelfH, SD * 0.92, woodMid, 0, shelfH / 2 + 0.02, 0);
+            addBox(SW - sideW * 1.6, shelfH, SD * 0.92, woodMid, 0, SH * 0.50, 0);
+            addBox(SW - sideW * 1.6, shelfH, SD * 0.92, woodLight, 0, SH - shelfH / 2 - 0.02, 0);
+            if (si === 0) {
+              // the first (left) shelf keeps Johnny's own novels
+              const bOrange = new THREE.MeshLambertMaterial({ color: 0xb84c14 });
+              const bAmber = new THREE.MeshLambertMaterial({ color: 0xe3a435 });
+              const bCream = new THREE.MeshLambertMaterial({ color: 0xdfd8b8 });
+              const bGold = new THREE.MeshLambertMaterial({ color: 0xc4a747 });
+              addBox(0.16, 0.64, 0.44, bOrange, -0.48, topY + 0.32, 0.02);
+              addBox(0.16, 0.64, 0.44, new THREE.MeshLambertMaterial({ color: 0x2b6c88 }), -0.31, topY + 0.32, 0.02);
+              addBox(0.16, 0.64, 0.44, bOrange, -0.14, topY + 0.32, 0.02);
+              addBox(0.14, 0.60, 0.42, bAmber, 0.16, topY + 0.30, 0.02, 0.32);
+              addBox(0.14, 0.64, 0.42, bAmber, 0.46, topY + 0.32, 0.02, -0.06);
+              for (let k = 0; k < 4; k++) addBox(0.11, 0.50, 0.40, bCream, -0.50 + k * 0.12, botY + 0.25, 0.02, k === 3 ? -0.09 : 0);
+              for (let k = 0; k < 3; k++) addBox(0.16, 0.66, 0.42, bGold, 0.12 + k * 0.17, botY + 0.33, 0.02);
+            }
+          }
 
-          // Top shelf books (burnt orange 《深夜過境》 + warm amber leaning books)
-          const bOrange = new THREE.MeshLambertMaterial({ color: 0xb84c14 });
-          const bAmber = new THREE.MeshLambertMaterial({ color: 0xe3a435 });
-          const bCream = new THREE.MeshLambertMaterial({ color: 0xdfd8b8 });
-          const bGold = new THREE.MeshLambertMaterial({ color: 0xc4a747 });
-          const topY = SH * 0.50 + shelfH / 2;
-          addBox(0.16, 0.64, 0.44, bOrange, -0.48, topY + 0.32, 0.02);
-          addBox(0.16, 0.64, 0.44, new THREE.MeshLambertMaterial({ color: 0x2b6c88 }), -0.31, topY + 0.32, 0.02);
-          addBox(0.16, 0.64, 0.44, bOrange, -0.14, topY + 0.32, 0.02);
-          addBox(0.14, 0.60, 0.42, bAmber, 0.16, topY + 0.30, 0.02, 0.32);
-          addBox(0.14, 0.64, 0.42, bAmber, 0.46, topY + 0.32, 0.02, -0.06);
-          // Bottom shelf books (cream-white small set + gold tall set)
-          const botY = shelfH + 0.02;
-          for (let k = 0; k < 4; k++) addBox(0.11, 0.50, 0.40, bCream, -0.50 + k * 0.12, botY + 0.25, 0.02, k === 3 ? -0.09 : 0);
-          for (let k = 0; k < 3; k++) addBox(0.16, 0.66, 0.42, bGold, 0.12 + k * 0.17, botY + 0.33, 0.02);
+          // Uploaded works appear as books, filling the row from the right-hand shelf leftwards
+          const worksGroup = new THREE.Group();
+          row.add(worksGroup);
+          const workGeo = new THREE.BoxGeometry(0.16, 0.62, 0.44), bandGeo = new THREE.BoxGeometry(0.165, 0.05, 0.445);
+          const bandMat = new THREE.MeshLambertMaterial({ color: 0xf3e7d3 });
+          const renderWorks = (colors) => {
+            while (worksGroup.children.length) {
+              const m = worksGroup.children.pop();
+              if (m.material && m.material !== bandMat) m.material.dispose();
+            }
+            colors.slice(0, (SHELF_COUNT - 1) * 12).forEach((col, k) => {
+              const shelfIdx = SHELF_COUNT - 1 - Math.floor(k / 12), slot = k % 12;
+              const x = shelves[shelfIdx].position.x + 0.5 - (slot % 6) * 0.2;
+              const y = (slot < 6 ? topY : botY) + 0.31;
+              const book = new THREE.Mesh(workGeo, new THREE.MeshLambertMaterial({ color: new THREE.Color(col) }));
+              book.position.set(x, y, 0.02);
+              worksGroup.add(book);
+              const band = new THREE.Mesh(bandGeo, bandMat);
+              band.position.set(x, y + 0.2, 0.02);
+              worksGroup.add(band);
+            });
+          };
 
-          // Subtle warm ground ring in front of bookshelf
+          // Subtle warm ground ring in front of the middle shelf
           const bRing = new THREE.Mesh(
             new THREE.RingGeometry(0.76, 0.92, 32),
             new THREE.MeshBasicMaterial({ color: 0xf4cfa0, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
           );
           bRing.rotation.x = -Math.PI / 2;
-          bRing.position.set(0, 0.06, 0.98);
-          bg.add(bRing);
+          bRing.position.set(0, 0.06, 1.05);
+          row.add(bRing);
 
           // Floating label matching landmark style
           const blCv = document.createElement('canvas');
@@ -12345,17 +12529,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           bLabel.renderOrder = 5;
           bLabel.scale.set(6.0, 1.12, 1);
           bLabel.position.set(0, 3.05, 0);
-          bg.add(bLabel);
+          row.add(bLabel);
 
-          const qUp = new THREE.Quaternion().setFromUnitVectors(UP, bookshelfSpot.dir);
-          const localFace = bookshelfSpot.faceDir.clone().applyQuaternion(qUp.clone().invert());
-          const yaw = Math.atan2(localFace.x, localFace.z);
-          bg.position.copy(bookshelfSpot.dir).multiplyScalar(PLANET_R + bookshelfSpot.h);
-          bg.quaternion.copy(qUp).multiply(new THREE.Quaternion().setFromAxisAngle(UP, yaw));
-          planetScene.add(bg);
-          treeColliders.push({ dir: bookshelfSpot.dir.clone(), cos: Math.cos(0.95 / PLANET_R) });
-          bookshelfSpot.mesh = bg;
-          bookshelfSpot.ring = bRing;
+          planetScene.updateMatrixWorld(true);
+          const worldDir = (x, z) => row.localToWorld(new THREE.Vector3(x, 0, z)).normalize();
+          const centreDir = worldDir(0, 0);
+          const shelfDirs = shelves.map((sh) => worldDir(sh.position.x, 0));
+          const frontDirs = shelves.map((sh) => worldDir(sh.position.x, 1.05));
+          shelfDirs.forEach((sd) => treeColliders.push({ dir: sd, cos: Math.cos(0.95 / PLANET_R) }));
+          bookshelfSpot = {
+            dir: centreDir, faceDir: worldDir(0, 1).sub(centreDir).normalize(), h: terrainHeight(centreDir), mesh: row, ring: bRing, renderWorks,
+            near: (pos) => frontDirs.some((fd) => surfDist(pos, fd) < 2.3) || shelfDirs.some((sd) => surfDist(pos, sd) < 2.6)
+          };
         })();
 
         for (let v = 0; v < TREE_VARIANTS; v++) {
@@ -12547,7 +12732,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           } else if (onSchoolIsland(d)) continue;
           const h = terrainHeight(d);
           const hb = h - hillHeight(d);
-          if (hb < BEACH_TOP + 0.12 || hb > 3.2) continue;
+          if (hb < BEACH_TOP + 0.12 || hb > (onSchoolIsland(d) ? 4.4 : 3.2)) continue;   // the school's flat lawn rises toward its rim
           if (insideSchoolYard && insideSchoolYard(d)) continue;
           if (cliffFactor(d) > 0.02 && hillDome(d) > 0.8) continue;   // bare rock on the cliff
           if (inCaveApproach(d)) continue;                             // keep the dirt approach path clear of grass
@@ -14547,6 +14732,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           curWeight += 90;
 
           ch.blocks.forEach((b) => {
+            if (b.t === 'img') {
+              if (curWeight > 95) flushPage();
+              curBlocks.push(b);
+              curWeight += 250;
+              return;
+            }
             if (b.t === 'hr') {
               if (curWeight > PAGE_BUDGET - 45) flushPage();
               curBlocks.push(b);
@@ -14628,6 +14819,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             if (b.t === 'header') {
               if (b.vol) html += `<div class="bk-vol">${escapeBookHtml(b.vol)}</div>`;
               html += `<h3 class="bk-ch">${escapeBookHtml(b.title)}</h3>`;
+            } else if (b.t === 'img') {
+              if (WORK_IMG_RE.test(b.src || '')) html += `<img class="bk-img" src="${b.src}" alt="">`;
             } else if (b.t === 'hr') {
               html += `<div class="bk-hr">· · ·</div>`;
             } else if (b.t === 'q') {
@@ -14711,10 +14904,115 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         openBookshelfModal();
       }
       function closeAllBookModals() {
+        if (typeof closeWorkUpload === 'function' && workUploadOpen) closeWorkUpload();
         bookReaderOpen = false;
         bookshelfModalOpen = false;
         if (bookModalEl) { bookModalEl.classList.remove('is-open'); bookModalEl.setAttribute('aria-hidden', 'true'); }
         if (shelfModalEl) { shelfModalEl.classList.remove('is-open'); shelfModalEl.setAttribute('aria-hidden', 'true'); }
+      }
+      // ---- Shared works: visitors upload their own work; it fills the four right-hand shelves starting from the right ----
+      const WORK_SHELVES = 4, WORKS_PER_SHELF = 12, WORKS_MAX = WORK_SHELVES * WORKS_PER_SHELF;
+      const WORK_TEXT_MAX = 6000, WORK_IMG_MAX = 96000;
+      const WORK_IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+      const WORK_COLORS = ['#b84c14', '#2b6c88', '#3f7d4e', '#7a4a8c', '#c2892b', '#a23b4a', '#3a4a6b', '#5b5f66'];
+      const sharedWorks = new Map();   // uid -> work, in upload order
+      const myWorkKeys = new Map();    // uid -> owner key (only for works uploaded from this browser)
+      function sanitizeWork(w) {
+        if (!w || typeof w !== 'object') return null;
+        const uid = String(w.uid || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+        const title = String(w.title || '').trim().slice(0, 24);
+        if (!uid || !title) return null;
+        const img = (typeof w.img === 'string' && w.img.length <= WORK_IMG_MAX && WORK_IMG_RE.test(w.img)) ? w.img : '';
+        const text = String(w.text || '').slice(0, WORK_TEXT_MAX);
+        if (!img && !text.trim()) return null;
+        return {
+          uid, title, text, img,
+          author: String(w.author || '').trim().slice(0, 18) || '旅人',
+          desc: String(w.desc || '').trim().slice(0, 80),
+          color: /^#[0-9a-fA-F]{6}$/.test(w.color || '') ? w.color : WORK_COLORS[0],
+          ts: Number(w.ts) || Date.now()
+        };
+      }
+      function saveMyWorks() {
+        try {
+          const mine = [];
+          sharedWorks.forEach((w) => { if (myWorkKeys.has(w.uid)) mine.push({ ...w, key: myWorkKeys.get(w.uid) }); });
+          localStorage.setItem('jc_my_works', JSON.stringify(mine));
+          return true;
+        } catch (_) { return false; }
+      }
+      function loadMyWorks() {
+        try {
+          const arr = JSON.parse(localStorage.getItem('jc_my_works') || '[]');
+          if (Array.isArray(arr)) arr.forEach((raw) => {
+            const w = sanitizeWork(raw);
+            if (w && raw.key) { sharedWorks.set(w.uid, w); myWorkKeys.set(w.uid, String(raw.key).slice(0, 40)); }
+          });
+        } catch (_) {}
+      }
+      function workToBook(w) {
+        const blocks = [];
+        if (w.img) blocks.push({ t: 'img', src: w.img });
+        w.text.split(/\r?\n+/).forEach((line) => {
+          const t = line.trim();
+          for (let i = 0; i < t.length; i += 260) blocks.push({ t: 'p', s: t.slice(i, i + 260) });
+        });
+        return {
+          id: 'work_' + w.uid, title: w.title, subtitle: '作者 ' + w.author, author: w.author,
+          desc: w.desc || '訪客分享作品', spineColor: w.color, spineAccent: '#f3e7d3', spineText: '#fff7ea',
+          chapters: [{ vol: '', title: w.title, blocks }]
+        };
+      }
+      function visibleWorks() {        // newest WORKS_MAX works, oldest first (the oldest sits furthest right)
+        return Array.from(sharedWorks.values()).sort((a, b) => a.ts - b.ts).slice(-WORKS_MAX);
+      }
+      function refreshWorks3D() {
+        if (bookshelfSpot && bookshelfSpot.renderWorks) bookshelfSpot.renderWorks(visibleWorks().map((w) => w.color));
+      }
+      function mpSendWork(w) {
+        if (typeof mpState === 'undefined' || !mpState || !mpState.connected || typeof mpSendRaw !== 'function') return;
+        mpSendRaw({ type: 'workUpsert', from: mpState.myId, ...w, key: myWorkKeys.get(w.uid) || undefined });
+      }
+      function mpSendMyWorks() { sharedWorks.forEach((w) => { if (myWorkKeys.has(w.uid)) mpSendWork(w); }); }
+      function mpSendAllWorksTo(conn) {   // P2P host hands the whole shelf to a guest that just joined
+        sharedWorks.forEach((w) => { try { conn.send({ type: 'workUpsert', from: mpState.myId, ...w }); } catch (_) {} });
+      }
+      function applyRemoteWorkUpsert(msg) {
+        const w = sanitizeWork(msg);
+        if (!w) return;
+        sharedWorks.set(w.uid, w);
+        populateBookshelfUI();
+        refreshWorks3D();
+      }
+      function applyRemoteWorkRemove(uid) {
+        if (!sharedWorks.has(uid) || myWorkKeys.has(uid)) return;
+        sharedWorks.delete(uid);
+        populateBookshelfUI();
+        refreshWorks3D();
+      }
+      function worksResetToLocal() {     // leaving a room: keep only the works uploaded from this browser
+        Array.from(sharedWorks.keys()).forEach((uid) => { if (!myWorkKeys.has(uid)) sharedWorks.delete(uid); });
+        populateBookshelfUI();
+        refreshWorks3D();
+      }
+      function removeMyWork(uid) {
+        const key = myWorkKeys.get(uid);
+        if (!key) return;
+        sharedWorks.delete(uid);
+        myWorkKeys.delete(uid);
+        saveMyWorks();
+        if (typeof mpState !== 'undefined' && mpState && mpState.connected && typeof mpSendRaw === 'function') mpSendRaw({ type: 'workRemove', from: mpState.myId, uid, key });
+        populateBookshelfUI();
+        refreshWorks3D();
+      }
+
+      const shelfRowEl = document.getElementById('shelf-row');
+      function fitShelfRow() {
+        if (!shelfRowEl) return;
+        shelfRowEl.style.zoom = '1';
+        const avail = Math.min(window.innerWidth * 0.96, 1840) - 8;
+        const z = clamp(avail / shelfRowEl.scrollWidth, 0.56, 1);
+        shelfRowEl.style.zoom = String(z);
       }
       function populateBookshelfUI() {
         if (!shelfTier0El || !shelfTier1El) return;
@@ -14727,42 +15025,216 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           d.innerHTML = '<span></span><span></span>';
           return d;
         };
-        BOOKSHELF_BOOKS.forEach((book) => {
+        const defaultInfo = '<div><strong>📚 作品書架</strong><span>點擊任一本書的書背即可翻開閱讀 · 右邊四個書架可上傳分享作品 · Esc 返回星球</span></div>';
+        if (shelfInfoEl) shelfInfoEl.innerHTML = defaultInfo;
+        const makeBookBtn = (book, work) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'shelf-book';
+          btn.className = 'shelf-book' + (work ? ' work' : '') + (work && myWorkKeys.has(work.uid) ? ' mine' : '');
           btn.style.background = `linear-gradient(90deg, ${book.spineColor} 0%, ${book.spineColor}e6 78%, rgba(0,0,0,0.32) 100%)`;
           btn.style.color = book.spineText || '#fff';
           btn.title = `取出閱讀《${book.title}》`;
-          btn.innerHTML = `<span class="shelf-book-band" style="background:${book.spineAccent || '#f5e8d0'}"></span><span class="shelf-book-title">${escapeBookHtml(book.title)}</span><span class="shelf-book-band" style="background:${book.spineAccent || '#f5e8d0'}"></span>`;
-          btn.addEventListener('mouseenter', () => {
-            if (shelfInfoEl) shelfInfoEl.innerHTML = `<div><strong>《${escapeBookHtml(book.title)}》 ${escapeBookHtml(book.subtitle || '')}</strong><span>${escapeBookHtml(book.desc || '')} · 點擊書本翻開閱讀</span></div>`;
-          });
+          const band = () => { const b = document.createElement('span'); b.className = 'shelf-book-band'; b.style.background = book.spineAccent || '#f5e8d0'; return b; };
+          const t = document.createElement('span');
+          t.className = 'shelf-book-title';
+          t.textContent = work ? book.title.slice(0, 7) : book.title;
+          btn.append(band(), t, band());
+          const showInfo = () => {
+            if (!shelfInfoEl) return;
+            shelfInfoEl.innerHTML = '';
+            const box = document.createElement('div'), st = document.createElement('strong'), sp = document.createElement('span');
+            st.textContent = `《${book.title}》 ${book.subtitle || ''}`;
+            sp.textContent = `${book.desc || ''} · 點擊書本翻開閱讀`;
+            box.append(st, sp);
+            if (work && myWorkKeys.has(work.uid)) {
+              const rm = document.createElement('button');
+              rm.type = 'button';
+              rm.className = 'work-remove-btn';
+              rm.textContent = '🗑 移除我的作品';
+              rm.addEventListener('click', () => { if (window.confirm(`確定從書架移除《${work.title}》？`)) removeMyWork(work.uid); });
+              box.append(rm);
+            }
+            shelfInfoEl.append(box);
+          };
+          btn.addEventListener('mouseenter', showInfo);
+          btn.addEventListener('focus', showInfo);
           btn.addEventListener('click', () => openBookReader(book, btn));
-          (book.shelf === 1 ? shelfTier1El : shelfTier0El).appendChild(btn);
+          return btn;
+        };
+        BOOKSHELF_BOOKS.forEach((book) => {
+          (book.shelf === 1 ? shelfTier1El : shelfTier0El).appendChild(makeBookBtn(book, null));
         });
-        // Decorative companion volumes filling out the wooden shelf (matching reference image; easily replaced as more books arrive)
+        // Decorative companion volumes filling out the first wooden shelf
         shelfTier0El.append(
-          makeDecor(36, 124, '#9b3e0e', false),
           makeDecor(32, 114, '#e3a532', true),
           makeDecor(34, 122, '#d89828', false)
         );
         shelfTier1El.append(
           makeDecor(28, 96, '#ddd6b8', false),
-          makeDecor(28, 96, '#d6cfb0', false),
-          makeDecor(28, 96, '#d0c8a8', false),
           makeDecor(40, 122, '#c8ac4b', false),
-          makeDecor(40, 122, '#bea140', false),
-          makeDecor(40, 122, '#b59738', false)
+          makeDecor(40, 122, '#bea140', false)
         );
+        // Four open shelves for shared works: the first upload takes the far-right slot and later ones line up leftwards
+        if (shelfRowEl) {
+          shelfRowEl.querySelectorAll('.wood-case.works').forEach((el) => el.remove());
+          const tiers = [];
+          for (let ci = 0; ci < WORK_SHELVES; ci++) {
+            const wc = document.createElement('div');
+            wc.className = 'wood-case works';
+            const tag = document.createElement('div');
+            tag.className = 'wood-case-tag';
+            tag.textContent = ci === WORK_SHELVES - 1 ? '分享作品 · 由右邊開始排列' : '分享作品';
+            wc.append(tag);
+            for (let ti = 0; ti < 2; ti++) {
+              const tier = document.createElement('div');
+              tier.className = 'wood-tier works';
+              wc.append(tier);
+              tiers[ci * 2 + ti] = tier;
+            }
+            shelfRowEl.append(wc);
+          }
+          visibleWorks().forEach((w, k) => {
+            const caseIdx = WORK_SHELVES - 1 - Math.floor(k / WORKS_PER_SHELF), tierIdx = (k % WORKS_PER_SHELF) < 6 ? 0 : 1;
+            tiers[caseIdx * 2 + tierIdx].append(makeBookBtn(workToBook(w), w));
+          });
+        }
+        if (bookshelfModalOpen) fitShelfRow();
       }
+      loadMyWorks();
       populateBookshelfUI();
+      refreshWorks3D();
+
+      // ---- Upload dialog ----
+      const workModalEl = document.getElementById('work-upload-modal');
+      const workFormEl = document.getElementById('work-upload-form');
+      const workMsgEl = document.getElementById('work-upload-msg');
+      const workColorsEl = document.getElementById('work-colors');
+      const workImgNameEl = document.getElementById('work-img-name');
+      let workUploadOpen = false, workColor = WORK_COLORS[0], workImgData = '';
+      WORK_COLORS.forEach((c, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'work-color' + (i === 0 ? ' sel' : '');
+        b.style.background = c;
+        b.setAttribute('aria-label', '書背顏色 ' + (i + 1));
+        b.addEventListener('click', () => {
+          workColor = c;
+          workColorsEl.querySelectorAll('.work-color').forEach((el) => el.classList.toggle('sel', el === b));
+        });
+        if (workColorsEl) workColorsEl.append(b);
+      });
+      function openWorkUpload() {
+        if (!workModalEl) return;
+        workUploadOpen = true;
+        if (workMsgEl) workMsgEl.textContent = '';
+        const au = document.getElementById('work-author');
+        if (au && !au.value) { try { au.value = localStorage.getItem('jc_work_author') || ''; } catch (_) {} }
+        workModalEl.classList.add('is-open');
+        workModalEl.setAttribute('aria-hidden', 'false');
+        const ti = document.getElementById('work-title');
+        if (ti) setTimeout(() => ti.focus(), 60);
+      }
+      function closeWorkUpload() {
+        workUploadOpen = false;
+        if (workModalEl) { workModalEl.classList.remove('is-open'); workModalEl.setAttribute('aria-hidden', 'true'); }
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      }
+      // Shrink an image until its data URL fits the sharing limit
+      function compressWorkImage(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file), im = new Image();
+          im.onload = () => {
+            URL.revokeObjectURL(url);
+            const cv = document.createElement('canvas'), g = cv.getContext('2d');
+            let out = '';
+            for (const maxDim of [720, 600, 480, 380, 300]) {
+              const k = Math.min(1, maxDim / Math.max(im.naturalWidth, im.naturalHeight));
+              cv.width = Math.max(1, Math.round(im.naturalWidth * k));
+              cv.height = Math.max(1, Math.round(im.naturalHeight * k));
+              g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+              g.drawImage(im, 0, 0, cv.width, cv.height);
+              for (const q of [0.82, 0.68, 0.54]) {
+                out = cv.toDataURL('image/jpeg', q);
+                if (out.length <= WORK_IMG_MAX) return resolve(out);
+              }
+            }
+            reject(new Error('too large'));
+          };
+          im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
+          im.src = url;
+        });
+      }
+      const workOpenBtn = document.getElementById('work-upload-open');
+      if (workOpenBtn) workOpenBtn.addEventListener('click', openWorkUpload);
+      ['work-upload-cancel', 'work-upload-cancel2'].forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener('click', closeWorkUpload); });
+      if (workModalEl) workModalEl.addEventListener('click', (e) => { if (e.target === workModalEl) closeWorkUpload(); });
+      const workTextFileEl = document.getElementById('work-text-file');
+      if (workTextFileEl) workTextFileEl.addEventListener('change', () => {
+        const f = workTextFileEl.files && workTextFileEl.files[0];
+        if (!f) return;
+        f.text().then((txt) => {
+          const ta = document.getElementById('work-text'), ti = document.getElementById('work-title');
+          ta.value = txt.slice(0, WORK_TEXT_MAX);
+          if (ti && !ti.value) ti.value = f.name.replace(/\.[^.]+$/, '').slice(0, 24);
+          if (workMsgEl) workMsgEl.textContent = txt.length > WORK_TEXT_MAX ? `文字超過 ${WORK_TEXT_MAX} 字，已截取前段。` : '';
+        }).catch(() => { if (workMsgEl) workMsgEl.textContent = '無法讀取這個文字檔。'; });
+        workTextFileEl.value = '';
+      });
+      const workImgFileEl = document.getElementById('work-img-file');
+      if (workImgFileEl) workImgFileEl.addEventListener('change', () => {
+        const f = workImgFileEl.files && workImgFileEl.files[0];
+        if (!f) return;
+        compressWorkImage(f).then((data) => {
+          workImgData = data;
+          if (workImgNameEl) workImgNameEl.textContent = '✓ ' + f.name;
+          const ti = document.getElementById('work-title');
+          if (ti && !ti.value) ti.value = f.name.replace(/\.[^.]+$/, '').slice(0, 24);
+          if (workMsgEl) workMsgEl.textContent = '';
+        }).catch(() => {
+          workImgData = '';
+          if (workImgNameEl) workImgNameEl.textContent = '';
+          if (workMsgEl) workMsgEl.textContent = '這張圖片無法使用，請換一張。';
+        });
+        workImgFileEl.value = '';
+      });
+      if (workFormEl) workFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = (id) => (document.getElementById(id).value || '');
+        const uid = 'wk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        const w = sanitizeWork({ uid, title: val('work-title'), author: val('work-author'), desc: val('work-desc'), text: val('work-text'), img: workImgData, color: workColor, ts: Date.now() });
+        if (!w) { if (workMsgEl) workMsgEl.textContent = '請填寫作品名稱，並加入文字內容或一張圖片。'; return; }
+        const mineCount = Array.from(sharedWorks.keys()).filter((id) => myWorkKeys.has(id)).length;
+        if (mineCount >= 12) { if (workMsgEl) workMsgEl.textContent = '每人最多上傳 12 件作品，請先移除舊作品。'; return; }
+        sharedWorks.set(w.uid, w);
+        myWorkKeys.set(w.uid, Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+        const saved = saveMyWorks();
+        try { localStorage.setItem('jc_work_author', w.author); } catch (_) {}
+        mpSendWork(w);
+        populateBookshelfUI();
+        refreshWorks3D();
+        workFormEl.reset();
+        workImgData = '';
+        if (workImgNameEl) workImgNameEl.textContent = '';
+        closeWorkUpload();
+        const scroller = shelfRowEl && shelfRowEl.parentElement;
+        if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+        if (shelfInfoEl) {
+          shelfInfoEl.innerHTML = '';
+          const box = document.createElement('div'), st = document.createElement('strong'), sp = document.createElement('span');
+          st.textContent = `《${w.title}》已放上書架`;
+          sp.textContent = saved ? '同一個星球上的朋友現在都能翻閱。' : '瀏覽器儲存空間不足，重新整理後這件作品可能不會保留。';
+          box.append(st, sp);
+          shelfInfoEl.append(box);
+        }
+      });
+      window.addEventListener('resize', () => { if (bookshelfModalOpen) fitShelfRow(); });
       function openBookshelfModal() {
         if (!shelfModalEl) return;
         bookshelfModalOpen = true;
         heldKeys.clear();
         shelfModalEl.classList.add('is-open');
         shelfModalEl.setAttribute('aria-hidden', 'false');
+        fitShelfRow();
       }
       const shelfCloseBtn = document.getElementById('bookshelf-close');
       const bookBackBtn = document.getElementById('book-back-shelf');
@@ -16200,11 +16672,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const log = nearestLog(1.9);
         if (log) return { kind: 'pick', log };
         if (mirrorSpot && surfDist(hero.pos, mirrorSpot.dir) < 3.1) return { kind: 'mirror' };
-        if (bookshelfSpot && surfDist(hero.pos, bookshelfSpot.dir) < 3.3) return { kind: 'bookshelf' };
+        if (bookshelfSpot && bookshelfSpot.near(hero.pos)) return { kind: 'bookshelf' };
         if (coffeeSpot && (surfDist(hero.pos, coffeeSpot.dir) < 3.2 || surfDist(hero.pos, coffeeSpot.shedDir) < 4.0)) return { kind: 'coffee' };
         if (workshopSpot && (surfDist(hero.pos, workshopSpot.dir) < 3.2 || surfDist(hero.pos, workshopSpot.benchDir) < 3.8)) return { kind: 'workshop' };
         if (lighthouseSpot && surfDist(hero.pos, lighthouseSpot.dir) < 2.8) return { kind: 'lighthouse' };
         if (practiceSpot && (surfDist(hero.pos, practiceSpot.dir) < 2.8 || surfDist(hero.pos, practiceSpot.targetDir) < 3.1)) return { kind: 'practice' };
+        if (studioSpot && surfDist(hero.pos, studioSpot.dir) < 2.7) return { kind: 'studio' };
         if (cliffAhead()) return { kind: 'jump' };
         const tree = nearestTree(2.4);
         if (tree) return { kind: 'shake', tree };
@@ -16268,6 +16741,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (lighthouseSpot) openLifePage(lighthouseSpot.idx);
         } else if (act.kind === 'practice') {
           if (practiceSpot) openLifePage(practiceSpot.idx);
+        } else if (act.kind === 'studio') {
+          if (studioSpot) openLifePage(studioSpot.idx);
         } else if (act.kind === 'slash') {
           if (typeof performOutfitPrimarySkill === 'function') performOutfitPrimarySkill();
           else performWarriorSlash();
@@ -16306,6 +16781,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (performance.now() - tapStart.t > 350 || Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 7) return;
         const rect = oceanCanvas.getBoundingClientRect();
         treeRay.setFromCamera({ x: ((e.clientX - rect.left) / rect.width) * 2 - 1, y: -((e.clientY - rect.top) / rect.height) * 2 + 1 }, planetCamera);
+        // Click the camera on its tripod to enter the Photography simulator
+        if (studioSpot && !mirrorModalOpen && !bookshelfModalOpen && !bookReaderOpen && !petModalOpen && !coffeeBarOpen && !workshopOpen && !hero.inCave && hero.mode === 'walk') {
+          if (treeRay.intersectObject(studioSpot.cam, true).length > 0) {
+            if (surfDist(hero.pos, studioSpot.dir) < 9) openLifePage(studioSpot.idx);
+            else heroBubble.show('走近相機再點擊進入攝影模擬器！', 1.6);
+            return;
+          }
+        }
         // Mouse click on squirrel pet to interact (replaces Space key interaction)
         if (!mirrorModalOpen && !bookshelfModalOpen && !bookReaderOpen && !petModalOpen && !coffeeBarOpen && !workshopOpen && !hero.inCave && petSprite && petSprite.visible) {
           let hitPet = treeRay.intersectObject(petSprite, false).length > 0;
@@ -16438,6 +16921,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return;
         }
         if (bookshelfModalOpen) {
+          if (workUploadOpen) {
+            e.stopImmediatePropagation();
+            if (e.key === 'Escape') { e.preventDefault(); closeWorkUpload(); }
+            return;
+          }
           if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeAllBookModals(); return; }
           if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && BOOKSHELF_BOOKS.length) openBookReader(BOOKSHELF_BOOKS[0], shelfTier0El && shelfTier0El.querySelector('.shelf-book')); return; }
           return;
@@ -16650,6 +17138,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
         if (lighthouseSpot && lighthouseSpot.ring) lighthouseSpot.ring.material.opacity = 0.30 + 0.18 * Math.sin(elapsed * 2.5 + 0.6);
         if (practiceSpot && practiceSpot.ring) practiceSpot.ring.material.opacity = 0.30 + 0.18 * Math.sin(elapsed * 2.5 + 1.8);
+        if (studioSpot && studioSpot.ring) studioSpot.ring.material.opacity = 0.30 + 0.18 * Math.sin(elapsed * 2.5 + 0.6);
         const skillHint = (typeof getOutfitSkillPrompt === 'function') ? getOutfitSkillPrompt() : '空白鍵 揮劍斬擊鱷魚';
         const treeShakeHint = (act && act.kind === 'shake' && act.tree)
           ? ((act.tree.regenTimer || 0) > 0
@@ -16663,7 +17152,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const nm = c.craftName ? `「${c.craftName}」` : (r ? r.name : '自訂擺飾');
           return `${r ? r.icon + ' ' : '🎨 '}${st}${nm}`;
         };
-        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '放置 ' + craftTitle(carried)} · R 旋轉 90° · Del 清除` : carryingBlock ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊方格'} · R 換木紋（${MC_STYLE_NAMES[carried.blockStyle || 0]}）· Del 清除` : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `空白鍵 拿起木頭方塊（${MC_STYLE_NAMES[act.log.blockStyle || 0]}）` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
+        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '放置 ' + craftTitle(carried)} · R 旋轉 90° · Del 清除` : carryingBlock ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊方格'} · R 換木紋（${MC_STYLE_NAMES[carried.blockStyle || 0]}）· Del 清除` : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `空白鍵 拿起木頭方塊（${MC_STYLE_NAMES[act.log.blockStyle || 0]}）` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
         let text = baseText;
         if (typeof activeVehicle !== 'undefined' && activeVehicle) {
           const armed = activeVehicle.craftTraits && activeVehicle.craftTraits.barrels > 0;
@@ -16687,7 +17176,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       // ?debug=1 exposes the planet state for testing
       // The planet is the opening screen (add ?world=space to open on the starfield instead)
       if (new URLSearchParams(window.location.search).get('world') !== 'space') setOceanView(true);
-      if (new URLSearchParams(window.location.search).get('debug') === '1') window.__planet = { hillCave, caveS, caveFloorH, cliffFactor, CLIFF_SEA, HILL_DIR, cliffAhead, dive3, shakeTrees, logs, doAction, shakeTree, jelly, getCarried: () => carried, openLifePage, SCHOOL_DIR, getBridge: () => bridge, hero, landmarks, stampWear, wearTexture, planetRenderer, getGrass: () => grassMesh, wearValues, footprints, terrainBase, BEACH_TOP, CONTINENT_DIR, treeColliders, getPier: () => pier, terrainHeight, groundHeight };
+      if (new URLSearchParams(window.location.search).get('debug') === '1') window.__planet = { planetScene, planetCamera, getSchool: () => schoolMesh, getBookshelf: () => bookshelfSpot, getStudio: () => studioSpot, hillCave, caveS, caveFloorH, cliffFactor, CLIFF_SEA, HILL_DIR, cliffAhead, dive3, shakeTrees, logs, doAction, shakeTree, jelly, getCarried: () => carried, openLifePage, SCHOOL_DIR, getBridge: () => bridge, hero, landmarks, stampWear, wearTexture, planetRenderer, getGrass: () => grassMesh, wearValues, footprints, terrainBase, BEACH_TOP, CONTINENT_DIR, treeColliders, getPier: () => pier, terrainHeight, groundHeight };
 
       function resizeOceanCanvas() {
         if (!planetRenderer) return;
@@ -21378,6 +21867,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           applyRemoteCraftUpsert(msg);
         } else if (msg.type === 'craftRemove') {
           applyRemoteCraftRemove(msg.uid);
+        } else if (msg.type === 'workUpsert') {
+          applyRemoteWorkUpsert(msg);
+        } else if (msg.type === 'workRemove') {
+          applyRemoteWorkRemove(String(msg.uid || ''));
         } else if (msg.type === 'flowerUpsert' || msg.type === 'flower') {
           applyRemoteFlower(msg);
         } else if (msg.type === 'treeShake' && typeof msg.treeIdx === 'number') {
@@ -21528,9 +22021,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                 }))
               } : { active: false, wave: 0, rem: 0, crocs: [] }
             });
+            if (typeof mpSendAllWorksTo === 'function') mpSendAllWorksTo(conn);
             appendMpChat('系統', '有朋友加入私人星球了！');
           } else {
             mpFlushStateNow(false);
+            if (typeof mpSendMyWorks === 'function') mpSendMyWorks();
             setMpStatus(`已連線到私人房間 ${mpState.roomCode}！`);
             appendMpChat('系統', `已加入私人房間 ${mpState.roomCode}（Guest 模式）`);
           }
@@ -21549,6 +22044,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       function resetLocalPlanetWorld() {
+        if (typeof worksResetToLocal === 'function') worksResetToLocal();
         if (typeof activeVehicle !== 'undefined' && activeVehicle) activeVehicle = null;
         // Clear wood blocks, round logs, and placed custom crafts (keep a craft currently carried in hand)
         if (carried && !carried.isCustomCraft) {
@@ -21658,6 +22154,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             mpState.connected = true;
             mpState.wsReconnectAttempts = 0;
             mpFlushStateNow(false);
+            if (typeof mpSendMyWorks === 'function') mpSendMyWorks();
             setMpStatus(isOfficial
               ? '已進入 24hr 官方唯一空間！所有改動皆會永久記錄保存。'
               : `已進入 24hr 個人房間 (${mpState.roomCode})！複製連結即可邀請朋友加入。`);
@@ -25036,6 +25533,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           _gpPrevBtns = btns; return;
         }
         if (bookshelfModalOpen) {
+          if (workUploadOpen) { if (justPressed(1) || justPressed(9)) closeWorkUpload(); _gpPrevBtns = btns; return; }
           if (justPressed(0) && BOOKSHELF_BOOKS.length) openBookReader(BOOKSHELF_BOOKS[0], shelfTier0El && shelfTier0El.querySelector('.shelf-book'));
           if (justPressed(1) || justPressed(9)) closeAllBookModals();
           _gpPrevBtns = btns; return;
