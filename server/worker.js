@@ -295,6 +295,7 @@ export class PlanetRoom {
           matKind,
           style: msg.style || 0,
           rot: msg.rot || 0,
+          rx: msg.rx || 0, ry: msg.ry || 0, rz: msg.rz || 0,
           hitsLeft: msg.hitsLeft != null ? Number(msg.hitsLeft) : null,
           gx: msg.gx || 0, gz: msg.gz || 0, layer: msg.layer || 0,
           r0: msg.r0 != null ? msg.r0 : null,

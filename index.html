@@ -14057,6 +14057,41 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return g;
       }
 
+      function isRot3dMatKind(k) {
+        return k === 'plank' || k === 'strip' || k === 'photo_cyl';
+      }
+      const _matRotEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+      const _matRotQuat = new THREE.Quaternion();
+      const _matRotAx = new THREE.Vector3(), _matRotAy = new THREE.Vector3(), _matRotAz = new THREE.Vector3();
+      function getMatLocalQuat(l, outQuat) {
+        outQuat = outQuat || _matRotQuat;
+        const step = Math.PI * 0.25; // 45 degrees
+        _matRotEuler.set(((l && l.rx) || 0) * step, ((l && l.ry) || 0) * step, ((l && l.rz) || 0) * step, 'YXZ');
+        return outQuat.setFromEuler(_matRotEuler);
+      }
+      function getMatObbHalfExtents(l) {
+        const k = (l && l.matKind) || 'mc_block';
+        let bx = MC_SIZE * 0.5, by = MC_SIZE * 0.5, bz = MC_SIZE * 0.5;
+        if (k === 'plank') { bx = DESIGN_PLANK_W * 0.5; by = DESIGN_PLANK_H * 0.5; bz = DESIGN_PLANK_D * 0.5; }
+        else if (k === 'strip') { bx = DESIGN_STRIP_W * 0.5; by = DESIGN_STRIP_H * 0.5; bz = DESIGN_STRIP_D * 0.5; }
+        else if (k === 'photo_cyl') { bx = LOG_LEN * 0.5; by = LOG_R; bz = LOG_R; }
+        const q = getMatLocalQuat(l, _matRotQuat);
+        _matRotAx.set(1, 0, 0).applyQuaternion(q);
+        _matRotAy.set(0, 1, 0).applyQuaternion(q);
+        _matRotAz.set(0, 0, 1).applyQuaternion(q);
+        return {
+          hx: Math.abs(_matRotAx.x) * bx + Math.abs(_matRotAy.x) * by + Math.abs(_matRotAz.x) * bz,
+          hy: Math.abs(_matRotAx.y) * bx + Math.abs(_matRotAy.y) * by + Math.abs(_matRotAz.y) * bz,
+          hz: Math.abs(_matRotAx.z) * bx + Math.abs(_matRotAy.z) * by + Math.abs(_matRotAz.z) * bz
+        };
+      }
+      function formatRot3dAngles(l) {
+        const ax = (((l && l.rx) || 0) * 45) % 360;
+        const ay = (((l && l.ry) || 0) * 45) % 360;
+        const az = (((l && l.rz) || 0) * 45) % 360;
+        return `X:${ax}° Y:${ay}° Z:${az}°`;
+      }
+
       function getMatGridDiv(l) {
         if (!l || l.isCustomCraft) return 1;
         const k = l.matKind || 'mc_block';
@@ -14068,10 +14103,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!l) return MC_SIZE;
         if (l.isCustomCraft) return l.craftHeight || MC_SIZE;
         const k = l.matKind || 'mc_block';
-        if (k === 'plank') return DESIGN_PLANK_H;
-        if (k === 'strip') return DESIGN_STRIP_H;
+        if (isRot3dMatKind(k)) return getMatObbHalfExtents(l).hy * 2;
         if (k === 'grad_cube') return GRAD_CUBE_SIZE;
-        if (k === 'photo_cyl') return (l.mode === 2) ? LOG_LEN : (LOG_R * 2);
         if (k === 'spike_fence') return 1.15;
         if (k === 'torch') return 1.25;
         return MC_SIZE;
@@ -14079,14 +14112,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function getMatHalfFootprint(l) {
         if (!l || l.isCustomCraft) return { hx: 0.5, hz: 0.5 };
         const k = l.matKind || 'mc_block';
-        const odd = ((l.rot || 0) % 2) === 1;
-        if (k === 'plank') return odd ? { hx: 0.25, hz: 0.5 } : { hx: 0.5, hz: 0.25 };
-        if (k === 'strip') return odd ? { hx: 0.05, hz: 0.125 } : { hx: 0.125, hz: 0.05 };
-        if (k === 'grad_cube') return { hx: 0.25, hz: 0.25 };
-        if (k === 'photo_cyl') {
-          if (l.mode === 2) return { hx: 0.125, hz: 0.125 };
-          return (l.mode === 1) ? { hx: 0.125, hz: 0.45 } : { hx: 0.45, hz: 0.125 };
+        if (isRot3dMatKind(k)) {
+          const obb = getMatObbHalfExtents(l);
+          return { hx: Math.max(0.05, obb.hx / MC_SIZE), hz: Math.max(0.05, obb.hz / MC_SIZE) };
         }
+        const odd = ((l.rot || 0) % 2) === 1;
+        if (k === 'grad_cube') return { hx: 0.25, hz: 0.25 };
         if (k === 'spike_fence') return odd ? { hx: 0.22, hz: 0.48 } : { hx: 0.48, hz: 0.22 };
         if (k === 'torch') return { hx: 0.125, hz: 0.125 };
         return { hx: 0.5, hz: 0.5 };
@@ -14109,9 +14140,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const rad = isCenteredMeshKind(k) ? (r0 + h * 0.5) : r0;
         mesh.position.copy(dir).multiplyScalar(rad);
         mcBlockBasis(dir, mesh.quaternion);
-        if (k === 'photo_cyl') {
-          if (l.mode === 1) mesh.rotateY(Math.PI * 0.5);
-          else if (l.mode === 2) mesh.rotateZ(Math.PI * 0.5);
+        if (isRot3dMatKind(k)) {
+          mesh.quaternion.multiply(getMatLocalQuat(l, _matRotQuat));
         } else if (l.rot) {
           mesh.rotateY(l.rot * Math.PI * 0.5);
         }
@@ -14120,10 +14150,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!l) return '材料';
         const k = l.matKind || (l.isBlock ? 'mc_block' : 'photo_cyl');
         if (k === 'mc_block') return `木頭方塊（${MC_STYLE_NAMES[l.blockStyle || 0]}）`;
-        if (k === 'plank') return '木板（4格對位）';
-        if (k === 'strip') return '木條（4格對位）';
+        if (k === 'plank') return `木板（${formatRot3dAngles(l)}）`;
+        if (k === 'strip') return `木條（${formatRot3dAngles(l)}）`;
         if (k === 'grad_cube') return `圓角方塊（${getGradMatName(l.blockStyle || 0)} · 4格對位）`;
-        if (k === 'photo_cyl') return `圓柱（${MODE_NAMES[l.mode || 0]} · 16格對位）`;
+        if (k === 'photo_cyl') return `圓柱（${formatRot3dAngles(l)}）`;
         if (k === 'spike_fence') return `針刺欄柵（剩 ${l.hitsLeft != null ? l.hitsLeft : SPIKE_FENCE_MAX_HITS}/${SPIKE_FENCE_MAX_HITS} 次）`;
         if (k === 'torch') return '火把（微灼傷 · 16格對位）';
         return '木頭';
@@ -14144,6 +14174,88 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const preview = createMaterialMesh(k, 0);
         preview.traverse((c) => { if (c.isMesh) c.material = matGhostMat; });
         matGhostGroup.add(preview);
+      }
+
+      // Edge Alignment visual overlay: golden contact-edge guide + crisp 12-edge OBB wireframe
+      const edgeSnapGroup = new THREE.Group();
+      edgeSnapGroup.visible = false;
+      edgeSnapGroup.renderOrder = 6;
+      const edgeContactPositions = new Float32Array(8 * 3); // 4 segments (bottom edge, top edge, 2 vertical corner rails)
+      const edgeContactGeo = new THREE.BufferGeometry();
+      edgeContactGeo.setAttribute('position', new THREE.BufferAttribute(edgeContactPositions, 3));
+      const edgeContactMat = new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.98, depthWrite: false });
+      const edgeContactLines = new THREE.LineSegments(edgeContactGeo, edgeContactMat);
+      edgeContactLines.frustumCulled = false;
+      edgeSnapGroup.add(edgeContactLines);
+
+      const obbWirePositions = new Float32Array(24 * 3); // 12 OBB edges * 2 verts
+      const obbWireGeo = new THREE.BufferGeometry();
+      obbWireGeo.setAttribute('position', new THREE.BufferAttribute(obbWirePositions, 3));
+      const obbWireMat = new THREE.LineBasicMaterial({ color: 0x7ef3c2, transparent: true, opacity: 0.78, depthWrite: false });
+      const obbWireLines = new THREE.LineSegments(obbWireGeo, obbWireMat);
+      obbWireLines.frustumCulled = false;
+      edgeSnapGroup.add(obbWireLines);
+      planetScene.add(edgeSnapGroup);
+
+      const _eb0 = new THREE.Vector3(), _eb1 = new THREE.Vector3(), _eb2 = new THREE.Vector3(), _eb3 = new THREE.Vector3();
+      const _et0 = new THREE.Vector3(), _et1 = new THREE.Vector3(), _et2 = new THREE.Vector3(), _et3 = new THREE.Vector3();
+      function updateEdgeSnapOverlay(snap, item, elapsed) {
+        if (!snap || !item || !isRot3dMatKind(item.matKind)) {
+          edgeSnapGroup.visible = false;
+          return;
+        }
+        edgeSnapGroup.visible = true;
+        const foot = getMatHalfFootprint(item);
+        const gx = snap.gx, gz = snap.gz, r0 = snap.r0, r1 = snap.r1;
+        mcGridToDir(gx - foot.hx, gz - foot.hz, _eb0);
+        mcGridToDir(gx + foot.hx, gz - foot.hz, _eb1);
+        mcGridToDir(gx + foot.hx, gz + foot.hz, _eb2);
+        mcGridToDir(gx - foot.hx, gz + foot.hz, _eb3);
+        _et0.copy(_eb0).multiplyScalar(r1); _et1.copy(_eb1).multiplyScalar(r1);
+        _et2.copy(_eb2).multiplyScalar(r1); _et3.copy(_eb3).multiplyScalar(r1);
+        _eb0.multiplyScalar(r0); _eb1.multiplyScalar(r0);
+        _eb2.multiplyScalar(r0); _eb3.multiplyScalar(r0);
+        const boxEdges = [
+          [_eb0, _eb1], [_eb1, _eb2], [_eb2, _eb3], [_eb3, _eb0],
+          [_et0, _et1], [_et1, _et2], [_et2, _et3], [_et3, _et0],
+          [_eb0, _et0], [_eb1, _et1], [_eb2, _et2], [_eb3, _et3]
+        ];
+        let wp = 0;
+        for (let i = 0; i < boxEdges.length; i++) {
+          const a = boxEdges[i][0], b = boxEdges[i][1];
+          obbWirePositions[wp++] = a.x; obbWirePositions[wp++] = a.y; obbWirePositions[wp++] = a.z;
+          obbWirePositions[wp++] = b.x; obbWirePositions[wp++] = b.y; obbWirePositions[wp++] = b.z;
+        }
+        obbWireGeo.attributes.position.needsUpdate = true;
+        obbWireMat.color.setHex(snap.edgeSnapped ? 0xffd166 : 0x7ef3c2);
+        obbWireMat.opacity = (snap.edgeSnapped ? 0.88 : 0.62) + 0.10 * Math.sin(elapsed * 6);
+
+        if (snap.edgeSnapped && snap.edgeGuide) {
+          const eg = snap.edgeGuide;
+          edgeContactLines.visible = true;
+          if (eg.axis === 'x') {
+            mcGridToDir(eg.edgeCoord, eg.spanMin, _eb0);
+            mcGridToDir(eg.edgeCoord, eg.spanMax, _eb1);
+          } else {
+            mcGridToDir(eg.spanMin, eg.edgeCoord, _eb0);
+            mcGridToDir(eg.spanMax, eg.edgeCoord, _eb1);
+          }
+          _et0.copy(_eb0).multiplyScalar(eg.r1 + 0.03);
+          _et1.copy(_eb1).multiplyScalar(eg.r1 + 0.03);
+          _eb0.multiplyScalar(eg.r0 + 0.03);
+          _eb1.multiplyScalar(eg.r0 + 0.03);
+          const cEdges = [[_eb0, _eb1], [_et0, _et1], [_eb0, _et0], [_eb1, _et1]];
+          let cp = 0;
+          for (let i = 0; i < cEdges.length; i++) {
+            const a = cEdges[i][0], b = cEdges[i][1];
+            edgeContactPositions[cp++] = a.x; edgeContactPositions[cp++] = a.y; edgeContactPositions[cp++] = a.z;
+            edgeContactPositions[cp++] = b.x; edgeContactPositions[cp++] = b.y; edgeContactPositions[cp++] = b.z;
+          }
+          edgeContactGeo.attributes.position.needsUpdate = true;
+          edgeContactMat.opacity = 0.85 + 0.15 * Math.sin(elapsed * 9);
+        } else {
+          edgeContactLines.visible = false;
+        }
       }
 
       const _fb00 = new THREE.Vector3(), _fb10 = new THREE.Vector3(), _fb11 = new THREE.Vector3(), _fb01 = new THREE.Vector3();
@@ -14271,17 +14383,66 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const src = rawOverride || placeSpot(_snRaw);
         const div = getMatGridDiv(ignore);
         const cell = mcWorldToGrid(src, div);
-        mcGridToDir(cell.gx, cell.gz, outDir);
-        const groundR = PLANET_R + Math.max(groundHeight(outDir), 0);
         const myFoot = getMatHalfFootprint(ignore);
+        const hStep = getMatHeight(ignore);
+        let gx = cell.gx, gz = cell.gz;
+        let edgeSnapped = false, edgeGuide = null, edgeAnchorR0 = null, edgeAnchorLayer = 0;
+
+        // Edge alignment system for 3D-rotatable materials (plank, strip, photo_cyl)
+        if (!rawOverride && ignore && !ignore.isCustomCraft && isRot3dMatKind(ignore.matKind)) {
+          const rawGx = (src.dot(WEAR_A) * PLANET_R) / MC_SIZE;
+          const rawGz = (src.dot(WEAR_B) * PLANET_R) / MC_SIZE;
+          let bestDist = 0.44; // snap tolerance in block units (~0.66 world units)
+          const alignAlong = (rawV, anchorV, anchorHalf, myHalf) => {
+            if (Math.abs(rawV - anchorV) < 0.18) return anchorV; // center-aligned
+            const hi = anchorV + anchorHalf - myHalf;
+            if (Math.abs(rawV - hi) < 0.18) return hi; // flush top/right corner
+            const lo = anchorV - anchorHalf + myHalf;
+            if (Math.abs(rawV - lo) < 0.18) return lo; // flush bottom/left corner
+            return snapSubCoord(rawV, div);
+          };
+          for (let i = 0; i < logs.length; i++) {
+            const l = logs[i];
+            if (l === ignore || l.state !== 'ground' || !l.isBlock) continue;
+            if (Math.abs(l.gx - rawGx) > 2.2 || Math.abs(l.gz - rawGz) > 2.2) continue;
+            const lf = getMatHalfFootprint(l);
+            // Skip edge snap if player is directly over the center of `l` (let vertical stacking win)
+            if (Math.abs(rawGx - l.gx) < lf.hx * 0.65 && Math.abs(rawGz - l.gz) < lf.hz * 0.65) continue;
+            const az = alignAlong(rawGz, l.gz, lf.hz, myFoot.hz);
+            const ax = alignAlong(rawGx, l.gx, lf.hx, myFoot.hx);
+            const cands = [
+              { gx: l.gx + lf.hx + myFoot.hx, gz: az, axis: 'x', edgeCoord: l.gx + lf.hx, spanMin: Math.max(l.gz - lf.hz, az - myFoot.hz), spanMax: Math.min(l.gz + lf.hz, az + myFoot.hz) },
+              { gx: l.gx - lf.hx - myFoot.hx, gz: az, axis: 'x', edgeCoord: l.gx - lf.hx, spanMin: Math.max(l.gz - lf.hz, az - myFoot.hz), spanMax: Math.min(l.gz + lf.hz, az + myFoot.hz) },
+              { gx: ax, gz: l.gz + lf.hz + myFoot.hz, axis: 'z', edgeCoord: l.gz + lf.hz, spanMin: Math.max(l.gx - lf.hx, ax - myFoot.hx), spanMax: Math.min(l.gx + lf.hx, ax + myFoot.hx) },
+              { gx: ax, gz: l.gz - lf.hz - myFoot.hz, axis: 'z', edgeCoord: l.gz - lf.hz, spanMin: Math.max(l.gx - lf.hx, ax - myFoot.hx), spanMax: Math.min(l.gx + lf.hx, ax + myFoot.hx) }
+            ];
+            for (let ci = 0; ci < cands.length; ci++) {
+              const c = cands[ci];
+              if (c.spanMax <= c.spanMin - 0.05) continue; // must share edge span
+              const d = Math.hypot(c.gx - rawGx, c.gz - rawGz);
+              if (d < bestDist) {
+                bestDist = d;
+                gx = c.gx; gz = c.gz;
+                edgeSnapped = true;
+                edgeAnchorR0 = l.r0 != null ? l.r0 : null;
+                edgeAnchorLayer = l.layer || 0;
+                const sMin = Math.min(c.spanMin, c.spanMax), sMax = Math.max(c.spanMin, c.spanMax);
+                edgeGuide = { axis: c.axis, edgeCoord: c.edgeCoord, spanMin: sMin, spanMax: Math.max(sMax, sMin + 0.08), r0: l.r0, r1: l.r1 };
+              }
+            }
+          }
+        }
+
+        mcGridToDir(gx, gz, outDir);
+        const groundR = PLANET_R + Math.max(groundHeight(outDir), 0);
         let topBlock = null;
         let topR1 = -1;
         for (let i = 0; i < logs.length; i++) {
           const l = logs[i];
           if (l === ignore || l.state !== 'ground' || !l.isBlock) continue;
           const lf = getMatHalfFootprint(l);
-          const overlapX = Math.abs(l.gx - cell.gx) < (lf.hx + myFoot.hx - 0.03);
-          const overlapZ = Math.abs(l.gz - cell.gz) < (lf.hz + myFoot.hz - 0.03);
+          const overlapX = Math.abs(l.gx - gx) < (lf.hx + myFoot.hx - 0.03);
+          const overlapZ = Math.abs(l.gz - gz) < (lf.hz + myFoot.hz - 0.03);
           if (overlapX && overlapZ) {
             const lr1 = l.r1 != null ? l.r1 : (groundR + ((l.layer || 0) + 1) * getMatHeight(l));
             if (lr1 > topR1) { topR1 = lr1; topBlock = l; }
@@ -14292,6 +14453,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           // Stacked directly on top: bottom edge matches lower block's exact top radius r1!
           layer = (topBlock.layer || 0) + 1;
           r0 = topR1;
+        } else if (edgeSnapped && edgeAnchorR0 != null) {
+          // Edge-snapped side-by-side: match neighbor's exact elevation shell!
+          r0 = Math.max(groundR - 0.15, edgeAnchorR0);
+          layer = edgeAnchorLayer;
         } else if (div === 1 && (!ignore || !ignore.matKind || ignore.matKind === 'mc_block')) {
           // Edge-to-edge alignment with adjacent Layer 0 MC block neighbors on the same spherical shell
           let bestDiff = 0.65;
@@ -14299,15 +14464,19 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             const l = logs[i];
             if (l === ignore || l.state !== 'ground' || !l.isBlock || (l.layer || 0) !== 0 || l.r0 == null) continue;
             if (l.matKind && l.matKind !== 'mc_block') continue;
-            if (Math.abs(Math.abs(l.gx - cell.gx) + Math.abs(l.gz - cell.gz) - 1) < 0.01) {
+            if (Math.abs(Math.abs(l.gx - gx) + Math.abs(l.gz - gz) - 1) < 0.01) {
               const diff = Math.abs(l.r0 - groundR);
               if (diff < bestDiff) { bestDiff = diff; r0 = l.r0; }
             }
           }
         }
-        const hStep = getMatHeight(ignore);
         const r1 = r0 + hStep;
-        return { gx: cell.gx, gz: cell.gz, layer, r0, r1, base: r0 - groundR, stacked: layer > 0, div };
+        if (edgeGuide) {
+          edgeGuide.r0 = r0;
+          edgeGuide.r1 = Math.min(r1, edgeGuide.r1 != null ? edgeGuide.r1 : r1);
+          if (edgeGuide.r1 <= edgeGuide.r0 + 0.04) edgeGuide.r1 = r1;
+        }
+        return { gx, gz, layer, r0, r1, base: r0 - groundR, stacked: layer > 0 && !!topBlock, div, edgeSnapped, edgeGuide };
       }
       function updateMcGridOverlay(gx, gz, r0, elapsed, div) {
         div = div || 1;
@@ -14599,6 +14768,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         l.matKind = matKind;
         l.blockStyle = blockStyle;
         l.rot = 0;
+        l.rx = 0; l.ry = 0; l.rz = 0;
         l.hitsLeft = (matKind === 'spike_fence') ? SPIKE_FENCE_MAX_HITS : null;
         l.maxHits = (matKind === 'spike_fence') ? SPIKE_FENCE_MAX_HITS : null;
         l.attackCd = 0;
@@ -17240,7 +17410,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ghostLog.visible = false;
           ghostBlock.visible = false;
           matGhostGroup.visible = false;
+          edgeSnapGroup.visible = false;
           mcGridGroup.visible = false;
+          if (typeof rot3dBarEl !== 'undefined' && rot3dBarEl) rot3dBarEl.style.display = 'none';
           heroBubble.show('已清除手持物件', 1.4);
         }
         else if (e.code === 'KeyR' && !e.repeat) {
@@ -17255,9 +17427,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               } else if (mk === 'grad_cube') {
                 carried.blockStyle = ((carried.blockStyle || 0) + 1) % GRAD_MAT_DEFS.length;
                 carried.mesh.material = getGradMaterial(carried.blockStyle);
-              } else if (mk === 'photo_cyl') {
-                carried.mode = ((carried.mode || 0) + 1) % 3;
-                carryMode = carried.mode;
+              } else if (isRot3dMatKind(mk)) {
+                carried.ry = ((carried.ry || 0) + 1) % 8;
               } else {
                 carried.rot = ((carried.rot || 0) + 1) % 4;
               }
@@ -17266,6 +17437,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             }
           } else {
             doPeeAction();
+          }
+        }
+        else if ((e.code === 'KeyT' || e.code === 'KeyY' || e.code === 'KeyX') && !e.repeat && !(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))) {
+          if (carried && carried.isBlock && !carried.isCustomCraft && isRot3dMatKind(carried.matKind)) {
+            e.preventDefault();
+            if (e.code === 'KeyT') carried.rx = ((carried.rx || 0) + 1) % 8;
+            else if (e.code === 'KeyY') carried.rz = ((carried.rz || 0) + 1) % 8;
+            else if (e.code === 'KeyX') { carried.rx = 0; carried.ry = 0; carried.rz = 0; }
           }
         }
       }, true);
@@ -17277,6 +17456,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       document.getElementById('about-ocean-section').appendChild(actionEl);
       let actionText = '';
       const MODE_NAMES = ['橫放', '直放', '立柱'];
+
+      // Compact 3D 45° rotation HUD bar (appears when carrying plank / strip / photo_cyl; supports click & touch)
+      const rot3dBarEl = document.createElement('div');
+      rot3dBarEl.id = 'rot3d-bar';
+      rot3dBarEl.style.cssText = 'position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:26;display:none;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(15,23,42,0.78);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.35);color:#f8fafc;font:600 12px/1 system-ui,-apple-system,sans-serif;pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,0.32);';
+      const mkRotBtn = (label, onTap) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.style.cssText = 'border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.10);color:#f8fafc;padding:5px 9px;border-radius:999px;font:600 12px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap;';
+        b.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); ev.preventDefault(); onTap(); });
+        rot3dBarEl.appendChild(b);
+        return b;
+      };
+      const rotBtnX = mkRotBtn('X 0° (T)', () => { if (carried && isRot3dMatKind(carried.matKind)) carried.rx = ((carried.rx || 0) + 1) % 8; });
+      const rotBtnY = mkRotBtn('Y 0° (R)', () => { if (carried && isRot3dMatKind(carried.matKind)) carried.ry = ((carried.ry || 0) + 1) % 8; });
+      const rotBtnZ = mkRotBtn('Z 0° (Y)', () => { if (carried && isRot3dMatKind(carried.matKind)) carried.rz = ((carried.rz || 0) + 1) % 8; });
+      mkRotBtn('歸零 (X)', () => { if (carried && isRot3dMatKind(carried.matKind)) { carried.rx = 0; carried.ry = 0; carried.rz = 0; } });
+      document.getElementById('about-ocean-section').appendChild(rot3dBarEl);
 
       // Springy copy of the planet's spin as the camera sees it
       const jelly = { w: new THREE.Vector3(), v: new THREE.Vector3(), prevN: null, prevF: new THREE.Vector3() };
@@ -17437,11 +17635,20 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const carryingCraft = !!(carried && carried.isCustomCraft);
         const carryingMcFrustum = carryingBlock && !carryingCraft && (!carried.matKind || carried.matKind === 'mc_block');
         const carryingMatObj = carryingBlock && !carryingCraft && !carryingMcFrustum;
+        const carryingRot3d = carryingMatObj && isRot3dMatKind(carried.matKind);
         ghostLog.visible = !!(carried && !carryingBlock);
         ghostBlock.visible = carryingMcFrustum;
         matGhostGroup.visible = carryingMatObj;
         if (typeof wsGhostGroup !== 'undefined' && wsGhostGroup) wsGhostGroup.visible = carryingCraft;
         mcGridGroup.visible = carryingBlock;
+        if (carryingRot3d && inOceanView && !lifePage.open) {
+          rot3dBarEl.style.display = 'flex';
+          rotBtnX.textContent = `X ${((carried.rx || 0) * 45) % 360}° (T)`;
+          rotBtnY.textContent = `Y ${((carried.ry || 0) * 45) % 360}° (R)`;
+          rotBtnZ.textContent = `Z ${((carried.rz || 0) * 45) % 360}° (Y)`;
+        } else {
+          rot3dBarEl.style.display = 'none';
+        }
         let placeSnap = null;
         let blockPlaceSnap = null;
         if (carryingBlock) {
@@ -17456,15 +17663,20 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           } else {
             syncMatGhostKind(carried.matKind);
             orientMaterialMesh(matGhostGroup, carried, _pb, blockPlaceSnap.r0);
-            matGhostMat.opacity = 0.34 + 0.10 * Math.sin(elapsed * 5);
+            matGhostMat.color.setHex(blockPlaceSnap.edgeSnapped ? 0xffd166 : 0x7ef3c2);
+            matGhostMat.opacity = 0.36 + 0.10 * Math.sin(elapsed * 5);
           }
           updateMcGridOverlay(blockPlaceSnap.gx, blockPlaceSnap.gz, blockPlaceSnap.r0, elapsed, blockPlaceSnap.div);
+          updateEdgeSnapOverlay(blockPlaceSnap, carried, elapsed);
         } else if (carried) {
+          edgeSnapGroup.visible = false;
           placeSnap = computeLogPlacement(_pb, _pc, carryMode, carried);
           logBasis(_pb, _pc, carryMode, ghostLog.quaternion);
           ghostLog.position.copy(_pb).multiplyScalar(PLANET_R + Math.max(groundHeight(_pb), 0) + placeSnap.base + logHalf(carryMode));
           ghostMat.color.setHex(placeSnap.snapped ? 0x7ef3c2 : 0xfff1c9);
           ghostMat.opacity = (placeSnap.snapped ? 0.42 : 0.26) + 0.1 * Math.sin(elapsed * 5);
+        } else {
+          edgeSnapGroup.visible = false;
         }
         // prompt
         const act = lifePage.open ? null : currentAction();
@@ -17500,10 +17712,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const carriedMatHint = (c) => {
           if (!c) return '';
           const mk = c.matKind || 'mc_block';
-          const gridLbl = blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : (blockPlaceSnap && blockPlaceSnap.div === 4 ? '16格對位放置' : blockPlaceSnap && blockPlaceSnap.div === 2 ? '4格對位放置' : '自動對齊方格');
+          const gridLbl = blockPlaceSnap && blockPlaceSnap.edgeSnapped
+            ? '🔗 邊緣對位放置'
+            : (blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : (blockPlaceSnap && blockPlaceSnap.div === 4 ? '16格對位放置' : blockPlaceSnap && blockPlaceSnap.div === 2 ? '4格對位放置' : '自動對齊方格'));
           if (mk === 'mc_block') return `空白鍵 ${gridLbl} · R 換木紋（${MC_STYLE_NAMES[c.blockStyle || 0]}）· Del 清除`;
           if (mk === 'grad_cube') return `空白鍵 ${gridLbl} · R 換材質（${getGradMatName(c.blockStyle || 0)}）· Del 清除`;
-          if (mk === 'photo_cyl') return `空白鍵 ${gridLbl} · R 轉向（${MODE_NAMES[c.mode || 0]}）· Del 清除`;
+          if (isRot3dMatKind(mk)) return `空白鍵 ${gridLbl} · R(Y)/T(X)/Y(Z) 轉45° · X 歸零 · Del 清除`;
           return `空白鍵 ${gridLbl} ${getMatDisplayName(c)} · R 旋轉 90° · Del 清除`;
         };
         const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '放置 ' + craftTitle(carried)} · R 旋轉 90° · Del 清除` : carryingBlock ? carriedMatHint(carried) : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `空白鍵 拿起 ${getMatDisplayName(act.log)}` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
@@ -21679,6 +21893,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           matKind: l.matKind || (l.isBlock ? 'mc_block' : 'photo_cyl'),
           style: l.blockStyle || 0,
           rot: l.rot || 0,
+          rx: l.rx || 0, ry: l.ry || 0, rz: l.rz || 0,
           hitsLeft: l.hitsLeft != null ? l.hitsLeft : null,
           gx: l.gx || 0, gz: l.gz || 0, layer: l.layer || 0,
           r0: l.r0 != null ? l.r0 : null,
@@ -21900,6 +22115,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             mode: msg.mode || 0, state: 'ground',
             isBlock, matKind, blockStyle: msg.style || 0,
             rot: msg.rot || 0,
+            rx: msg.rx || 0, ry: msg.ry || 0, rz: msg.rz || 0,
             hitsLeft: msg.hitsLeft != null ? Number(msg.hitsLeft) : (matKind === 'spike_fence' ? SPIKE_FENCE_MAX_HITS : null),
             maxHits: matKind === 'spike_fence' ? SPIKE_FENCE_MAX_HITS : null,
             attackCd: 0,
@@ -21920,6 +22136,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           l.matKind = matKind;
           l.blockStyle = msg.style || 0;
           l.rot = msg.rot || 0;
+          l.rx = msg.rx || 0; l.ry = msg.ry || 0; l.rz = msg.rz || 0;
           if (msg.hitsLeft != null) l.hitsLeft = Number(msg.hitsLeft);
           l.gx = msg.gx || 0; l.gz = msg.gz || 0; l.layer = msg.layer || 0;
           l.r0 = msg.r0 != null ? msg.r0 : l.r0;
