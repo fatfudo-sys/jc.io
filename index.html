@@ -9986,6 +9986,100 @@ return {
         const flatTop = (PLANET_R + SCHOOL_YARD_H) / Math.max(0.5, Math.cos(Math.min(dist, SCHOOL_PLATEAU + 1.5) / PLANET_R)) - PLANET_R;
         return flatTop - (flatTop + 1.8) * t;
       }
+      // ---- 1/3-Planet-Area Mt. Fuji Wilderness Great Island (雪山火山、湖泊、河流、原始樹林、大平地建設區) ----
+      const FUJI_DIR = CONTINENT_DIR.clone().negate().addScaledVector(SCHOOL_DIR, -0.22).normalize();
+      const FUJI_A = (() => { const a = new THREE.Vector3(0, 1, 0); return a.addScaledVector(FUJI_DIR, -a.dot(FUJI_DIR)).normalize(); })();
+      const FUJI_B = new THREE.Vector3().crossVectors(FUJI_DIR, FUJI_A).normalize();
+      const FUJI_ANG_R = 1.15;                  // ~30-33% (~1/3) of total planet surface area
+      const FUJI_FOOT_COS = Math.cos(FUJI_ANG_R + 0.16);
+      const FUJI_MTN_R = 15.2;                  // base radius of central Mt. Fuji volcano (world units)
+      const FUJI_MTN_H = 11.4;                  // towering snow-capped volcanic summit height
+      const onFujiIsland = (d) => d.dot(FUJI_DIR) > FUJI_FOOT_COS;
+
+      // Local tangent coordinates (u, v) in world units on Mt. Fuji Great Island
+      function fujiLocalUV(d) {
+        const ang = Math.acos(clamp(d.dot(FUJI_DIR), -1, 1));
+        const dist = ang * PLANET_R;
+        const tx = d.dot(FUJI_A), ty = d.dot(FUJI_B);
+        const tLen = Math.hypot(tx, ty) || 1;
+        return { dist, u: (tx / tLen) * dist, v: (ty / tLen) * dist, ang };
+      }
+      // Returns true inside the huge flat meadow plain reserved for building & playing (SW half of Fuji Island)
+      function inFujiBuildPlain(d) {
+        if (!onFujiIsland(d)) return false;
+        const { dist, u, v } = fujiLocalUV(d);
+        return dist > 16.0 && dist < 34.0 && u < 7.5 && v < 10.5;
+      }
+      // Returns detailed height & feature masks for Mt. Fuji Great Island
+      function fujiTerrainInfo(d) {
+        if (!onFujiIsland(d)) return null;
+        // Keep clean ocean channel separating original continent & school island
+        if (d.dot(SCHOOL_DIR) > Math.cos((SCHOOL_FOOT + 2.5) / PLANET_R)) return null;
+        if (d.dot(CONTINENT_DIR) > Math.cos(1.06)) return null;
+        const { dist, u, v, ang } = fujiLocalUV(d);
+        const coastWob = (fbm3(d.x * 3.1 + 19.4, d.y * 3.1 + 7.2, d.z * 3.1 + 13.8) - 0.5) * 0.18;
+        const shoreAng = FUJI_ANG_R + coastWob;
+        if (ang > shoreAng + 0.16) return null;
+
+        // 1. Base island landmass (gentle natural elevation ~1.18, sloping to sandy beaches & sea floor)
+        const shoreT = smooth01(shoreAng - 0.13, shoreAng + 0.10, ang);
+        const micro = (fbm3(d.x * 5.2 + 4.1, d.y * 5.2 + 12.6, d.z * 5.2 + 8.3) - 0.5) * 0.95;
+        let baseH = (1.22 + micro * 0.55) * (1 - shoreT) - 1.85 * shoreT;
+
+        // 2. Huge Flat Building Plain (SW sector: dist 16..34, u < 8, v < 11) — ultra-level grassy plateau
+        const plainMask = smooth01(14.5, 17.8, dist) * (1 - smooth01(31.5, 35.5, dist))
+          * (1 - smooth01(5.5, 10.5, u)) * (1 - smooth01(8.0, 13.0, v)) * (1 - shoreT);
+        if (plainMask > 0.001) {
+          baseH = baseH + (1.16 - baseH) * plainMask;
+        }
+
+        // 3. Mountain-Foot Lake (湖) at (u = 16.5, v = 6.5) — carves below sea level so planet water fills it
+        const ldx = (u - 16.5) / 6.6, ldy = (v - 6.5) / 4.8;
+        const lakeNoise = (noise3(d.x * 9 + 2.3, d.y * 9 + 6.7, d.z * 9 + 1.9) - 0.5) * 0.24;
+        const lakeR = Math.hypot(ldx, ldy) + lakeNoise;
+        const lakeCarve = 1 - smooth01(0.68, 1.18, lakeR);
+
+        // 4. Winding River (河) flowing from the lake (u >= 16) out to the sea coast
+        let riverCarve = 0;
+        if (u > 14.5) {
+          const riverCenterV = 6.5 + Math.sin((u - 16.5) * 0.17) * 3.8 + (u - 16.5) * 0.10;
+          const rDist = Math.abs(v - riverCenterV);
+          const riverW = 2.15 + smooth01(28.0, 39.0, u) * 1.4; // widens near river mouth
+          const startFade = smooth01(14.5, 17.5, u);
+          riverCarve = (1 - smooth01(riverW * 0.52, riverW * 1.38, rDist)) * startFade;
+        }
+
+        const waterCarve = Math.max(lakeCarve, riverCarve);
+        if (waterCarve > 0.001) {
+          baseH = baseH + (-1.05 - baseH) * waterCarve;
+        }
+
+        // 5. Central Mt. Fuji Snow-Capped Volcano (似富士山的雪山火山)
+        let mtnH = 0;
+        let craterMask = 0;
+        if (dist < FUJI_MTN_R) {
+          const t = 1 - dist / FUJI_MTN_R;
+          const ridge = (fbm3(d.x * 11 + 3.7, d.y * 11 + 8.1, d.z * 11 + 5.2) - 0.5) * 0.85 * smooth01(0.05, 0.45, t) * (1 - smooth01(0.75, 0.96, t));
+          mtnH = Math.pow(t, 1.55) * FUJI_MTN_H + ridge;
+          // Volcanic caldera crater dip right at the summit
+          if (dist < 2.6) {
+            craterMask = 1 - smooth01(0.85, 2.35, dist);
+            mtnH -= craterMask * 1.65;
+          }
+          mtnH = Math.max(0, mtnH);
+        }
+
+        return { baseH, mtnH, craterMask, plainMask, waterCarve, dist };
+      }
+      function fujiBaseHeight(d) {
+        const info = fujiTerrainInfo(d);
+        return info ? info.baseH : -99;
+      }
+      function fujiMountainHeight(d) {
+        const info = fujiTerrainInfo(d);
+        return info ? info.mtnH : 0;
+      }
+
       function hillDome(d) {   // the hill as it would be without the cliff
         const dist = Math.acos(clamp(d.dot(HILL_DIR), -1, 1)) * PLANET_R;
         if (dist >= HILL_RADIUS) return 0;
@@ -9997,14 +10091,15 @@ return {
         let h = 0;
         const dome = hillDome(d);
         if (dome > 0) h += dome * (1 - cliffFactor(d));
+        h += fujiMountainHeight(d);
         return h;
       }
-      // Height including the hill. Use (terrainHeight - hillHeight) when classifying ground type (beach / grass / rock).
+      // Height including hills & Mt. Fuji volcano. Use (terrainHeight - hillHeight) when classifying ground type (beach / grass / rock).
       function terrainHeight(d) {
         return terrainBase(d) + hillHeight(d);
       }
       function terrainBase(d) {
-        const base = Math.max(terrainRaw(d), islandHeight(d));
+        const base = Math.max(terrainRaw(d), islandHeight(d), fujiBaseHeight(d));
         const cut = cliffFactor(d);
         return cut > 0 ? base + (Math.min(base, -1.5) - base) * cut : base;
       }
@@ -10100,6 +10195,7 @@ return {
         const _cliffCol = new THREE.Color();
         const SEABED = new THREE.Color(0x0d2a52), SHALLOW = new THREE.Color(0x2b8fae), SAND = new THREE.Color(0xe4d3a2);
         const GRASS_A = new THREE.Color(0x35a04e), GRASS_B = new THREE.Color(0x237f47), ROCK = new THREE.Color(0x8d8f8a), PEAK = new THREE.Color(0xdfe6ea);
+        const FUJI_BASALT = new THREE.Color(0x4b4a52), FUJI_SNOW = new THREE.Color(0xf4f8fc), FUJI_MAGMA = new THREE.Color(0xd9481e), FUJI_MEADOW = new THREE.Color(0x44b85a);
         for (let i = 0; i < pos.count; i++) {
           d.fromBufferAttribute(pos, i).normalize();
           let h = terrainHeight(d);
@@ -10117,6 +10213,23 @@ return {
           else if (hb < BEACH_TOP) c.copy(SAND);
           else if (hb < 2.5) c.copy(GRASS_A).lerp(GRASS_B, clamp(noise3(d.x * 26, d.y * 26, d.z * 26) * 0.6 + smooth01(0.6, 2.4, hb) * 0.6, 0, 1)).lerp(SAND, 1 - smooth01(BEACH_TOP, BEACH_TOP + 0.35, hb));
           else c.copy(GRASS_B).lerp(ROCK, smooth01(2.5, 3.1, hb)).lerp(PEAK, smooth01(3.5, 4.2, hb));
+          // Mt. Fuji Great Island biomes: bright flat building meadow, volcanic basalt slopes, snow cap, & glowing caldera
+          const fInfo = fujiTerrainInfo(d);
+          if (fInfo) {
+            if (fInfo.plainMask > 0.05 && hb >= BEACH_TOP) {
+              c.lerp(FUJI_MEADOW, fInfo.plainMask * 0.52);
+            }
+            if (fInfo.mtnH > 0.3) {
+              const snowLine = 5.4 + (noise3(d.x * 18 + 1.2, d.y * 18 + 4.5, d.z * 18 + 7.8) - 0.5) * 1.45;
+              const basaltT = smooth01(1.8, 4.4, fInfo.mtnH);
+              const snowT = smooth01(snowLine - 0.65, snowLine + 0.95, fInfo.mtnH);
+              c.lerp(FUJI_BASALT, basaltT * 0.88).lerp(FUJI_SNOW, snowT);
+              if (fInfo.craterMask > 0.05) {
+                c.lerp(FUJI_BASALT, smooth01(0.05, 0.45, fInfo.craterMask) * 0.9);
+                c.lerp(FUJI_MAGMA, smooth01(0.55, 0.95, fInfo.craterMask) * 0.85);
+              }
+            }
+          }
           const cut = cliffFactor(d);
           if (cut > 0.01 && h > -0.4) c.lerp(_cliffCol.copy(ROCK).multiplyScalar(0.72 + 0.4 * noise3(d.x * 40, d.y * 90, d.z * 40)), smooth01(0.01, 0.2, cut) * smooth01(-0.4, 0.5, h) * smooth01(0.5, 2.2, hillDome(d)));
           colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
@@ -12173,6 +12286,23 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (!farFrom(d, treeSpots.map((t) => t.dir), 8) || !farFrom(d, landmarkDirs, 7) || !farFrom(d, [hero.pos], 9) || onPier(d)) continue;
           treeSpots.push({ dir: d.clone(), h, scale: 0.8 + rnd() * 0.75, yaw: rnd() * Math.PI * 2, variant: Math.floor(rnd() * TREE_VARIANTS) });
         }
+        // Pristine wilderness forests on the 1/3-planet Mt. Fuji Great Island (foothills, lakeside & river woods; keeps the huge flat building plain clear!)
+        const FUJI_FOREST_TARGET = treeSpots.length + 58;
+        for (let tries = 0; tries < 7000 && treeSpots.length < FUJI_FOREST_TARGET; tries++) {
+          const fa = Math.sqrt(rnd()) * (FUJI_ANG_R + 0.04), faz = rnd() * Math.PI * 2;
+          d.copy(FUJI_DIR).multiplyScalar(Math.cos(fa))
+            .addScaledVector(FUJI_A, Math.sin(fa) * Math.cos(faz))
+            .addScaledVector(FUJI_B, Math.sin(fa) * Math.sin(faz)).normalize();
+          const fInfo = fujiTerrainInfo(d);
+          if (!fInfo) continue;
+          if (fInfo.mtnH > 2.1) continue;               // keep upper volcanic slopes & snow cap treeless
+          if (fInfo.waterCarve > 0.08) continue;        // stay out of lake & river channels
+          if (fInfo.plainMask > 0.22) continue;         // keep the huge flat building plain wide open for construction!
+          const h = terrainHeight(d);
+          if (fInfo.baseH < BEACH_TOP + 0.25) continue; // dry land only (not beaches/water)
+          if (!farFrom(d, treeSpots.map((t) => t.dir), 5.6)) continue;
+          treeSpots.push({ dir: d.clone(), h, scale: 0.85 + rnd() * 0.85, yaw: rnd() * Math.PI * 2, variant: Math.floor(rnd() * TREE_VARIANTS) });
+        }
         const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
         const leafMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
         function scatter(geometry, material, spots, sink) {
@@ -12725,14 +12855,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         for (let tries = 0; tries < GRASS_TUFTS * 3 && count < GRASS_TUFTS; tries++) {
           const cz = cosMax + rnd() * (1 - cosMax), sz = Math.sqrt(1 - cz * cz), az = rnd() * Math.PI * 2;
           d.copy(CONTINENT_DIR).multiplyScalar(cz).addScaledVector(ta, sz * Math.cos(az)).addScaledVector(tb, sz * Math.sin(az)).normalize();
+          let isFujiTuft = false;
           if (tries % 9 === 0) {
             // a share of the tufts goes to the school's island, which lies outside the continent cap
             const ia = Math.sqrt(rnd()) * (SCHOOL_SHORE + 1) / PLANET_R, iz = rnd() * Math.PI * 2;
             d.copy(SCHOOL_DIR).multiplyScalar(Math.cos(ia)).addScaledVector(islA, Math.sin(ia) * Math.cos(iz)).addScaledVector(islB, Math.sin(ia) * Math.sin(iz)).normalize();
+          } else if (tries % 3 === 1) {
+            // lush wilderness meadow & foothill grass across the 1/3-planet Mt. Fuji Great Island
+            const fa = Math.sqrt(rnd()) * (FUJI_ANG_R + 0.04), faz = rnd() * Math.PI * 2;
+            d.copy(FUJI_DIR).multiplyScalar(Math.cos(fa)).addScaledVector(FUJI_A, Math.sin(fa) * Math.cos(faz)).addScaledVector(FUJI_B, Math.sin(fa) * Math.sin(faz)).normalize();
+            isFujiTuft = true;
           } else if (onSchoolIsland(d)) continue;
           const h = terrainHeight(d);
           const hb = h - hillHeight(d);
-          if (hb < BEACH_TOP + 0.12 || hb > (onSchoolIsland(d) ? 4.4 : 3.2)) continue;   // the school's flat lawn rises toward its rim
+          if (isFujiTuft) {
+            const fInfo = fujiTerrainInfo(d);
+            if (!fInfo || fInfo.mtnH > 2.2 || fInfo.waterCarve > 0.1 || fInfo.baseH < BEACH_TOP + 0.12) continue;
+          } else {
+            if (hb < BEACH_TOP + 0.12 || hb > (onSchoolIsland(d) ? 4.4 : 3.2)) continue;   // the school's flat lawn rises toward its rim
+          }
           if (insideSchoolYard && insideSchoolYard(d)) continue;
           if (cliffFactor(d) > 0.02 && hillDome(d) > 0.8) continue;   // bare rock on the cliff
           if (inCaveApproach(d)) continue;                             // keep the dirt approach path clear of grass
@@ -14212,11 +14353,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
         edgeSnapGroup.visible = true;
         const foot = getMatHalfFootprint(item);
-        const gx = snap.gx, gz = snap.gz, r0 = snap.r0, r1 = snap.r1;
-        mcGridToDir(gx - foot.hx, gz - foot.hz, _eb0);
-        mcGridToDir(gx + foot.hx, gz - foot.hz, _eb1);
-        mcGridToDir(gx + foot.hx, gz + foot.hz, _eb2);
-        mcGridToDir(gx - foot.hx, gz + foot.hz, _eb3);
+        const gx = snap.gx, gz = snap.gz, r0 = snap.r0, r1 = snap.r1, hemi = snap.hemi || 1;
+        mcGridToDir(gx - foot.hx, gz - foot.hz, _eb0, hemi);
+        mcGridToDir(gx + foot.hx, gz - foot.hz, _eb1, hemi);
+        mcGridToDir(gx + foot.hx, gz + foot.hz, _eb2, hemi);
+        mcGridToDir(gx - foot.hx, gz + foot.hz, _eb3, hemi);
         _et0.copy(_eb0).multiplyScalar(r1); _et1.copy(_eb1).multiplyScalar(r1);
         _et2.copy(_eb2).multiplyScalar(r1); _et3.copy(_eb3).multiplyScalar(r1);
         _eb0.multiplyScalar(r0); _eb1.multiplyScalar(r0);
@@ -14240,11 +14381,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const eg = snap.edgeGuide;
           edgeContactLines.visible = true;
           if (eg.axis === 'x') {
-            mcGridToDir(eg.edgeCoord, eg.spanMin, _eb0);
-            mcGridToDir(eg.edgeCoord, eg.spanMax, _eb1);
+            mcGridToDir(eg.edgeCoord, eg.spanMin, _eb0, hemi);
+            mcGridToDir(eg.edgeCoord, eg.spanMax, _eb1, hemi);
           } else {
-            mcGridToDir(eg.spanMin, eg.edgeCoord, _eb0);
-            mcGridToDir(eg.spanMax, eg.edgeCoord, _eb1);
+            mcGridToDir(eg.spanMin, eg.edgeCoord, _eb0, hemi);
+            mcGridToDir(eg.spanMax, eg.edgeCoord, _eb1, hemi);
           }
           _et0.copy(_eb0).multiplyScalar(eg.r1 + 0.03);
           _et1.copy(_eb1).multiplyScalar(eg.r1 + 0.03);
@@ -14268,11 +14409,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const _ft00 = new THREE.Vector3(), _ft10 = new THREE.Vector3(), _ft11 = new THREE.Vector3(), _ft01 = new THREE.Vector3();
       const _fCenter = new THREE.Vector3();
       function computeFrustumCorners(gx, gz, r0, r1, centerDir, outCenter) {
+        const hemi = centerDir.dot(CONTINENT_DIR) >= 0 ? 1 : -1;
         outCenter.copy(centerDir).multiplyScalar((r0 + r1) * 0.5);
-        mcGridToDir(gx - 0.5, gz - 0.5, _fb00);
-        mcGridToDir(gx + 0.5, gz - 0.5, _fb10);
-        mcGridToDir(gx + 0.5, gz + 0.5, _fb11);
-        mcGridToDir(gx - 0.5, gz + 0.5, _fb01);
+        mcGridToDir(gx - 0.5, gz - 0.5, _fb00, hemi);
+        mcGridToDir(gx + 0.5, gz - 0.5, _fb10, hemi);
+        mcGridToDir(gx + 0.5, gz + 0.5, _fb11, hemi);
+        mcGridToDir(gx - 0.5, gz + 0.5, _fb01, hemi);
         _ft00.copy(_fb00).multiplyScalar(r1).sub(outCenter);
         _ft10.copy(_fb10).multiplyScalar(r1).sub(outCenter);
         _ft11.copy(_fb11).multiplyScalar(r1).sub(outCenter);
@@ -14366,16 +14508,19 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!div || div <= 1) return Math.round(valBlocks);
         return (Math.floor((valBlocks + 0.5) * div) + 0.5) / div - 0.5;
       }
+      let _activeGridHemi = 1;
       function mcWorldToGrid(dir, div) {
+        _activeGridHemi = dir.dot(CONTINENT_DIR) >= 0 ? 1 : -1;
         const u = dir.dot(WEAR_A) * PLANET_R;
         const v = dir.dot(WEAR_B) * PLANET_R;
-        return { gx: snapSubCoord(u / MC_SIZE, div || 1), gz: snapSubCoord(v / MC_SIZE, div || 1) };
+        return { gx: snapSubCoord(u / MC_SIZE, div || 1), gz: snapSubCoord(v / MC_SIZE, div || 1), hemi: _activeGridHemi };
       }
-      function mcGridToDir(gx, gz, out) {
+      function mcGridToDir(gx, gz, out, hemi) {
+        const hSign = hemi != null ? hemi : _activeGridHemi;
         const tA = (gx * MC_SIZE) / PLANET_R;
         const tB = (gz * MC_SIZE) / PLANET_R;
         const c = Math.sqrt(Math.max(0.01, 1 - tA * tA - tB * tB));
-        return out.copy(CONTINENT_DIR).multiplyScalar(c).addScaledVector(WEAR_A, tA).addScaledVector(WEAR_B, tB).normalize();
+        return out.copy(CONTINENT_DIR).multiplyScalar(c * hSign).addScaledVector(WEAR_A, tA).addScaledVector(WEAR_B, tB).normalize();
       }
       function mcBlockBasis(dir, quat) {
         _ly.copy(dir).normalize();
@@ -14389,6 +14534,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const src = rawOverride || placeSpot(_snRaw);
         const div = getMatGridDiv(ignore);
         const cell = mcWorldToGrid(src, div);
+        const hemi = cell.hemi;
         const myFoot = getMatHalfFootprint(ignore);
         const hStep = getMatHeight(ignore);
         let gx = cell.gx, gz = cell.gz;
@@ -14410,6 +14556,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           for (let i = 0; i < logs.length; i++) {
             const l = logs[i];
             if (l === ignore || l.state !== 'ground' || !l.isBlock) continue;
+            if ((l.dir.dot(CONTINENT_DIR) >= 0 ? 1 : -1) !== hemi) continue;
             if (Math.abs(l.gx - rawGx) > 2.2 || Math.abs(l.gz - rawGz) > 2.2) continue;
             const lf = getMatHalfFootprint(l);
             // Skip edge snap if player is directly over the center of `l` (let vertical stacking win)
@@ -14439,13 +14586,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
         }
 
-        mcGridToDir(gx, gz, outDir);
+        mcGridToDir(gx, gz, outDir, hemi);
         const groundR = PLANET_R + Math.max(groundHeight(outDir), 0);
         let topBlock = null;
         let topR1 = -1;
         for (let i = 0; i < logs.length; i++) {
           const l = logs[i];
           if (l === ignore || l.state !== 'ground' || !l.isBlock) continue;
+          if ((l.dir.dot(CONTINENT_DIR) >= 0 ? 1 : -1) !== hemi) continue;
           const lf = getMatHalfFootprint(l);
           const overlapX = Math.abs(l.gx - gx) < (lf.hx + myFoot.hx - 0.03);
           const overlapZ = Math.abs(l.gz - gz) < (lf.hz + myFoot.hz - 0.03);
@@ -14469,6 +14617,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           for (let i = 0; i < logs.length; i++) {
             const l = logs[i];
             if (l === ignore || l.state !== 'ground' || !l.isBlock || (l.layer || 0) !== 0 || l.r0 == null) continue;
+            if ((l.dir.dot(CONTINENT_DIR) >= 0 ? 1 : -1) !== hemi) continue;
             if (l.matKind && l.matKind !== 'mc_block') continue;
             if (Math.abs(Math.abs(l.gx - gx) + Math.abs(l.gz - gz) - 1) < 0.01) {
               const diff = Math.abs(l.r0 - groundR);
@@ -14482,10 +14631,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           edgeGuide.r1 = Math.min(r1, edgeGuide.r1 != null ? edgeGuide.r1 : r1);
           if (edgeGuide.r1 <= edgeGuide.r0 + 0.04) edgeGuide.r1 = r1;
         }
-        return { gx, gz, layer, r0, r1, base: r0 - groundR, stacked: layer > 0 && !!topBlock, div, edgeSnapped, edgeGuide };
+        return { gx, gz, hemi, layer, r0, r1, base: r0 - groundR, stacked: layer > 0 && !!topBlock, div, edgeSnapped, edgeGuide };
       }
-      function updateMcGridOverlay(gx, gz, r0, elapsed, div) {
+      function updateMcGridOverlay(gx, gz, r0, elapsed, div, hemi) {
         div = div || 1;
+        const hSign = hemi != null ? hemi : _activeGridHemi;
         const step = 1 / div;
         const halfCell = step * 0.5;
         const halfSpan = div >= 4 ? 4 : 3;
@@ -14496,7 +14646,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return idx + 6;
         };
         const setCornerGround = (out, cx, cz, lift) => {
-          mcGridToDir(cx, cz, out);
+          mcGridToDir(cx, cz, out, hSign);
           out.multiplyScalar(PLANET_R + Math.max(groundHeight(out), 0) + lift);
         };
         for (let dx = -halfSpan; dx <= halfSpan; dx++) {
@@ -14518,10 +14668,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
         // Highlight active target square at exact r0
         const padR = r0 + 0.05;
-        mcGridToDir(gx - halfCell, gz - halfCell, _mcC0).multiplyScalar(padR);
-        mcGridToDir(gx + halfCell, gz - halfCell, _mcC1).multiplyScalar(padR);
-        mcGridToDir(gx + halfCell, gz + halfCell, _mcC2).multiplyScalar(padR);
-        mcGridToDir(gx - halfCell, gz + halfCell, _mcC3).multiplyScalar(padR);
+        mcGridToDir(gx - halfCell, gz - halfCell, _mcC0, hSign).multiplyScalar(padR);
+        mcGridToDir(gx + halfCell, gz - halfCell, _mcC1, hSign).multiplyScalar(padR);
+        mcGridToDir(gx + halfCell, gz + halfCell, _mcC2, hSign).multiplyScalar(padR);
+        mcGridToDir(gx - halfCell, gz + halfCell, _mcC3, hSign).multiplyScalar(padR);
         let tp = 0;
         tp = pushSeg(mcTargetPositions, tp, _mcC0, _mcC1);
         tp = pushSeg(mcTargetPositions, tp, _mcC1, _mcC2);
@@ -17811,7 +17961,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             matGhostMat.color.setHex(blockPlaceSnap.edgeSnapped ? 0xffd166 : 0x7ef3c2);
             matGhostMat.opacity = 0.36 + 0.10 * Math.sin(elapsed * 5);
           }
-          updateMcGridOverlay(blockPlaceSnap.gx, blockPlaceSnap.gz, blockPlaceSnap.r0, elapsed, blockPlaceSnap.div);
+          updateMcGridOverlay(blockPlaceSnap.gx, blockPlaceSnap.gz, blockPlaceSnap.r0, elapsed, blockPlaceSnap.div, blockPlaceSnap.hemi);
           updateEdgeSnapOverlay(blockPlaceSnap, carried, elapsed);
           const beachBlocked = !!(carryingCraft && isBeachOnlyBoatRole(carried.craftRole) && !isOnBeachSpot(_pb));
           mcTargetPadMat.color.setHex(beachBlocked ? 0xff5e6c : 0x5effb2);
