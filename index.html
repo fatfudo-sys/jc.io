@@ -13392,11 +13392,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           hero.fwd.applyAxisAngle(_pa, angle);
           return true;
         }
-        if (groundHeight(_pb) < 0.12) return false;   // the sea is not walkable (the pier is)
-        if (Math.abs(groundHeight(_pb) - groundHeight(hero.pos)) > 2.4 * angle * PLANET_R + 0.03) { stoppedByDrop = true; return false; }   // nor is a cliff face
-        for (let i = 0; i < treeColliders.length; i++) {
-          // tree trunks are solid (but never trap a character who is already inside one)
-          if (_pb.dot(treeColliders[i].dir) > treeColliders[i].cos && hero.pos.dot(treeColliders[i].dir) <= _pb.dot(treeColliders[i].dir)) return false;
+        const vehRole = (typeof activeVehicle !== 'undefined' && activeVehicle) ? activeVehicle.craftRole : '';
+        const canWater = (vehRole === 'boat' || vehRole === 'ufo');
+        const canFlyCliff = (vehRole === 'ufo');
+        if (!canWater && groundHeight(_pb) < 0.12) return false;   // the sea is not walkable unless in a Boat or UFO!
+        if (!canFlyCliff && Math.abs(groundHeight(_pb) - groundHeight(hero.pos)) > 2.4 * angle * PLANET_R + 0.03) { stoppedByDrop = true; return false; }
+        if (!canFlyCliff) {
+          for (let i = 0; i < treeColliders.length; i++) {
+            // tree trunks are solid (but never trap a character who is already inside one)
+            if (_pb.dot(treeColliders[i].dir) > treeColliders[i].cos && hero.pos.dot(treeColliders[i].dir) <= _pb.dot(treeColliders[i].dir)) return false;
+          }
         }
         hero.pos.copy(_pb);
         hero.fwd.applyAxisAngle(_pa, angle);
@@ -13405,6 +13410,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       function updateHero(dt) {
         if (hero.mode !== 'walk') { updateCliffDive(dt); return; }
+        if (typeof heroCatapultArc !== 'undefined' && heroCatapultArc && heroCatapultArc.active) {
+          heroCatapultArc.t += dt;
+          const u = clamp(heroCatapultArc.t / heroCatapultArc.dur, 0, 1);
+          hero.pos.copy(heroCatapultArc.from).lerp(heroCatapultArc.to, u).normalize();
+          hero.fwd.addScaledVector(hero.pos, -hero.fwd.dot(hero.pos)).normalize();
+          heroBounceY = Math.sin(u * Math.PI) * heroCatapultArc.peak;
+          heroSprite.material.rotation = u * Math.PI * 4;
+          surfacePoint(hero.pos, 0.02 + heroBounceY, heroSprite.position);
+          surfacePoint(hero.pos, 0.07, heroShadow.position);
+          heroShadow.quaternion.setFromUnitVectors(_pa.set(0, 0, 1), hero.pos);
+          if (u >= 1) {
+            heroCatapultArc.active = false;
+            heroBounceY = 0;
+            heroBounceVy = 0;
+            heroSprite.material.rotation = 0;
+            if (typeof spawnCraftRingFx === 'function') spawnCraftRingFx(hero.pos, 0xfbbf24, 0.7, 3.4, 0.5);
+          }
+          return;
+        }
         if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { heldKeys.clear(); return; }
         if (mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen || (typeof tdState !== 'undefined' && tdState.lost)) return;
         heroSprite.material.rotation = 0;
@@ -13433,7 +13457,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
         const mag = Math.min(1, Math.hypot(ix, iy));
         let moving = false;
-        const vehMult = (typeof activeVehicle !== 'undefined' && activeVehicle) ? (activeVehicle.craftRole === 'ufo' ? 2.5 : 2.2) : 1.0;
+        let vehMult = 1.0;
+        if (typeof activeVehicle !== 'undefined' && activeVehicle) {
+          const vr = activeVehicle.craftRole;
+          vehMult = vr === 'ufo' ? 2.55 : (vr === 'motorcycle' ? 2.4 : (vr === 'boat' ? 2.15 : 2.2));
+          if (activeVehicle.craftTraits && activeVehicle.craftTraits.turbo) vehMult *= 1.32;
+        }
         const boostMult = (typeof heroSpeedBoostT !== 'undefined' && heroSpeedBoostT > 0) ? 1.8 : 1.0;
         const speedMult = vehMult * boostMult;
         if (mag > 0.05) {
@@ -13967,7 +13996,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function placeSpot(out) {
         const a = 1.25 / PLANET_R;
         out.copy(hero.pos).multiplyScalar(Math.cos(a)).addScaledVector(hero.fwd, Math.sin(a)).normalize();
-        if (groundHeight(out) < 0.12) out.copy(hero.pos);       // never out over the water
+        const allowWater = carried && carried.isCustomCraft && (carried.craftRole === 'boat' || carried.craftRole === 'ufo');
+        if (!allowWater && groundHeight(out) < 0.12) out.copy(hero.pos);       // never out over the water unless boat/ufo
         return out;
       }
       const _snRaw = new THREE.Vector3(), _snU = new THREE.Vector3(), _snV = new THREE.Vector3();
@@ -16138,7 +16168,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       // What the Space key would do right now: 'place' | 'pick' | 'pet' | 'mirror' | 'bookshelf' | 'jump' | 'shake' | null
       function currentAction() {
         if (hero.mode !== 'walk' || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return null;
-        if (carried) return { kind: 'place' };
+        if (typeof activeVehicle !== 'undefined' && activeVehicle && !carried) return { kind: 'vehicle_act' };
+        if (carried) {
+          if (carried.isCustomCraft && Array.isArray(carried.craftParts) && carried.craftParts.length > 0 && workshopSpot && (surfDist(hero.pos, workshopSpot.dir) < 2.6 || surfDist(hero.pos, workshopSpot.benchDir) < 3.2)) {
+            return { kind: 'remix_craft' };
+          }
+          return { kind: 'place' };
+        }
         const hasSkill = (typeof hasOutfitTdSkill === 'function') ? hasOutfitTdSkill() : (typeof isWarriorOutfit === 'function' ? isWarriorOutfit() : true);
         if (hasSkill && tdState.active && !tdState.lost && tdState.crocs.some((c) => surfDist(hero.pos, c.pos) < (c.isBoss ? 5.2 : 4.2))) return { kind: 'slash' };
         const log = nearestLog(1.9);
@@ -16159,6 +16195,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!inOceanView || lifePage.open || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return;
         const act = currentAction();
         if (!act) return;
+        if (act.kind === 'vehicle_act') {
+          if (typeof triggerVehiclePrimaryAction === 'function') triggerVehiclePrimaryAction();
+          return;
+        }
+        if (act.kind === 'remix_craft') {
+          if (typeof loadCarriedCraftIntoWorkshop === 'function') loadCarriedCraftIntoWorkshop();
+          return;
+        }
         if (act.kind === 'place') {
           const l = carried;
           carried = null;
@@ -16592,16 +16636,22 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             ? `🌳 樹木回復中（${Math.ceil(act.tree.regenTimer)} 秒）`
             : `空白鍵 ${isMiddleStudentOutfit() ? '搖樹掉木方塊' : '搖樹'} ${'●'.repeat(act.tree.hits)}${'○'.repeat(SHAKES_PER_LOG - act.tree.hits)}（剩 ${Math.max(0, TREE_MAX_DROPS - (act.tree.droppedCount || 0))}/${TREE_MAX_DROPS}）`)
           : '';
-        const baseText = !act ? '' : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊放置作品'} · R 旋轉 90° · Del 清除` : carryingBlock ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊方格'} · R 換木紋（${MC_STYLE_NAMES[carried.blockStyle || 0]}）· Del 清除` : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${WS_CRAFT_ROLES[act.log.craftRole].icon} ${WS_CRAFT_ROLES[act.log.craftRole].name}】· 空白鍵 拿起` : '空白鍵 拿起工坊作品') : act.log && act.log.isBlock ? `空白鍵 拿起木頭方塊（${MC_STYLE_NAMES[act.log.blockStyle || 0]}）` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
+        const craftTitle = (c) => {
+          if (!c) return '工坊作品';
+          const r = c.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' ? WS_CRAFT_ROLES[c.craftRole] : null;
+          const st = c.craftStars ? `★${c.craftStars} ` : '';
+          const nm = c.craftName ? `「${c.craftName}」` : (r ? r.name : '自訂擺飾');
+          return `${r ? r.icon + ' ' : '🎨 '}${st}${nm}`;
+        };
+        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '放置 ' + craftTitle(carried)} · R 旋轉 90° · Del 清除` : carryingBlock ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊方格'} · R 換木紋（${MC_STYLE_NAMES[carried.blockStyle || 0]}）· Del 清除` : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `空白鍵 拿起木頭方塊（${MC_STYLE_NAMES[act.log.blockStyle || 0]}）` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
         let text = baseText;
         if (typeof activeVehicle !== 'undefined' && activeVehicle) {
-          const vr = (typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[activeVehicle.craftRole]) || { icon: '🚗', name: '載具' };
-          text = `駕駛中：${vr.icon} ${vr.name} · WASD 高速移動 · 按 G 或點擊下車`;
+          const armed = activeVehicle.craftTraits && activeVehicle.craftTraits.barrels > 0;
+          text = `駕駛中：${craftTitle(activeVehicle)} · WASD 移動 · 空白鍵 ${armed ? '車載開火' : '鳴笛特技'} · 按 G 下車`;
         } else if (!text && !lifePage.open && typeof nearestGroundedCraft === 'function') {
           const nc = nearestGroundedCraft(4.6);
           if (nc && nc.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[nc.craftRole]) {
-            const cr = WS_CRAFT_ROLES[nc.craftRole];
-            text = `點擊／按 G 使用【${cr.icon} ${cr.name}】`;
+            text = `點擊／按 G 使用【${craftTitle(nc)}】`;
           }
         }
         if (typeof formatPromptForInputMode === 'function' && text) {
@@ -17308,8 +17358,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           <div class="ws-sec-label">
             <span>工作區物件（點選編輯）</span>
             <span style="display:flex;gap:4px;">
-              <button class="ws-btn" id="ws-dup-btn" style="padding:2px 7px;">複製</button>
-              <button class="ws-btn" id="ws-del-btn" style="padding:2px 7px;color:#fca5a5;">刪除</button>
+              <button class="ws-btn" id="ws-dup-btn" style="padding:2px 6px;" title="複製選取物件">複製</button>
+              <button class="ws-btn" id="ws-mirror-btn" style="padding:2px 6px;color:#7dd3fc;" title="左右 X 軸對稱鏡像複製（做車輪/雙翼超快！）">🪞鏡像</button>
+              <button class="ws-btn" id="ws-del-btn" style="padding:2px 6px;color:#fca5a5;">刪除</button>
             </span>
           </div>
           <div class="ws-parts" id="ws-parts-list"></div>
@@ -17390,63 +17441,279 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         </div>
         <div class="ws-sec" id="ws-recog-sec" style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:7px 8px;">
           <div class="ws-sec-label" style="margin-bottom:3px;">
-            <span>🔍 道具識別狀態</span>
-            <button class="ws-btn" id="ws-recipe-toggle" style="padding:1px 7px;font-size:10px;">📖 22種配方</button>
+            <span id="ws-codex-title">🔍 智慧識別與詞條</span>
+            <button class="ws-btn" id="ws-recipe-toggle" style="padding:1px 7px;font-size:10px;">📖 28種圖鑑</button>
           </div>
-          <div id="ws-recog-badge" style="font-size:12px;font-weight:700;color:#94a3b8;">🪵 一般自訂擺飾（加入幾何組合可解鎖特殊功能）</div>
-          <div id="ws-recog-hint" style="font-size:10.5px;color:#cbd5e1;margin-top:2px;line-height:1.35;">支援 22 種 3D 識別功能：汽車、雪人守衛、床、椅、炮台、轉盤等！</div>
-          <div id="ws-recipe-list" style="display:none;margin-top:6px;max-height:175px;overflow-y:auto;border-top:1px solid rgba(148,163,184,0.22);padding-top:5px;font-size:10.5px;line-height:1.45;color:#e2e8f0;"></div>
+          <div id="ws-recog-badge" style="font-size:12px;font-weight:700;color:#94a3b8;">🪵 一般自訂擺飾</div>
+          <div id="ws-recog-traits" style="display:none;flex-wrap:wrap;gap:3px;margin-top:3px;"></div>
+          <div id="ws-recog-hint" style="font-size:10.5px;color:#cbd5e1;margin-top:3px;line-height:1.35;">加裝🔥噴射器、🔫金屬炮管、💠能量核心可解鎖額外能力詞條！</div>
+          <div id="ws-recog-cands" style="margin-top:4px;display:flex;flex-direction:column;gap:3px;"></div>
+          <div id="ws-recipe-list" style="display:none;margin-top:6px;max-height:205px;overflow-y:auto;border-top:1px solid rgba(148,163,184,0.22);padding-top:5px;font-size:10.5px;line-height:1.45;color:#e2e8f0;"></div>
         </div>
+        <input type="text" id="ws-craft-name" class="ws-select" maxlength="18" placeholder="✏️ 為作品命名（選填，例：閃電號跑車）" style="font-size:12px;padding:6px 9px;">
         <button class="ws-btn-ok" id="ws-ok-btn">✅ OK 完成並拿在手上</button>
       `;
       document.body.appendChild(wsPanel);
 
-      // ---- 22 Recognizable 3D Workshop Functional Craft Roles (Shape + Material + Color) ----
+      // ---- 28 Recognizable 3D Workshop Functional Craft Roles (Spatial Geometry + Material + Color + Emergent Traits) ----
       const WS_CRAFT_ROLES = {
-        car:         { id: 'car',         icon: '🚗', name: '汽車',       hint: '放在地上點擊／按 G 可上車高速駕駛（2.2x 速度）！', recipe: '4 個同方向、同高、同大的【橡膠／深色】輪子（圓柱或圓盤）+ ≥1 車身方塊' },
-        snowman:     { id: 'snowman',     icon: '⛄', name: '雪人守衛',   hint: '放在地上當防塔守衛，自動發射緩速雪球攻擊鱷魚！', recipe: '≥2 個上下堆疊的【冰雪／白色】球體雪球 + 上方圓錐／圓台' },
-        ufo:         { id: 'ufo',         icon: '🛸', name: '飛碟 UFO',   hint: '點擊／按 G 駕駛懸浮飛碟高速飛行（2.5x 速度）！', recipe: '【玻璃／發光】圓頂半球座艙 + 【金屬／發光】圓盤或圓環' },
-        rocket:      { id: 'rocket',      icon: '🚀', name: '火箭',       hint: '點擊／按 G 點火升空並對周圍鱷魚造成範圍火焰傷害！', recipe: '圓柱／圓桿箭身 + 頂部圓錐／四角錐 + ≥2 尾翼' },
-        turret:      { id: 'turret',      icon: '💣', name: '遠距炮台',   hint: '防塔模式自動遠距發射範圍炮彈（點擊也可試射）！', recipe: '底座 + 橫向或傾斜的【金屬／深色】圓柱／圓桿炮管' },
-        magic_tower: { id: 'magic_tower', icon: '🗼', name: '魔法法師塔', hint: '防塔模式自動發射追蹤魔法彈攻擊遠距鱷魚！', recipe: '塔身柱體／方塊 + 頂部【發光／玻璃／紫藍色】能量菱晶或星形柱' },
-        chair:       { id: 'chair',       icon: '🪑', name: '椅子',       hint: '點擊／按 G 坐下休息回復 +25 HP！', recipe: '4 根直立椅腳（細長圓桿／圓柱／方塊，原木或金屬）+ 上方扁方板椅面' },
-        bed:         { id: 'bed',         icon: '🛏️', name: '床／沙發',   hint: '點擊／按 G 躺下休息回復 +50 HP！', recipe: '【布料／柔和色】扁方板床墊 + 上方 1–2 個枕頭或半圓拱門床頭' },
-        turntable:   { id: 'turntable',   icon: '🎡', name: '旋轉轉盤',   hint: '自動旋轉，點擊／按 G 抽獎（補血／經驗／加速／護盾）！', recipe: '圓盤輪子／圓環／星形柱 + 圓柱／細長圓桿轉軸' },
-        tent:        { id: 'tent',        icon: '🏕️', name: '帳篷／小屋', hint: '夜間發出暖光，點擊／按 G 露營回復 +40 HP！', recipe: '【布料／原木】三角屋頂／四角錐／拱門 + 下方方塊' },
-        trampoline:  { id: 'trampoline',  icon: '🍄', name: '彈跳蘑菇',   hint: '點擊／按 G 強力彈跳飛向半空！', recipe: '圓柱／圓桿莖部 + 上方【橡膠／紅粉色】圓頂半球菇傘' },
-        lamp:        { id: 'lamp',        icon: '🔦', name: '燈塔／路燈', hint: '真正照亮星球（夜間更亮），點擊切換燈色！', recipe: '細長圓桿／圓柱燈桿 + 頂部【發光／黃白色】球體或圓頂燈泡' },
-        shield_gen:  { id: 'shield_gen',  icon: '🛡️', name: '護盾產生器', hint: '點擊／按 G 獲得 4.5 秒無敵光盾保護！', recipe: '【發光／玻璃／青藍色】能量菱晶核心 + 圓環或半圓拱門' },
-        fountain:    { id: 'fountain',    icon: '⛲', name: '療癒噴泉',   hint: '點擊／按 G 噴泉水花回復 +30 HP！', recipe: '圓台／圓環／圓盤水池 + 【玻璃／藍色】球體水珠' },
-        totem:       { id: 'totem',       icon: '🗿', name: '圖騰柱',     hint: '點擊／按 G 獲得 +20 防塔經驗並緩速周圍鱷魚！', recipe: '≥3 個上下堆疊的【原木／黏土】方塊／扁方板／圓台' },
-        xmas_tree:   { id: 'xmas_tree',   icon: '🌲', name: '聖誕樹',     hint: '點擊／按 G 領取節慶禮物（+25 HP 與 +15 經驗）！', recipe: '≥2 個上下堆疊的【綠色】圓錐／四角錐' },
-        crystal:     { id: 'crystal',     icon: '💎', name: '能量水晶',   hint: '懸浮發光，點擊／按 G 立刻重置 F 技能冷卻並 +20 經驗！', recipe: '≥2 個【發光／玻璃】能量菱晶 或 放大發光星形柱' },
-        jukebox:     { id: 'jukebox',     icon: '🥁', name: '音樂音箱',   hint: '點擊／按 G 播放電子合成和弦音樂與音波特效！', recipe: '立方體／扁方板音箱 + 【橡膠／金屬／深色】圓環或圓盤喇叭' },
-        booster:     { id: 'booster',     icon: '⚙️', name: '加速齒輪',   hint: '點擊／按 G 獲得 5 秒 1.8x 超高速衝刺！', recipe: '≥2 個【金屬／發光】星形柱、圓環或圓盤' },
-        trophy:      { id: 'trophy',      icon: '🏆', name: '榮耀獎盃',   hint: '點擊／按 G 施放慶祝光環並獲得 +25 防塔經驗！', recipe: '圓台底座 + 上方【金屬／金黃色】星形柱、圓頂或拱門' },
-        robot:       { id: 'robot',       icon: '🤖', name: '迷你機器人', hint: '防塔模式自動發射雷射光束攻擊鱷魚！', recipe: '≥2 個【金屬】立方體／扁方板 + ≥2 個圓柱／圓桿' },
-        dummy:       { id: 'dummy',       icon: '🎯', name: '訓練假人',   hint: '點擊／按 G 練習打擊 +15 經驗，防塔時可吸引鱷魚！', recipe: '1 個球體頭部 + ≥1 個細長圓桿／圓柱／方塊身體' }
+        car:         { id: 'car',         icon: '🚗', name: '汽車',       cat: '載具', hint: '點擊／G 上車駕駛（空白鍵鳴笛／武裝開火）！加噴射錐可渦輪加速！', recipe: '4 個同向同高同大的【橡膠／深色】輪子 + ≥1 車身方塊' },
+        motorcycle:  { id: 'motorcycle',  icon: '🏍️', name: '重機摩托車', cat: '載具', hint: '點擊／G 騎乘重機（2.4x 靈活極速，空白鍵翹孤輪彈跳震退鱷魚）！', recipe: '2 個前後對齊的【橡膠／深色】輪子 + ≥1 車架（扁方板／圓桿／方塊）' },
+        boat:        { id: 'boat',        icon: '🚤', name: '水陸快艇',   cat: '載具', hint: '點擊／G 開船，可真正駛入整片海洋環遊星球水面！', recipe: '【原木／金屬】船體（扁方板／圓頂／圓台）+ 上方帆／桅杆（三角屋頂／圓桿／圓錐）' },
+        ufo:         { id: 'ufo',         icon: '🛸', name: '飛碟 UFO',   cat: '載具', hint: '點擊／G 駕駛懸浮飛碟，可跨越海洋與懸崖全地形飛行！', recipe: '【玻璃／發光】圓頂半球座艙 + 【金屬／發光】圓盤或圓環' },
+        snowman:     { id: 'snowman',     icon: '⛄', name: '雪人守衛',   cat: '防塔', hint: '防塔模式自動發射緩速冰霜雪球攻擊鱷魚！加能量核心提升射速！', recipe: '≥2 個上下堆疊的【冰雪／白色】球體雪球 + 上方圓錐／圓台帽' },
+        turret:      { id: 'turret',      icon: '💣', name: '遠距炮台',   cat: '防塔', hint: '防塔模式遠距發射範圍爆炸炮彈！多裝金屬炮管可連發齊射！', recipe: '底座 + 橫向或傾斜的【金屬／深色】圓柱／圓桿炮管' },
+        magic_tower: { id: 'magic_tower', icon: '🗼', name: '魔法法師塔', cat: '防塔', hint: '防塔模式自動發射追蹤奧術飛彈！放大規模增加射程！', recipe: '塔身柱體／方塊 + 頂部【發光／玻璃／紫藍色】能量菱晶或星形柱' },
+        robot:       { id: 'robot',       icon: '🤖', name: '迷你機器人', cat: '防塔', hint: '防塔模式自動鎖定鱷魚發射高頻雷射光束！', recipe: '≥2 個【金屬】立方體／扁方板 + ≥2 個圓柱／圓桿四肢' },
+        catapult:    { id: 'catapult',    icon: '🏹', name: '彈射投石機', cat: '機關', hint: '點擊／G 把主角拋物線彈射飛越半座島嶼！防塔時自動投擲巨石！', recipe: '底座／車輪 + 傾斜【原木】投石臂（細長圓桿／扁方板）+ 圓頂／方塊彈籃' },
+        teleporter:  { id: 'teleporter',  icon: '🌀', name: '傳送星門',   cat: '機關', hint: '在星球放置 2 座以上星門，點擊／G 即可跨地圖瞬間傳送！', recipe: '底座（圓盤／圓台／扁方板）+ 上方【發光／玻璃／青紫色】半圓拱門或直立圓環' },
+        campfire:    { id: 'campfire',    icon: '🔥', name: '營火烤肉架', cat: '療癒', hint: '夜間溫暖火光，靠近自動每秒回復 +4 HP，並灼燒靠近的鱷魚！', recipe: '≥2 根交錯／傾斜【原木】柴火（圓桿／圓柱／方板）+ 【發光／紅橘黃】圓錐火焰' },
+        windmill:    { id: 'windmill',    icon: '🌬️', name: '療癒風車',   cat: '機關', hint: '風葉持續轉動，產生微風推開靠近的鱷魚，並加速周圍花朵生長！', recipe: '塔身（圓台／圓柱／方塊）+ 側邊【星形柱】或 ≥3 片扇葉（扁方板／三角屋頂）' },
+        rocket:      { id: 'rocket',      icon: '🚀', name: '火箭',       cat: '機關', hint: '點擊／G 點火升空，對周圍鱷魚造成大範圍高溫爆破傷害！', recipe: '圓柱／圓桿箭身 + 頂部圓錐／四角錐 + ≥2 片尾翼' },
+        chair:       { id: 'chair',       icon: '🪑', name: '椅子',       cat: '療癒', hint: '點擊／G 坐下小憩回復 +28 HP（巨型或布料加成更高）！', recipe: '4 根直立椅腳（細長圓桿／圓柱／方塊）+ 上方扁方板椅面' },
+        bed:         { id: 'bed',         icon: '🛏️', name: '床／沙發',   cat: '療癒', hint: '點擊／G 躺下深層休息回復 +55 HP！', recipe: '【布料／柔和色】扁方板床墊 + 上方 1–2 個枕頭或半圓拱門床頭' },
+        tent:        { id: 'tent',        icon: '🏕️', name: '帳篷／小屋', cat: '療癒', hint: '夜間發出暖光，點擊／G 露營回復 +42 HP 並解除冷卻！', recipe: '【布料／原木】三角屋頂／四角錐／拱門 + 下方方塊小屋' },
+        fountain:    { id: 'fountain',    icon: '⛲', name: '療癒噴泉',   cat: '療癒', hint: '點擊／G 噴灑清涼水花回復 +35 HP！', recipe: '圓台／圓環／圓盤水池 + 【玻璃／藍色】球體水珠' },
+        turntable:   { id: 'turntable',   icon: '🎡', name: '旋轉轉盤',   cat: '娛樂', hint: '點擊／G 轉動幸運輪盤抽大獎（滿血／雙倍經驗／狂暴加速／無敵盾）！', recipe: '圓盤輪子／圓環／星形柱 + 圓柱／細長圓桿轉軸' },
+        trampoline:  { id: 'trampoline',  icon: '🍄', name: '彈跳蘑菇',   cat: '機關', hint: '點擊／G 超高彈跳飛向空中俯瞰全島！', recipe: '圓柱／圓桿莖部 + 上方【橡膠／紅粉色】圓頂半球菇傘' },
+        lamp:        { id: 'lamp',        icon: '🔦', name: '燈塔／路燈', cat: '擺飾', hint: '真實點光源照亮夜晚，點擊／G 切換 6 種霓虹燈色（多人同步）！', recipe: '細長圓桿／圓柱燈桿 + 頂部【發光／黃白色】球體或圓頂燈泡' },
+        shield_gen:  { id: 'shield_gen',  icon: '🛡️', name: '護盾產生器', cat: '防塔', hint: '點擊／G 展開 5 秒黃金無敵光盾！', recipe: '【發光／玻璃／青藍色】能量菱晶核心 + 圓環或半圓拱門' },
+        totem:       { id: 'totem',       icon: '🗿', name: '圖騰柱',     cat: '防塔', hint: '點擊／G 獲得 +22 防塔經驗並對周圍鱷魚施放震懾緩速！', recipe: '≥3 個上下堆疊的【原木／黏土】方塊／扁方板／圓台' },
+        xmas_tree:   { id: 'xmas_tree',   icon: '🌲', name: '聖誕樹',     cat: '療癒', hint: '點擊／G 拆開節慶驚喜禮物（+30 HP 與 +18 經驗）！', recipe: '≥2 個上下堆疊的【綠色】圓錐／四角錐' },
+        crystal:     { id: 'crystal',     icon: '💎', name: '能量水晶',   cat: '防塔', hint: '懸浮發光，點擊／G 立即重置 F 特殊技能冷卻並 +22 經驗！', recipe: '≥2 個【發光／玻璃】能量菱晶 或 放大發光星形柱' },
+        jukebox:     { id: 'jukebox',     icon: '🥁', name: '音樂音箱',   cat: '娛樂', hint: '點擊／G 演奏合成器電子音樂與律動光環（多人同步聆聽）！', recipe: '立方體／扁方板音箱 + 【橡膠／金屬／深色】圓環或圓盤喇叭' },
+        booster:     { id: 'booster',     icon: '⚙️', name: '加速齒輪',   cat: '機關', hint: '點擊／G 啟動 6 秒超音速衝刺！', recipe: '≥2 個【金屬／發光】星形柱、圓環或圓盤' },
+        trophy:      { id: 'trophy',      icon: '🏆', name: '榮耀獎盃',   cat: '娛樂', hint: '點擊／G 綻放金色禮花光環並獲得 +28 防塔經驗！', recipe: '圓台底座 + 上方【金屬／金黃色】星形柱、圓頂或拱門' },
+        dummy:       { id: 'dummy',       icon: '🎯', name: '訓練假人',   cat: '防塔', hint: '點擊／G 練功 +16 經驗；防塔時會主動嘲諷吸引周圍鱷魚圍攻！', recipe: '1 個球體頭部 + ≥1 個細長圓桿／圓柱／方塊身體' }
       };
 
       const WS_RECIPE_ORDER = [
-        'car', 'snowman', 'chair', 'bed', 'turret', 'turntable',
-        'ufo', 'rocket', 'magic_tower', 'tent', 'trampoline', 'lamp',
-        'shield_gen', 'fountain', 'totem', 'xmas_tree', 'crystal',
-        'jukebox', 'booster', 'trophy', 'robot', 'dummy'
+        'car', 'motorcycle', 'boat', 'ufo', 'snowman', 'turret', 'magic_tower', 'robot',
+        'teleporter', 'catapult', 'campfire', 'windmill', 'rocket', 'trampoline',
+        'bed', 'chair', 'tent', 'fountain', 'turntable', 'jukebox',
+        'shield_gen', 'crystal', 'booster', 'lamp', 'totem', 'xmas_tree', 'trophy', 'dummy'
       ];
 
-      (function populateWsRecipeList() {
+      // Starter Blueprints ("🪄 雛形"): 1-click foundational parts so players can freely customize, paint & upgrade!
+      const WS_STARTER_BLUEPRINTS = {
+        car: [
+          { t: 'cuboid', c: '#ef4444', m: 'metal', p: [0, 0.26, 0], r: [0, 0, 0], s: [1.1, 0.85, 1.55] },
+          { t: 'cube',   c: '#38bdf8', m: 'glass', p: [0, 0.44, -0.05], r: [0, 0, 0], s: [0.85, 0.65, 0.85] },
+          { t: 'disc',   c: '#334155', m: 'rubber', p: [-0.32, 0.14, -0.26], r: [0, 0, 90], s: [0.75, 0.9, 0.75] },
+          { t: 'disc',   c: '#334155', m: 'rubber', p: [ 0.32, 0.14, -0.26], r: [0, 0, 90], s: [0.75, 0.9, 0.75] },
+          { t: 'disc',   c: '#334155', m: 'rubber', p: [-0.32, 0.14,  0.26], r: [0, 0, 90], s: [0.75, 0.9, 0.75] },
+          { t: 'disc',   c: '#334155', m: 'rubber', p: [ 0.32, 0.14,  0.26], r: [0, 0, 90], s: [0.75, 0.9, 0.75] }
+        ],
+        motorcycle: [
+          { t: 'disc',   c: '#334155', m: 'rubber', p: [0, 0.16, -0.28], r: [0, 0, 90], s: [0.85, 0.8, 0.85] },
+          { t: 'disc',   c: '#334155', m: 'rubber', p: [0, 0.16,  0.28], r: [0, 0, 90], s: [0.85, 0.8, 0.85] },
+          { t: 'cuboid', c: '#f59e0b', m: 'metal',  p: [0, 0.30,  0.0],  r: [0, 90, 0], s: [1.1, 0.65, 0.45] },
+          { t: 'rod',    c: '#d8dee6', m: 'metal',  p: [0, 0.44, -0.20], r: [0, 0, 90], s: [0.7, 0.65, 0.7] }
+        ],
+        boat: [
+          { t: 'cuboid',   c: '#d6b07c', m: 'wood',   p: [0, 0.16, 0],    r: [0, 90, 0], s: [1.35, 0.85, 1.05] },
+          { t: 'rod',      c: '#d6b07c', m: 'wood',   p: [0, 0.48, 0],    r: [0, 0, 0],  s: [0.7, 1.1, 0.7] },
+          { t: 'triprism', c: '#f8fafc', m: 'fabric', p: [0, 0.56, 0.04], r: [0, 90, 0], s: [1.0, 1.15, 0.25] }
+        ],
+        ufo: [
+          { t: 'disc',       c: '#d8dee6', m: 'metal', p: [0, 0.22, 0], r: [0, 0, 0], s: [1.85, 0.75, 1.85] },
+          { t: 'halfsphere', c: '#38bdf8', m: 'glass', p: [0, 0.30, 0], r: [0, 0, 0], s: [1.05, 1.05, 1.05] }
+        ],
+        snowman: [
+          { t: 'sphere', c: '#f8fafc', m: 'snow',  p: [0, 0.22, 0], r: [0, 0, 0], s: [1.15, 1.05, 1.15] },
+          { t: 'sphere', c: '#f8fafc', m: 'snow',  p: [0, 0.54, 0], r: [0, 0, 0], s: [0.82, 0.82, 0.82] },
+          { t: 'cone',   c: '#ef4444', m: 'fabric',p: [0, 0.82, 0], r: [0, 0, 0], s: [0.75, 0.75, 0.75] }
+        ],
+        turret: [
+          { t: 'trunc',    c: '#334155', m: 'metal', p: [0, 0.20, 0],     r: [0, 0, 0],  s: [1.2, 0.9, 1.2] },
+          { t: 'halfsphere',c:'#64748b', m: 'metal', p: [0, 0.38, 0],     r: [0, 0, 0],  s: [1.0, 0.9, 1.0] },
+          { t: 'cylinder', c: '#334155', m: 'metal', p: [0, 0.44, -0.24], r: [75, 0, 0], s: [0.55, 1.15, 0.55] }
+        ],
+        magic_tower: [
+          { t: 'trunc', c: '#cbd5e1', m: 'matte', p: [0, 0.28, 0], r: [0, 0, 0], s: [1.0, 1.35, 1.0] },
+          { t: 'octa',  c: '#a855f7', m: 'glow',  p: [0, 0.74, 0], r: [0, 0, 0], s: [1.0, 1.05, 1.0] }
+        ],
+        robot: [
+          { t: 'cube', c: '#94a3b8', m: 'metal', p: [0, 0.42, 0], r: [0, 0, 0], s: [1.0, 1.1, 0.75] },
+          { t: 'cube', c: '#38bdf8', m: 'metal', p: [0, 0.74, 0], r: [0, 0, 0], s: [0.72, 0.72, 0.72] },
+          { t: 'rod',  c: '#475569', m: 'metal', p: [-0.12, 0.16, 0], r: [0, 0, 0], s: [0.9, 0.6, 0.9] },
+          { t: 'rod',  c: '#475569', m: 'metal', p: [ 0.12, 0.16, 0], r: [0, 0, 0], s: [0.9, 0.6, 0.9] }
+        ],
+        teleporter: [
+          { t: 'disc', c: '#334155', m: 'metal', p: [0, 0.08, 0], r: [0, 0, 0], s: [1.7, 0.7, 1.7] },
+          { t: 'arch', c: '#38bdf8', m: 'glow',  p: [0, 0.36, 0], r: [0, 0, 0], s: [1.55, 1.75, 1.2] }
+        ],
+        catapult: [
+          { t: 'cuboid',     c: '#d6b07c', m: 'wood',  p: [0, 0.14, 0],    r: [0, 0, 0],   s: [1.1, 0.65, 1.3] },
+          { t: 'rod',        c: '#d6b07c', m: 'wood',  p: [0, 0.36, 0.04], r: [-40, 0, 0], s: [0.9, 1.2, 0.9] },
+          { t: 'halfsphere', c: '#334155', m: 'metal', p: [0, 0.56, 0.24], r: [180, 0, 0], s: [0.65, 0.65, 0.65] }
+        ],
+        campfire: [
+          { t: 'rod',  c: '#d6b07c', m: 'wood', p: [0, 0.10, 0], r: [0, 35, 82],  s: [0.95, 0.95, 0.95] },
+          { t: 'rod',  c: '#d6b07c', m: 'wood', p: [0, 0.10, 0], r: [0, -35, 82], s: [0.95, 0.95, 0.95] },
+          { t: 'cone', c: '#f59e0b', m: 'glow', p: [0, 0.30, 0], r: [0, 0, 0],    s: [0.85, 0.95, 0.85] }
+        ],
+        windmill: [
+          { t: 'trunc', c: '#f8fafc', m: 'matte', p: [0, 0.32, 0],     r: [0, 0, 0],  s: [1.05, 1.45, 1.05] },
+          { t: 'star',  c: '#d6b07c', m: 'wood',  p: [0, 0.56, 0.22],  r: [0, 0, 0],  s: [1.35, 1.35, 0.25] }
+        ],
+        rocket: [
+          { t: 'cylinder', c: '#f8fafc', m: 'metal', p: [0, 0.38, 0], r: [0, 0, 0], s: [0.85, 1.25, 0.85] },
+          { t: 'cone',     c: '#ef4444', m: 'metal', p: [0, 0.76, 0], r: [0, 0, 0], s: [0.85, 0.85, 0.85] },
+          { t: 'triprism', c: '#ef4444', m: 'metal', p: [-0.20, 0.18, 0], r: [0, 0, 0], s: [0.45, 0.65, 0.25] },
+          { t: 'triprism', c: '#ef4444', m: 'metal', p: [ 0.20, 0.18, 0], r: [0, 0, 0], s: [0.45, 0.65, 0.25] }
+        ],
+        trampoline: [
+          { t: 'cylinder',   c: '#f8fafc', m: 'matte',  p: [0, 0.20, 0], r: [0, 0, 0], s: [0.75, 0.85, 0.75] },
+          { t: 'halfsphere', c: '#ec4899', m: 'rubber', p: [0, 0.40, 0], r: [0, 0, 0], s: [1.45, 1.05, 1.45] }
+        ],
+        bed: [
+          { t: 'cuboid', c: '#38bdf8', m: 'fabric', p: [0, 0.18, 0],     r: [0, 0, 0], s: [1.25, 0.75, 1.65] },
+          { t: 'cuboid', c: '#f8fafc', m: 'fabric', p: [0, 0.30, -0.20], r: [0, 0, 0], s: [0.85, 0.45, 0.55] }
+        ],
+        chair: [
+          { t: 'cuboid', c: '#d6b07c', m: 'wood', p: [0, 0.34, 0], r: [0, 0, 0], s: [0.85, 0.45, 0.95] },
+          { t: 'rod', c: '#d6b07c', m: 'wood', p: [-0.18, 0.17, -0.14], r: [0, 0, 0], s: [0.65, 0.6, 0.65] },
+          { t: 'rod', c: '#d6b07c', m: 'wood', p: [ 0.18, 0.17, -0.14], r: [0, 0, 0], s: [0.65, 0.6, 0.65] },
+          { t: 'rod', c: '#d6b07c', m: 'wood', p: [-0.18, 0.17,  0.14], r: [0, 0, 0], s: [0.65, 0.6, 0.65] },
+          { t: 'rod', c: '#d6b07c', m: 'wood', p: [ 0.18, 0.17,  0.14], r: [0, 0, 0], s: [0.65, 0.6, 0.65] }
+        ],
+        tent: [
+          { t: 'cube',     c: '#d6b07c', m: 'wood',   p: [0, 0.22, 0], r: [0, 0, 0], s: [1.15, 0.95, 1.15] },
+          { t: 'triprism', c: '#10b981', m: 'fabric', p: [0, 0.52, 0], r: [0, 0, 0], s: [1.25, 1.05, 1.2] }
+        ],
+        fountain: [
+          { t: 'trunc',  c: '#cbd5e1', m: 'matte', p: [0, 0.16, 0], r: [0, 0, 0], s: [1.55, 0.65, 1.55] },
+          { t: 'sphere', c: '#38bdf8', m: 'glass', p: [0, 0.42, 0], r: [0, 0, 0], s: [0.85, 0.85, 0.85] }
+        ],
+        turntable: [
+          { t: 'cylinder', c: '#64748b', m: 'metal', p: [0, 0.18, 0], r: [0, 0, 0], s: [0.55, 0.75, 0.55] },
+          { t: 'star',     c: '#f59e0b', m: 'glow',  p: [0, 0.36, 0], r: [90, 0, 0], s: [1.45, 1.45, 0.35] }
+        ],
+        jukebox: [
+          { t: 'cube',  c: '#a855f7', m: 'wood',   p: [0, 0.28, 0],    r: [0, 0, 0], s: [1.1, 1.25, 0.85] },
+          { t: 'torus', c: '#334155', m: 'rubber', p: [0, 0.32, 0.18], r: [0, 0, 0], s: [0.85, 0.85, 0.85] }
+        ],
+        shield_gen: [
+          { t: 'torus', c: '#94a3b8', m: 'metal', p: [0, 0.12, 0], r: [90, 0, 0], s: [1.35, 1.35, 1.0] },
+          { t: 'octa',  c: '#38bdf8', m: 'glow',  p: [0, 0.38, 0], r: [0, 0, 0],  s: [1.05, 1.05, 1.05] }
+        ],
+        crystal: [
+          { t: 'octa', c: '#38bdf8', m: 'glow',  p: [-0.08, 0.34, 0], r: [0, 0, 12],  s: [0.95, 1.2, 0.95] },
+          { t: 'octa', c: '#a855f7', m: 'glass', p: [ 0.10, 0.28, 0], r: [0, 0, -18], s: [0.75, 0.95, 0.75] }
+        ],
+        booster: [
+          { t: 'star', c: '#f59e0b', m: 'metal', p: [-0.14, 0.26, 0], r: [90, 0, 0],  s: [1.05, 1.05, 0.4] },
+          { t: 'star', c: '#38bdf8', m: 'glow',  p: [ 0.14, 0.26, 0], r: [90, 0, 36], s: [0.9, 0.9, 0.4] }
+        ],
+        lamp: [
+          { t: 'rod',    c: '#334155', m: 'metal', p: [0, 0.34, 0], r: [0, 0, 0], s: [0.85, 1.2, 0.85] },
+          { t: 'sphere', c: '#f59e0b', m: 'glow',  p: [0, 0.72, 0], r: [0, 0, 0], s: [0.78, 0.78, 0.78] }
+        ],
+        totem: [
+          { t: 'cube',  c: '#d6b07c', m: 'wood', p: [0, 0.18, 0], r: [0, 0, 0],  s: [0.9, 0.85, 0.9] },
+          { t: 'trunc', c: '#ef4444', m: 'wood', p: [0, 0.46, 0], r: [0, 0, 0],  s: [0.85, 0.75, 0.85] },
+          { t: 'cube',  c: '#10b981', m: 'wood', p: [0, 0.74, 0], r: [0, 45, 0], s: [0.8, 0.75, 0.8] }
+        ],
+        xmas_tree: [
+          { t: 'cone', c: '#10b981', m: 'matte', p: [0, 0.26, 0], r: [0, 0, 0], s: [1.3, 1.05, 1.3] },
+          { t: 'cone', c: '#10b981', m: 'matte', p: [0, 0.56, 0], r: [0, 0, 0], s: [0.95, 0.95, 0.95] }
+        ],
+        trophy: [
+          { t: 'trunc', c: '#334155', m: 'metal', p: [0, 0.16, 0], r: [0, 0, 0], s: [0.9, 0.75, 0.9] },
+          { t: 'star',  c: '#f59e0b', m: 'metal', p: [0, 0.48, 0], r: [0, 0, 0], s: [1.05, 1.05, 0.5] }
+        ],
+        dummy: [
+          { t: 'rod',    c: '#d6b07c', m: 'wood',   p: [0, 0.28, 0], r: [0, 0, 0], s: [1.1, 1.0, 1.1] },
+          { t: 'sphere', c: '#f8fafc', m: 'fabric', p: [0, 0.64, 0], r: [0, 0, 0], s: [0.85, 0.85, 0.85] }
+        ]
+      };
+
+      // Persistent Codex Discovery Set
+      const wsCodexUnlocked = new Set();
+      try {
+        const raw = JSON.parse(localStorage.getItem('jc_ws_codex_v1') || '[]');
+        if (Array.isArray(raw)) raw.forEach((k) => { if (WS_CRAFT_ROLES[k]) wsCodexUnlocked.add(k); });
+      } catch (_) {}
+      function unlockWsCodexRole(roleId) {
+        if (!roleId || !WS_CRAFT_ROLES[roleId]) return false;
+        const isNew = !wsCodexUnlocked.has(roleId);
+        if (isNew) {
+          wsCodexUnlocked.add(roleId);
+          try { localStorage.setItem('jc_ws_codex_v1', JSON.stringify(Array.from(wsCodexUnlocked))); } catch (_) {}
+          renderWsRecipeCodex();
+        }
+        return isNew;
+      }
+
+      function loadStarterBlueprintToWorkshop(roleId) {
+        const bp = WS_STARTER_BLUEPRINTS[roleId];
+        if (!bp || !wsWorkGroup) return;
+        wsParts.forEach((p) => wsWorkGroup.remove(p.mesh));
+        wsParts = [];
+        wsSelectedId = null;
+        bp.forEach((item) => {
+          const prim = WS_PRIMITIVES.find((x) => x.id === item.t) || WS_PRIMITIVES[0];
+          const id = wsNextPartId++;
+          const mesh = new THREE.Mesh(prim.make(), makeWorkshopMaterial(item.c, item.m));
+          const np = {
+            id,
+            primId: prim.id,
+            name: `${prim.name}#${id}`,
+            mesh,
+            color: item.c,
+            matType: item.m,
+            pos: item.p.slice(),
+            rot: item.r.slice(),
+            scl: item.s.slice()
+          };
+          mesh.userData.wsPartId = id;
+          applyPartTransform(np);
+          wsWorkGroup.add(mesh);
+          wsParts.push(np);
+          wsSelectedId = id;
+        });
+        syncWsUI();
+        const r = WS_CRAFT_ROLES[roleId];
+        if (r && typeof heroBubble !== 'undefined' && heroBubble) {
+          heroBubble.show(`🪄 已載入【${r.icon} ${r.name}】基礎雛形！可自由改色、加裝渦輪或炮管強化！`, 2.6);
+        }
+      }
+
+      function renderWsRecipeCodex() {
         const list = wsPanel.querySelector('#ws-recipe-list');
+        const titleEl = wsPanel.querySelector('#ws-codex-title');
+        if (titleEl) {
+          titleEl.textContent = `🔍 智慧識別（圖鑑 ${wsCodexUnlocked.size}/${WS_RECIPE_ORDER.length}）`;
+        }
         if (!list) return;
         list.innerHTML = WS_RECIPE_ORDER.map((id, i) => {
           const r = WS_CRAFT_ROLES[id];
-          return `<div style="margin-bottom:3px;"><b style="color:#7dd3fc;">${i + 1}. ${r.icon} ${r.name}</b>：${r.recipe}</div>`;
+          const unlocked = wsCodexUnlocked.has(id);
+          return `<div style="margin-bottom:5px;padding-bottom:4px;border-bottom:1px dashed rgba(148,163,184,0.14);display:flex;align-items:flex-start;justify-content:space-between;gap:5px;">
+            <div style="flex:1;min-width:0;">
+              <b style="color:${unlocked ? '#4ade80' : '#7dd3fc'};">${i + 1}. ${r.icon} ${r.name}</b>
+              <span style="font-size:9.5px;padding:1px 5px;border-radius:999px;background:rgba(255,255,255,0.08);color:#cbd5e1;margin-left:3px;">${r.cat}</span>
+              ${unlocked ? '<span style="color:#4ade80;font-size:9.5px;">✓已解鎖</span>' : ''}
+              <div style="color:#cbd5e1;font-size:10px;margin-top:1px;">${r.recipe}</div>
+            </div>
+            <button type="button" class="ws-btn ws-load-bp" data-bp="${id}" style="padding:2px 6px;font-size:9.5px;white-space:nowrap;flex-shrink:0;" title="一鍵擺放基礎雛形再自由改造">🪄雛形</button>
+          </div>`;
         }).join('');
+        list.querySelectorAll('.ws-load-bp').forEach((btn) => {
+          btn.onclick = () => loadStarterBlueprintToWorkshop(btn.dataset.bp);
+        });
+      }
+
+      (function initWsRecipeCodexToggle() {
+        renderWsRecipeCodex();
+        const list = wsPanel.querySelector('#ws-recipe-list');
         const tog = wsPanel.querySelector('#ws-recipe-toggle');
-        if (tog) {
+        if (tog && list) {
           tog.onclick = () => {
             const open = list.style.display !== 'none';
             list.style.display = open ? 'none' : 'block';
-            tog.textContent = open ? '📖 22種配方' : '📖 收起配方';
+            tog.textContent = open ? '📖 28種圖鑑' : '📖 收起圖鑑';
           };
         }
       })();
@@ -17470,15 +17737,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       function _wsColorFlags(hex, mat) {
         const { h, s, l } = _wsHexToHSL(hex);
-        const isDark = l <= 0.34;
-        const isWhite = l >= 0.78 && s <= 0.28;
-        const isRedPink = s >= 0.35 && (h <= 22 || h >= 315) && l >= 0.25 && l <= 0.80;
-        const isGoldYellow = s >= 0.40 && h >= 28 && h <= 65 && l >= 0.35 && l <= 0.82;
-        const isGreen = s >= 0.25 && h >= 75 && h <= 172 && l >= 0.18 && l <= 0.78;
-        const isBlueCyan = s >= 0.28 && h >= 173 && h <= 255 && l >= 0.25 && l <= 0.85;
-        const isPurple = s >= 0.25 && h >= 256 && h <= 314 && l >= 0.25 && l <= 0.85;
-        const isWarmWood = (mat === 'wood') || (s >= 0.20 && h >= 18 && h <= 46 && l >= 0.28 && l <= 0.76);
-        return { h, s, l, isDark, isWhite, isRedPink, isGoldYellow, isGreen, isBlueCyan, isPurple, isWarmWood };
+        const isDark = l <= 0.35;
+        const isWhite = l >= 0.76 && s <= 0.30;
+        const isRedPink = s >= 0.32 && (h <= 24 || h >= 312) && l >= 0.22 && l <= 0.82;
+        const isGoldYellow = s >= 0.36 && h >= 22 && h <= 66 && l >= 0.32 && l <= 0.84;
+        const isFlame = isRedPink || isGoldYellow;
+        const isGreen = s >= 0.24 && h >= 74 && h <= 174 && l >= 0.16 && l <= 0.80;
+        const isBlueCyan = s >= 0.26 && h >= 172 && h <= 255 && l >= 0.22 && l <= 0.86;
+        const isPurple = s >= 0.24 && h >= 256 && h <= 314 && l >= 0.22 && l <= 0.86;
+        const isWarmWood = (mat === 'wood') || (s >= 0.18 && h >= 16 && h <= 48 && l >= 0.24 && l <= 0.78);
+        return { h, s, l, isDark, isWhite, isRedPink, isGoldYellow, isFlame, isGreen, isBlueCyan, isPurple, isWarmWood };
       }
 
       function _wsPartAxisY(rotDeg) {
@@ -17490,6 +17758,31 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return new THREE.Vector3(0, 1, 0).applyEuler(e).normalize();
       }
 
+      // Base unscaled extents [x, y, z] for accurate 3D oriented bounding box estimation
+      const _WS_BASE_EXT = {
+        cube: [0.38, 0.38, 0.38], cuboid: [0.56, 0.20, 0.36], sphere: [0.46, 0.46, 0.46],
+        halfsphere: [0.48, 0.24, 0.48], cylinder: [0.38, 0.44, 0.38], cone: [0.44, 0.46, 0.44],
+        trunc: [0.48, 0.38, 0.48], disc: [0.48, 0.10, 0.48], rod: [0.15, 0.56, 0.15],
+        triprism: [0.48, 0.40, 0.42], pyramid: [0.50, 0.44, 0.50], torus: [0.50, 0.50, 0.14],
+        arch: [0.52, 0.28, 0.13], star: [0.48, 0.48, 0.34], octa: [0.36, 0.60, 0.36],
+        hexprism: [0.42, 0.42, 0.42], dodeca: [0.46, 0.46, 0.46], icosa: [0.46, 0.46, 0.46]
+      };
+
+      function _wsOrientedBounds(t, pos, rotDeg, scl) {
+        const be = _WS_BASE_EXT[t] || [0.38, 0.38, 0.38];
+        const hx = be[0] * 0.5 * (scl[0] || 1), hy = be[1] * 0.5 * (scl[1] || 1), hz = be[2] * 0.5 * (scl[2] || 1);
+        const e = new THREE.Euler((rotDeg[0] || 0) * Math.PI / 180, (rotDeg[1] || 0) * Math.PI / 180, (rotDeg[2] || 0) * Math.PI / 180);
+        const m = new THREE.Matrix4().makeRotationFromEuler(e).elements;
+        const ex = Math.abs(m[0]) * hx + Math.abs(m[4]) * hy + Math.abs(m[8]) * hz;
+        const ey = Math.abs(m[1]) * hx + Math.abs(m[5]) * hy + Math.abs(m[9]) * hz;
+        const ez = Math.abs(m[2]) * hx + Math.abs(m[6]) * hy + Math.abs(m[10]) * hz;
+        return {
+          minY: pos[1] - ey, maxY: pos[1] + ey,
+          sx: ex * 2, sy: ey * 2, sz: ez * 2,
+          footprint: Math.max(ex * 2, ez * 2)
+        };
+      }
+
       function classifyWorkshopPart(part) {
         if (!part) return null;
         const t = part.primId || part.t || 'cube';
@@ -17499,85 +17792,126 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const cf = _wsColorFlags(c, m);
         const axY = Math.abs(_wsPartAxisY(r).y);
 
-        // Wheel component: cylinder/disc/torus + rubber or dark tire color
         if ((t === 'cylinder' || t === 'disc' || t === 'torus') && (m === 'rubber' || cf.isDark)) {
           return { id: 'wheel', icon: '🛞', label: '輪子部件' };
         }
-        // Snowball component: sphere + snow material or white
+        if ((t === 'cone' || t === 'trunc') && (m === 'glow' || cf.isFlame) && axY < 0.75) {
+          return { id: 'thruster', icon: '🚀', label: '渦輪噴射器' };
+        }
+        if ((t === 'cone' || t === 'pyramid') && (m === 'glow' || cf.isFlame) && axY >= 0.75) {
+          return { id: 'flame', icon: '🔥', label: '火焰核心' };
+        }
         if (t === 'sphere' && (m === 'snow' || cf.isWhite)) {
           return { id: 'snowball', icon: '❄️', label: '雪球部件' };
         }
-        // Light bulb component: sphere/halfsphere + glow or bright yellow
         if ((t === 'sphere' || t === 'halfsphere') && (m === 'glow' || cf.isGoldYellow)) {
           return { id: 'bulb', icon: '💡', label: '燈泡部件' };
         }
-        // Water orb component: sphere + glass or blue/cyan
         if (t === 'sphere' && (m === 'glass' || cf.isBlueCyan)) {
           return { id: 'water', icon: '💧', label: '水珠部件' };
         }
-        // Glass cockpit dome
         if (t === 'halfsphere' && (m === 'glass' || m === 'glow' || cf.isBlueCyan)) {
           return { id: 'cockpit', icon: '🛸', label: '座艙罩' };
         }
-        // Bouncy mushroom cap
         if (t === 'halfsphere' && (m === 'rubber' || cf.isRedPink)) {
           return { id: 'mushroom_cap', icon: '🍄', label: '彈跳傘' };
         }
-        // Cannon barrel: tilted/horizontal metal or dark cylinder/rod
         if ((t === 'cylinder' || t === 'rod') && axY < 0.88 && (m === 'metal' || cf.isDark)) {
           return { id: 'barrel', icon: '🔫', label: '炮管部件' };
         }
-        // Energy crystal core
+        if ((t === 'arch' || t === 'torus') && (m === 'glow' || m === 'glass' || cf.isBlueCyan || cf.isPurple)) {
+          return { id: 'portal', icon: '🌀', label: '星門光環' };
+        }
         if ((t === 'octa' || t === 'dodeca' || t === 'icosa' || t === 'star') && (m === 'glow' || m === 'glass' || cf.isBlueCyan || cf.isPurple)) {
           return { id: 'crystal_core', icon: '💠', label: '能量核心' };
         }
-        // Gold trophy cup / gear
         if ((t === 'star' || t === 'halfsphere' || t === 'arch' || t === 'torus' || t === 'disc') && (m === 'metal' || cf.isGoldYellow)) {
           return { id: 'metal_part', icon: '⚙️', label: '金屬機件' };
         }
-        // Pine tree foliage
         if ((t === 'cone' || t === 'pyramid') && cf.isGreen) {
           return { id: 'foliage', icon: '🌲', label: '松樹葉' };
         }
-        // Soft bed/cushion fabric
         if ((t === 'cuboid' || t === 'cube' || t === 'sphere') && m === 'fabric') {
           return { id: 'cushion', icon: '🛋️', label: '布料軟墊' };
         }
-        // Tent fabric roof
         if ((t === 'triprism' || t === 'pyramid' || t === 'arch') && (m === 'fabric' || cf.isWarmWood)) {
-          return { id: 'roof', icon: '⛺', label: '屋頂篷布' };
+          return { id: 'roof', icon: '⛺', label: '篷布／風帆' };
         }
-        // Metal armor block
         if ((t === 'cube' || t === 'cuboid') && m === 'metal') {
-          return { id: 'armor', icon: '🤖', label: '金屬車體' };
+          return { id: 'armor', icon: '🛡️', label: '金屬裝甲' };
         }
-        // Wood frame / leg
         if ((t === 'rod' || t === 'cylinder' || t === 'cube' || t === 'cuboid') && m === 'wood') {
-          return { id: 'wood_part', icon: '🪵', label: '木製結構' };
+          return { id: 'wood_part', icon: '🪵', label: '原木結構' };
         }
         return null;
       }
 
-      let wsLastNearHint = '';
+      // Compute emergent sub-component traits + star quality (★1–★5) from all parts & overallScale!
+      function computeCraftTraitsAndStars(parts, roleId, overallScale) {
+        const list = Array.isArray(parts) ? parts : [];
+        const sc = clamp(Number(overallScale) || 1.0, 0.5, 10.0);
+        let barrels = 0, thrusters = 0, cores = 0, metalCount = 0, glowCount = 0, matSet = new Set();
+        list.forEach((p) => {
+          const cp = classifyWorkshopPart(p);
+          const m = p.matType || p.m || 'matte';
+          matSet.add(m);
+          if (m === 'metal') metalCount++;
+          if (m === 'glow') glowCount++;
+          if (cp) {
+            if (cp.id === 'barrel') barrels++;
+            if (cp.id === 'thruster' || cp.id === 'flame') thrusters++;
+            if (cp.id === 'crystal_core') cores++;
+          }
+        });
+        const traits = {
+          turbo: thrusters > 0,
+          barrels: Math.min(3, barrels),
+          core: cores > 0,
+          armor: metalCount >= 2,
+          giant: sc >= 2.2,
+          scaleMult: clamp(0.85 + sc * 0.18, 0.9, 2.2),
+          pills: []
+        };
+        if (traits.turbo) traits.pills.push('🚀渦輪噴射+32%');
+        if (traits.barrels > 0) {
+          const isVeh = ['car', 'motorcycle', 'boat', 'ufo'].includes(roleId);
+          traits.pills.push(isVeh ? `🔫車載機炮×${traits.barrels}` : (traits.barrels > 1 ? `🔫${traits.barrels}連齊射` : '🔫精準炮管'));
+        }
+        if (traits.core) traits.pills.push('💠核心超頻+35%');
+        if (traits.armor) traits.pills.push('🛡️重裝金屬');
+        if (traits.giant) traits.pills.push(`📏巨型×${sc.toFixed(1)}`);
 
-      function recognizeWorkshopCraft(parts) {
-        wsLastNearHint = '';
-        if (!Array.isArray(parts) || parts.length === 0) return null;
+        let stars = roleId ? 2 : 1;
+        if (list.length >= 5) stars++;
+        if (matSet.size >= 3 || glowCount >= 1) stars++;
+        if (traits.pills.length >= 2 || list.length >= 9) stars++;
+        stars = clamp(stars, 1, 5);
+        return { stars, traits };
+      }
+
+      function analyzeWorkshopCraft(parts, overallScale) {
+        const emptyRes = { role: null, candidates: [], stars: 1, traits: { pills: [], scaleMult: 1, barrels: 0 } };
+        if (!Array.isArray(parts) || parts.length === 0) return emptyRes;
         const norm = parts.map((p) => {
           const t = p.primId || p.t || 'cube';
           const m = p.matType || p.m || 'matte';
-          const c = p.color || p.c || '#d8dee6';
+          const c = p.color || partColorFallback(p);
+          const pos = p.pos || p.p || [0, 0, 0];
+          const rot = p.rot || p.r || [0, 0, 0];
+          const scl = p.scl || p.s || [1, 1, 1];
           return {
             t, m, c,
             cf: _wsColorFlags(c, m),
             comp: classifyWorkshopPart(p),
-            p: p.pos || p.p || [0, 0, 0],
-            r: p.rot || p.r || [0, 0, 0],
-            s: p.scl || p.s || [1, 1, 1]
+            ax: _wsPartAxisY(rot),
+            ob: _wsOrientedBounds(t, pos, rot, scl),
+            p: pos, r: rot, s: scl
           };
         });
+        function partColorFallback(p) { return p.c || '#d8dee6'; }
+
         const byType = (types) => norm.filter((x) => types.includes(x.t));
-        const wheels = byType(['cylinder', 'disc']);
+        const wheelShapes = byType(['cylinder', 'disc', 'torus']);
         const cyls = byType(['cylinder', 'rod']);
         const discs = byType(['disc']);
         const boxes = byType(['cube', 'cuboid']);
@@ -17593,216 +17927,293 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const roofs = byType(['triprism', 'pyramid', 'arch']);
         const truncs = byType(['trunc']);
 
-        // 1. Car: 4 aligned wheels (cylinder/disc + rubber or dark color) + >=1 box body
-        if (wheels.length >= 4 && boxes.length >= 1) {
-          const cData = wheels.map((c) => ({ c, ax: _wsPartAxisY(c.r), y: c.p[1], s: c.s, t: c.t }));
-          for (let i = 0; i < cData.length; i++) {
-            const ref = cData[i];
-            const group = cData.filter((o) =>
-              o.t === ref.t &&
-              Math.abs(ref.ax.dot(o.ax)) > 0.88 &&
-              Math.abs(ref.y - o.y) <= 0.16 &&
-              Math.abs(ref.s[0] - o.s[0]) <= 0.35 &&
-              Math.abs(ref.s[1] - o.s[1]) <= 0.35 &&
-              Math.abs(ref.s[2] - o.s[2]) <= 0.35
-            );
-            if (group.length >= 4) {
-              const rubberCount = group.filter((o) => o.c.m === 'rubber' || o.c.cf.isDark).length;
-              if (rubberCount >= 4) return WS_CRAFT_ROLES.car;
-              wsLastNearHint = '💡 幾乎完成 🚗 汽車！把 4 個輪子改成「橡膠」材質或深色即可識別！';
-            }
-          }
+        const cands = [];
+        const addCand = (id, pct, tip) => {
+          if (WS_CRAFT_ROLES[id]) cands.push({ role: WS_CRAFT_ROLES[id], pct: Math.round(clamp(pct, 0, 99)), tip });
+        };
+
+        // Helper: find best aligned wheel group
+        let bestWheelGroup = [];
+        for (let i = 0; i < wheelShapes.length; i++) {
+          const ref = wheelShapes[i];
+          const grp = wheelShapes.filter((o) =>
+            Math.abs(ref.ax.dot(o.ax)) > 0.86 &&
+            Math.abs(ref.p[1] - o.p[1]) <= 0.18 &&
+            Math.abs(ref.ob.sy - o.ob.sy) <= 0.22
+          );
+          if (grp.length > bestWheelGroup.length) bestWheelGroup = grp;
+        }
+        const rubberWheelsInBest = bestWheelGroup.filter((w) => w.m === 'rubber' || w.cf.isDark);
+        const bodyBoxes = norm.filter((x) => !bestWheelGroup.includes(x) && ['cube', 'cuboid', 'rod', 'halfsphere'].includes(x.t));
+
+        // 1. Car (4 aligned rubber/dark wheels + body)
+        if (bestWheelGroup.length >= 4 && boxes.length >= 1) {
+          if (rubberWheelsInBest.length >= 4) return finalizeRole('car');
+          addCand('car', 82, '把 4 個輪子改成「橡膠」材質或深色即可完成汽車！');
+        } else if (rubberWheelsInBest.length === 3 && boxes.length >= 1) {
+          addCand('car', 75, '還差 1 個同高度的橡膠輪子（可用🪞鏡像複製）！');
         }
 
-        // 2. Snowman: >=2 vertically stacked snowballs (snow mat or white) + cone/trunc on top
-        if (spheres.length >= 2 && cones.length >= 1) {
+        // 2. Motorcycle (2 aligned rubber/dark wheels + frame/body, <4 wheels)
+        if (bestWheelGroup.length >= 2 && bestWheelGroup.length < 4 && bodyBoxes.length >= 1) {
+          const r2 = bestWheelGroup.filter((w) => w.m === 'rubber' || w.cf.isDark);
+          if (r2.length >= 2) return finalizeRole('motorcycle');
+          addCand('motorcycle', 80, '把前後 2 個輪子設為「橡膠」材質或深色即可完成重機！');
+        }
+
+        // 3. Snowman (>=2 stacked snow/white spheres + top hat cone/trunc)
+        if (spheres.length >= 2) {
           const sortedS = spheres.slice().sort((a, b) => a.p[1] - b.p[1]);
           const bot = sortedS[0], top = sortedS[sortedS.length - 1];
-          const stacked = (top.p[1] - bot.p[1]) >= 0.10 && Math.hypot(top.p[0] - bot.p[0], top.p[2] - bot.p[2]) <= 0.42;
+          const stacked = (top.p[1] - bot.p[1]) >= 0.10 && Math.hypot(top.p[0] - bot.p[0], top.p[2] - bot.p[2]) <= 0.44;
           const hat = cones.some((cn) => cn.p[1] >= top.p[1] + 0.04);
-          if (stacked && hat) {
-            const snowOk = (bot.m === 'snow' || bot.cf.isWhite) && (top.m === 'snow' || top.cf.isWhite);
-            if (snowOk) return WS_CRAFT_ROLES.snowman;
-            if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 ⛄ 雪人守衛！把 2 顆球改成「冰雪」材質或白色即可識別！';
+          const snowOk = (bot.m === 'snow' || bot.cf.isWhite) && (top.m === 'snow' || top.cf.isWhite);
+          if (stacked && hat && snowOk) return finalizeRole('snowman');
+          if (stacked && hat) addCand('snowman', 85, '把 2 顆雪球設為「冰雪」材質或白色！');
+          else if (stacked && snowOk) addCand('snowman', 72, '在雪人頭頂加一個圓錐或圓台當帽子！');
+        }
+
+        // 4. Teleporter (glow/glass/cyan/purple arch or upright torus + flat base below)
+        const portalRings = arches.concat(toruses.filter((tr) => Math.abs(tr.ax.y) > 0.5 || Math.abs(tr.r[0]) < 45));
+        if (portalRings.length >= 1 && norm.length >= 2) {
+          const pr = portalRings.find((ring) => norm.some((b) => b !== ring && ['disc', 'trunc', 'cuboid', 'cube', 'cylinder'].includes(b.t) && b.p[1] <= ring.p[1]));
+          if (pr) {
+            if (pr.m === 'glow' || pr.m === 'glass' || pr.cf.isBlueCyan || pr.cf.isPurple) return finalizeRole('teleporter');
+            addCand('teleporter', 82, '把拱門／星環設為「發光」或青紫色即可啟動傳送星門！');
           }
         }
 
-        // 3. Chair: >=4 upright non-rubber legs at similar Y + seat box above
+        // 5. Campfire (>=2 tilted/horizontal wood logs + glow/flame cone/pyramid/octa)
+        const woodLogs = norm.filter((x) => ['rod', 'cylinder', 'cuboid'].includes(x.t) && (x.m === 'wood' || x.cf.isWarmWood) && Math.abs(x.ax.y) < 0.75);
+        const flames = pureCones.concat(polys).filter((x) => x.m === 'glow' || x.cf.isFlame);
+        if (woodLogs.length >= 2 && flames.length >= 1) return finalizeRole('campfire');
+        if (woodLogs.length >= 2 && pureCones.length >= 1) addCand('campfire', 80, '把中間圓錐改成「發光」或橘紅色火焰即可點燃營火！');
+        else if (woodLogs.length >= 2) addCand('campfire', 65, '在交錯原木上方加一個發光橘紅圓錐當火焰！');
+
+        // 6. Boat (wood/metal hull cuboid/halfsphere/trunc at bottom + sail/mast triprism/cone/rod above, no rubber wheels)
+        if (rubberWheelsInBest.length === 0 && norm.length >= 2) {
+          const hulls = norm.filter((x) => ['cuboid', 'trunc', 'halfsphere'].includes(x.t) && (x.m === 'wood' || x.m === 'metal') && x.ob.footprint >= 0.44);
+          const sails = norm.filter((x) => ['triprism', 'pyramid'].includes(x.t) && (x.m === 'fabric' || x.cf.isWhite || x.cf.isRedPink || x.cf.isBlueCyan));
+          const masts = byType(['rod', 'cylinder']);
+          if (hulls.length >= 1 && sails.length >= 1 && (masts.length >= 1 || hulls.some((h) => sails.some((s) => s.p[1] > h.p[1] + 0.12)))) {
+            return finalizeRole('boat');
+          }
+          if (hulls.length >= 1 && masts.length >= 1) addCand('boat', 68, '在桅杆上加一片「布料」三角屋頂當風帆即可變成水陸快艇！');
+        }
+
+        // 7. Chair (>=4 upright non-rubber legs at similar Y + seat box above)
         if (boxes.length >= 1 && norm.length >= 5) {
-          const legCands = norm.filter((x) => ['rod', 'cylinder', 'cube', 'cuboid'].includes(x.t) && x.m !== 'rubber' && Math.abs(_wsPartAxisY(x.r).y) > 0.85);
+          const legCands = norm.filter((x) => ['rod', 'cylinder', 'cube', 'cuboid'].includes(x.t) && x.m !== 'rubber' && Math.abs(x.ax.y) > 0.85);
           for (let i = 0; i < boxes.length; i++) {
             const seat = boxes[i];
             const legsBelow = legCands.filter((l) => l !== seat && l.p[1] < seat.p[1] - 0.04);
             if (legsBelow.length >= 4) {
               const refY = legsBelow[0].p[1];
-              const sameH = legsBelow.filter((l) => Math.abs(l.p[1] - refY) <= 0.18);
-              if (sameH.length >= 4) return WS_CRAFT_ROLES.chair;
+              if (legsBelow.filter((l) => Math.abs(l.p[1] - refY) <= 0.18).length >= 4) return finalizeRole('chair');
+            } else if (legsBelow.length === 3) {
+              addCand('chair', 76, '還差 1 根直立椅腳即可完成椅子！');
             }
           }
         }
 
-        // 4. UFO: glass/glow/blue halfsphere cockpit + metal/glow torus or disc
+        // 8. Catapult (base + tilted wood arm rod/cuboid + halfsphere/cube basket near top)
+        const woodArms = norm.filter((x) => ['rod', 'cuboid'].includes(x.t) && (x.m === 'wood' || x.cf.isWarmWood) && Math.abs(x.ax.y) > 0.18 && Math.abs(x.ax.y) < 0.92);
+        if (woodArms.length >= 1 && norm.length >= 3) {
+          const arm = woodArms[0];
+          const hasBase = norm.some((b) => b !== arm && b.p[1] <= arm.p[1]);
+          const hasBasket = norm.some((k) => k !== arm && ['halfsphere', 'cube', 'trunc'].includes(k.t) && k.p[1] >= arm.p[1] + 0.05);
+          if (hasBase && hasBasket) return finalizeRole('catapult');
+          if (hasBase) addCand('catapult', 72, '在傾斜原木投石臂頂端加一個圓頂半球當彈籃！');
+        }
+
+        // 9. Windmill (trunc/cylinder/cube tower + vertical/side star rotor OR >=3 elevated blades)
+        const towers = norm.filter((x) => ['trunc', 'cylinder', 'cube'].includes(x.t) && x.ob.sy >= 0.36);
+        if (towers.length >= 1 && norm.length >= 2) {
+          const tw = towers[0];
+          const sideStar = stars.find((st) => Math.abs(st.p[2] - tw.p[2]) >= 0.08 || Math.abs(st.p[0] - tw.p[0]) >= 0.08);
+          const blades = norm.filter((b) => b !== tw && ['cuboid', 'triprism', 'cone'].includes(b.t) && b.p[1] > tw.p[1]);
+          if (sideStar || blades.length >= 3) return finalizeRole('windmill');
+        }
+
+        // 10. UFO (glass/glow/blue halfsphere cockpit + metal/glow torus or disc)
         if (halfs.length >= 1 && (toruses.length >= 1 || discs.length >= 1)) {
           const cockpitOk = halfs.some((h) => h.m === 'glass' || h.m === 'glow' || h.cf.isBlueCyan);
           const saucerOk = toruses.concat(discs).some((d) => d.m === 'metal' || d.m === 'glow' || d.cf.isWhite || d.cf.isBlueCyan);
-          if (cockpitOk || saucerOk) return WS_CRAFT_ROLES.ufo;
-          if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🛸 飛碟！把圓頂半球設為「玻璃／發光」或圓盤設為「金屬」即可識別！';
+          if (cockpitOk || saucerOk) return finalizeRole('ufo');
+          addCand('ufo', 82, '把圓頂半球設為「玻璃／發光」或圓盤設為「金屬」即可完成飛碟！');
         }
 
-        // 5. Rocket: pillar + cone/pyramid on top + >=2 fins
-        if (pillars.length >= 1 && pureCones.length >= 1 && norm.length >= 4) {
+        // 11. Rocket (pillar + cone/pyramid on top + >=2 fins)
+        if (pillars.length >= 1 && pureCones.length >= 1) {
           const body = pillars[0];
           const nose = pureCones.find((cn) => cn.p[1] > body.p[1] + 0.08);
           if (nose) {
             const fins = norm.filter((x) => x !== body && x !== nose && ['cone', 'pyramid', 'triprism', 'cuboid', 'cube'].includes(x.t));
-            if (fins.length >= 2) return WS_CRAFT_ROLES.rocket;
+            if (fins.length >= 2) return finalizeRole('rocket');
+            addCand('rocket', 74, `再加 ${2 - fins.length} 片側邊尾翼（三角屋頂／圓錐）即可完成火箭！`);
           }
         }
 
-        // 6. Shield Generator: glow/glass/cyan crystal + torus or arch
+        // 12. Shield Generator (glow/glass/cyan crystal + torus or arch)
         if (polys.length >= 1 && (toruses.length >= 1 || arches.length >= 1)) {
-          if (polys.some((p) => p.m === 'glow' || p.m === 'glass' || p.cf.isBlueCyan || p.cf.isPurple)) return WS_CRAFT_ROLES.shield_gen;
-          if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🛡️ 護盾產生器！把能量菱晶設為「發光／玻璃」或青藍色即可識別！';
+          if (polys.some((p) => p.m === 'glow' || p.m === 'glass' || p.cf.isBlueCyan || p.cf.isPurple)) return finalizeRole('shield_gen');
+          addCand('shield_gen', 82, '把能量菱晶設為「發光／玻璃」或青藍色即可完成護盾產生器！');
         }
 
-        // 7. Turret: base + tilted/horizontal metal/dark cylinder or rod barrel
+        // 13. Turret (base + tilted/horizontal metal/dark cylinder or rod barrel)
         if (cyls.length >= 1 && norm.length >= 2) {
-          const barrel = cyls.find((c) => Math.abs(_wsPartAxisY(c.r).y) < 0.88);
+          const barrel = cyls.find((c) => Math.abs(c.ax.y) < 0.88);
           if (barrel && norm.some((x) => x !== barrel && ['cube', 'cuboid', 'cylinder', 'rod', 'hexprism', 'trunc', 'halfsphere', 'disc'].includes(x.t))) {
-            if (barrel.m === 'metal' || barrel.cf.isDark) return WS_CRAFT_ROLES.turret;
-            if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 💣 遠距炮台！把橫向炮管設為「金屬」材質或深色即可識別！';
+            if (barrel.m === 'metal' || barrel.cf.isDark) return finalizeRole('turret');
+            addCand('turret', 84, '把橫向／傾斜炮管設為「金屬」材質或深色即可完成遠距炮台！');
           }
         }
 
-        // 8. Magic Tower: pillar/box + top glow/glass/purple/cyan crystal or star
+        // 14. Magic Tower (tower pillar/box/trunc + top glow/glass/purple/cyan crystal or upright glowing star)
         if ((polys.length >= 1 || stars.length >= 1) && norm.length >= 2) {
-          const tops = polys.concat(stars);
+          const tops = polys.concat(stars.filter((st) => st.ob.sy >= 0.30 && truncs.length === 0));
           const bases = byType(['cylinder', 'rod', 'hexprism', 'cube', 'cuboid', 'trunc']);
           const matchedTop = tops.find((tp) => bases.some((b) => tp.p[1] > b.p[1] + 0.08));
-          if (matchedTop) {
-            if (matchedTop.m === 'glow' || matchedTop.m === 'glass' || matchedTop.cf.isPurple || matchedTop.cf.isBlueCyan || matchedTop.cf.isGoldYellow) {
-              return WS_CRAFT_ROLES.magic_tower;
+          if (matchedTop && discs.length === 0) {
+            if (matchedTop.m === 'glow' || matchedTop.m === 'glass' || matchedTop.cf.isPurple || matchedTop.cf.isBlueCyan) {
+              return finalizeRole('magic_tower');
             }
-            if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🗼 魔法法師塔！把頂部菱晶／星柱設為「發光／玻璃」或紫藍色即可識別！';
+            if (matchedTop.t !== 'star') {
+              addCand('magic_tower', 82, '把塔頂菱晶設為「發光／玻璃」或紫藍色即可完成魔法塔！');
+            }
           }
         }
 
-        // 9. Trampoline Mushroom: cylinder/rod stem + rubber/red/pink halfsphere cap above
+        // 15. Trampoline Mushroom (cylinder/rod stem + rubber/red/pink halfsphere cap above)
         if (cyls.length >= 1 && halfs.length >= 1) {
           const cap = halfs.find((h) => cyls.some((c) => h.p[1] >= c.p[1] + 0.04));
           if (cap) {
-            if (cap.m === 'rubber' || cap.cf.isRedPink) return WS_CRAFT_ROLES.trampoline;
-            if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🍄 彈跳蘑菇！把圓頂半球設為「橡膠」材質或紅粉色即可識別！';
+            if (cap.m === 'rubber' || cap.cf.isRedPink) return finalizeRole('trampoline');
+            addCand('trampoline', 82, '把圓頂半球設為「橡膠」材質或紅粉色即可完成彈跳蘑菇！');
           }
         }
 
-        // 10. Tent / Cabin: fabric/wood roof above cube/cuboid
+        // 16. Tent / Cabin (fabric/wood roof above cube/cuboid)
         if (roofs.length >= 1 && boxes.length >= 1) {
           const rfMatch = roofs.find((rf) => boxes.some((b) => rf.p[1] >= b.p[1] + 0.04));
           if (rfMatch) {
             if (rfMatch.m === 'fabric' || rfMatch.m === 'wood' || rfMatch.cf.isWarmWood || rfMatch.cf.isGreen || rfMatch.cf.isRedPink) {
-              return WS_CRAFT_ROLES.tent;
+              return finalizeRole('tent');
             }
-            if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🏕️ 帳篷／小屋！把屋頂設為「布料／原木」材質即可識別！';
+            addCand('tent', 82, '把屋頂設為「布料」或「原木」材質即可完成帳篷小屋！');
           }
         }
 
-        // 11. Lamp / Streetlight: tall rod/cylinder + glow/yellow/white sphere/halfsphere above
+        // 17. Lamp / Streetlight (tall rod/cylinder + glow/yellow/white sphere/halfsphere above)
         if (pillars.length >= 1 && (spheres.length >= 1 || halfs.length >= 1)) {
           const bulbs = spheres.concat(halfs);
           const bulb = bulbs.find((bl) => pillars.some((pl) => bl.p[1] >= pl.p[1] + 0.12));
           if (bulb) {
-            if (bulb.m === 'glow' || bulb.cf.isGoldYellow || bulb.cf.isWhite) return WS_CRAFT_ROLES.lamp;
-            if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🔦 燈塔／路燈！把頂部燈泡設為「發光」材質或黃白色即可識別！';
+            if (bulb.m === 'glow' || bulb.cf.isGoldYellow || bulb.cf.isWhite) return finalizeRole('lamp');
+            addCand('lamp', 82, '把頂部燈泡設為「發光」材質或黃白色即可完成路燈！');
           }
         }
 
-        // 12. Fountain: basin + glass/blue water sphere
+        // 18. Fountain (basin + glass/blue water sphere)
         if ((truncs.length >= 1 || toruses.length >= 1 || discs.length >= 1) && spheres.length >= 1) {
-          if (spheres.some((s) => s.m === 'glass' || s.cf.isBlueCyan)) return WS_CRAFT_ROLES.fountain;
-          if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 ⛲ 療癒噴泉！把球體水珠設為「玻璃」材質或藍色即可識別！';
+          if (spheres.some((s) => s.m === 'glass' || s.cf.isBlueCyan)) return finalizeRole('fountain');
+          addCand('fountain', 80, '把球體水珠設為「玻璃」材質或藍色即可完成噴泉！');
         }
 
-        // 13. Jukebox: box + rubber/metal/dark torus or disc speaker
+        // 19. Jukebox (box + rubber/metal/dark torus or disc speaker)
         if (boxes.length >= 1 && (toruses.length >= 1 || discs.length >= 1)) {
-          if (toruses.concat(discs).some((sp) => sp.m === 'rubber' || sp.m === 'metal' || sp.cf.isDark)) return WS_CRAFT_ROLES.jukebox;
-          if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🥁 音樂音箱！把圓環／圓盤喇叭設為「橡膠／金屬」或深色即可識別！';
+          if (toruses.concat(discs).some((sp) => sp.m === 'rubber' || sp.m === 'metal' || sp.cf.isDark)) return finalizeRole('jukebox');
+          addCand('jukebox', 80, '把圓環／圓盤喇叭設為「橡膠／金屬」或深色即可完成音箱！');
         }
 
-        // 14. Trophy: trunc base + metal/gold star/halfsphere/arch top
+        // 20. Trophy (trunc base + metal/gold star/halfsphere/arch top)
         if (truncs.length >= 1 && (stars.length >= 1 || halfs.length >= 1 || arches.length >= 1)) {
           const cups = stars.concat(halfs, arches);
           const cup = cups.find((cp) => truncs.some((tr) => cp.p[1] >= tr.p[1] + 0.04));
           if (cup) {
-            if (cup.m === 'metal' || cup.cf.isGoldYellow) return WS_CRAFT_ROLES.trophy;
-            if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🏆 榮耀獎盃！把頂部獎盃設為「金屬」材質或金黃色即可識別！';
+            if (cup.m === 'metal' || cup.cf.isGoldYellow) return finalizeRole('trophy');
+            addCand('trophy', 82, '把頂部獎盃設為「金屬」材質或金黃色即可完成榮耀獎盃！');
           }
         }
 
-        // 15. Turntable: (disc/torus/star + cylinder/rod) or disc + part above
-        if (cyls.length >= 1 && (discs.length >= 1 || toruses.length >= 1 || stars.length >= 1)) return WS_CRAFT_ROLES.turntable;
-        if (discs.some((d) => norm.some((o) => o !== d && o.p[1] > d.p[1] + 0.03))) return WS_CRAFT_ROLES.turntable;
-        if (cyls.some((c) => c.s[1] <= 0.65 && norm.some((o) => o !== c && o.p[1] > c.p[1] + 0.04))) return WS_CRAFT_ROLES.turntable;
+        // 21. Turntable ((disc/torus/star + cylinder/rod) or disc + part above)
+        if (cyls.length >= 1 && (discs.length >= 1 || toruses.length >= 1 || stars.length >= 1)) return finalizeRole('turntable');
+        if (discs.some((d) => norm.some((o) => o !== d && o.p[1] > d.p[1] + 0.03))) return finalizeRole('turntable');
 
-        // 16. Bed / Sofa: wide/flat box + 1-2 pillow parts above (at least one fabric or soft/white)
+        // 22. Bed / Sofa (wide/flat box + 1-2 pillow/arch parts above, fabric/white)
         if (boxes.length >= 1 && norm.length >= 2) {
-          const mattress = boxes.find((b) => b.t === 'cuboid' || b.s[0] >= 1.2 || b.s[2] >= 1.2 || b.s[1] <= 0.65);
+          const mattress = boxes.find((b) => b.t === 'cuboid' || b.ob.footprint >= 0.46 || b.ob.sy <= 0.28);
           if (mattress) {
             const above = norm.filter((o) => o !== mattress && o.p[1] > mattress.p[1] + 0.03);
             if (above.length >= 1 && above.length <= 2) {
               const softOk = mattress.m === 'fabric' || above.some((a) => a.m === 'fabric' || a.cf.isWhite);
-              if (softOk) return WS_CRAFT_ROLES.bed;
-              if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🛏️ 床／沙發！把床墊或枕頭設為「布料」材質即可識別！';
+              if (softOk) return finalizeRole('bed');
+              addCand('bed', 82, '把床墊或枕頭設為「布料」材質即可完成床／沙發！');
             }
           }
         }
 
-        // 17. Xmas Tree: >=2 vertically stacked green cones/pyramids
+        // 23. Xmas Tree (>=2 vertically stacked green cones/pyramids)
         if (pureCones.length >= 2) {
           const sc = pureCones.slice().sort((a, b) => a.p[1] - b.p[1]);
           if (sc[sc.length - 1].p[1] - sc[0].p[1] >= 0.10) {
-            if (sc.some((cn) => cn.cf.isGreen)) return WS_CRAFT_ROLES.xmas_tree;
-            if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🌲 聖誕樹！把圓錐塗成綠色即可識別！';
+            if (sc.some((cn) => cn.cf.isGreen)) return finalizeRole('xmas_tree');
+            addCand('xmas_tree', 82, '把圓錐塗成綠色即可完成聖誕樹！');
           }
         }
 
-        // 18. Totem: >=3 vertically stacked wood/matte boxes/truncs
+        // 24. Totem (>=3 vertically stacked boxes/hexprisms/truncs)
         const stackables = byType(['cube', 'cuboid', 'hexprism', 'trunc']);
         if (stackables.length >= 3) {
           const st = stackables.slice().sort((a, b) => a.p[1] - b.p[1]);
-          if ((st[st.length - 1].p[1] - st[0].p[1]) >= 0.24) return WS_CRAFT_ROLES.totem;
+          if ((st[st.length - 1].p[1] - st[0].p[1]) >= 0.24) return finalizeRole('totem');
         }
 
-        // 19. Energy Crystal: >=2 glow/glass polyhedra or enlarged glow star
+        // 25. Energy Crystal (>=2 glow/glass polyhedra or enlarged glow star)
         if (polys.length >= 2 || stars.some((st) => Math.max(st.s[0], st.s[1], st.s[2]) >= 1.25)) {
-          if (polys.concat(stars).some((x) => x.m === 'glow' || x.m === 'glass')) return WS_CRAFT_ROLES.crystal;
-          if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 💎 能量水晶！把菱晶／星柱設為「發光」或「玻璃」材質即可識別！';
+          if (polys.concat(stars).some((x) => x.m === 'glow' || x.m === 'glass')) return finalizeRole('crystal');
+          addCand('crystal', 82, '把能量菱晶設為「發光」或「玻璃」材質即可完成能量水晶！');
         }
 
-        // 20. Booster Gear: >=2 metal/glow stars, toruses, or discs
+        // 26. Booster Gear (>=2 metal/glow stars, toruses, or discs)
         if (stars.length >= 2 || toruses.length >= 2 || discs.length >= 2) {
-          if (stars.concat(toruses, discs).some((x) => x.m === 'metal' || x.m === 'glow')) return WS_CRAFT_ROLES.booster;
-          if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 ⚙️ 加速齒輪！把星形柱／圓環／圓盤設為「金屬」或「發光」即可識別！';
+          if (stars.concat(toruses, discs).some((x) => x.m === 'metal' || x.m === 'glow')) return finalizeRole('booster');
+          addCand('booster', 80, '把星形柱／圓環／圓盤設為「金屬」或「發光」即可完成加速齒輪！');
         }
 
-        // 21. Mini Robot: >=2 metal boxes + >=2 cylinders/rods
+        // 27. Mini Robot (>=2 metal boxes + >=2 cylinders/rods)
         if (boxes.length >= 2 && cyls.length >= 2) {
-          if (boxes.some((b) => b.m === 'metal') || cyls.some((c) => c.m === 'metal')) return WS_CRAFT_ROLES.robot;
-          if (!wsLastNearHint) wsLastNearHint = '💡 幾乎完成 🤖 迷你機器人！把身體或四肢設為「金屬」材質即可識別！';
+          if (boxes.some((b) => b.m === 'metal') || cyls.some((c) => c.m === 'metal')) return finalizeRole('robot');
+          addCand('robot', 82, '把身體或四肢設為「金屬」材質即可完成迷你機器人！');
         }
 
-        // 22. Training Dummy: 1 sphere + >=1 cylinder/rod/box
-        if (spheres.length >= 1 && (cyls.length >= 1 || boxes.length >= 1)) return WS_CRAFT_ROLES.dummy;
+        // 28. Training Dummy (1 sphere + >=1 cylinder/rod/box)
+        if (spheres.length >= 1 && (cyls.length >= 1 || boxes.length >= 1)) return finalizeRole('dummy');
 
-        return null;
+        cands.sort((a, b) => b.pct - a.pct);
+        const info = computeCraftTraitsAndStars(parts, '', overallScale);
+        return { role: null, candidates: cands.slice(0, 3), stars: info.stars, traits: info.traits };
+
+        function finalizeRole(roleId) {
+          const role = WS_CRAFT_ROLES[roleId];
+          const info = computeCraftTraitsAndStars(parts, roleId, overallScale);
+          return { role, candidates: [], stars: info.stars, traits: info.traits };
+        }
+      }
+
+      function recognizeWorkshopCraft(parts) {
+        return analyzeWorkshopCraft(parts, wsOverallScale || 1.0).role;
       }
 
       function updateWsRecognitionUI() {
         const badge = wsPanel.querySelector('#ws-recog-badge');
+        const traitsEl = wsPanel.querySelector('#ws-recog-traits');
         const hint = wsPanel.querySelector('#ws-recog-hint');
+        const candsEl = wsPanel.querySelector('#ws-recog-cands');
         const sec = wsPanel.querySelector('#ws-recog-sec');
         if (!badge || !hint) return;
-        const role = recognizeWorkshopCraft(wsParts);
+
+        const res = analyzeWorkshopCraft(wsParts, wsOverallScale || 1.0);
         const compCounts = new Map();
         wsParts.forEach((p) => {
           const cp = classifyWorkshopPart(p);
@@ -17812,19 +18223,42 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
         });
         const compLine = compCounts.size > 0
-          ? `<div style="font-size:10px;color:#7dd3fc;margin-top:2px;">零件識別：${Array.from(compCounts.entries()).map(([k, v]) => `${k}×${v}`).join(' · ')}</div>`
+          ? `<div style="font-size:10px;color:#7dd3fc;margin-top:2px;font-weight:500;">部件：${Array.from(compCounts.entries()).map(([k, v]) => `${k}×${v}`).join(' · ')}</div>`
           : '';
-        if (role) {
-          badge.innerHTML = `<span style="color:#4ade80;">✨ 已識別：${role.icon} ${role.name}</span>${compLine}`;
-          hint.textContent = role.hint;
-          if (sec) sec.style.borderColor = 'rgba(74,222,128,0.65)';
-        } else if (wsLastNearHint) {
-          badge.innerHTML = `<span style="color:#fbbf24;">🔧 差一步就完成識別！</span>${compLine}`;
-          hint.textContent = wsLastNearHint;
+
+        if (traitsEl) {
+          if (res.traits.pills.length > 0) {
+            traitsEl.style.display = 'flex';
+            traitsEl.innerHTML = res.traits.pills.map((pl) => `<span style="font-size:9.5px;padding:1px 6px;border-radius:999px;background:rgba(250,204,21,0.16);border:1px solid rgba(250,204,21,0.45);color:#fde047;font-weight:700;">${pl}</span>`).join('');
+          } else {
+            traitsEl.style.display = 'none';
+            traitsEl.innerHTML = '';
+          }
+        }
+
+        if (res.role) {
+          unlockWsCodexRole(res.role.id);
+          const starStr = '★'.repeat(res.stars) + '☆'.repeat(5 - res.stars);
+          badge.innerHTML = `<span style="color:#4ade80;">✨ 已識別：${res.role.icon} ${res.role.name}</span> <span style="color:#fbbf24;font-size:11px;">${starStr}</span>${compLine}`;
+          hint.textContent = res.role.hint;
+          if (candsEl) candsEl.innerHTML = '';
+          if (sec) sec.style.borderColor = 'rgba(74,222,128,0.68)';
+        } else if (res.candidates.length > 0) {
+          badge.innerHTML = `<span style="color:#fbbf24;">🔧 接近可識別配方！</span>${compLine}`;
+          hint.textContent = res.candidates[0].tip;
+          if (candsEl) {
+            candsEl.innerHTML = res.candidates.map((c) => `
+              <div style="background:rgba(15,23,42,0.55);border-radius:6px;padding:3px 6px;font-size:10px;">
+                <div style="display:flex;justify-content:space-between;color:#fde68a;"><span>${c.role.icon} ${c.role.name}</span><b>${c.pct}%</b></div>
+                <div style="height:3px;background:rgba(255,255,255,0.1);border-radius:3px;margin-top:2px;overflow:hidden;"><div style="width:${c.pct}%;height:100%;background:#fbbf24;"></div></div>
+              </div>
+            `).join('');
+          }
           if (sec) sec.style.borderColor = 'rgba(251,191,36,0.65)';
         } else {
-          badge.innerHTML = `<span style="color:#94a3b8;">🪵 一般自訂擺飾（目前 ${wsParts.length} 個零件）</span>${compLine}`;
-          hint.textContent = '形狀＋材質＋顏色皆為識別條件（例：圓柱＋橡膠＝🛞輪子），點「📖 22種配方」查看！';
+          badge.innerHTML = `<span style="color:#94a3b8;">🎨 自由創作擺飾（${wsParts.length} 零件）</span>${compLine}`;
+          hint.textContent = '點右上「📖 28種圖鑑」可查看配方或點「🪄雛形」一鍵載入骨架改造！';
+          if (candsEl) candsEl.innerHTML = '';
           if (sec) sec.style.borderColor = 'rgba(56,189,248,0.28)';
         }
       }
@@ -18134,24 +18568,105 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return { craftGroup, ghostGroup, craftHeight };
       }
 
+      function makeCraftLabelSprite(entry) {
+        const roleObj = entry.craftRole ? WS_CRAFT_ROLES[entry.craftRole] : null;
+        const customName = (entry.craftName || '').trim();
+        if (!roleObj && !customName) return null;
+        const stars = clamp(Number(entry.craftStars) || (roleObj ? 1 : 0), 0, 5);
+        const starTxt = stars > 0 ? ('★'.repeat(stars) + ' ') : '';
+        const icon = roleObj ? (roleObj.icon + ' ') : '🎨 ';
+        const title = customName ? `「${customName}」` : (roleObj ? roleObj.name : '自訂作品');
+        const sub = (customName && roleObj) ? roleObj.name : (entry.craftAuthor ? `by ${entry.craftAuthor}` : '');
+        const cnv = document.createElement('canvas');
+        cnv.width = 384; cnv.height = sub ? 92 : 68;
+        const ctx = cnv.getContext('2d');
+        ctx.clearRect(0, 0, cnv.width, cnv.height);
+        ctx.fillStyle = 'rgba(12, 20, 34, 0.78)';
+        const rx = 18, ry = 8, rw = cnv.width - 36, rh = cnv.height - 16, rad = 16;
+        ctx.beginPath();
+        ctx.moveTo(rx + rad, ry);
+        ctx.lineTo(rx + rw - rad, ry);
+        ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + rad);
+        ctx.lineTo(rx + rw, ry + rh - rad);
+        ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - rad, ry + rh);
+        ctx.lineTo(rx + rad, ry + rh);
+        ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - rad);
+        ctx.lineTo(rx, ry + rad);
+        ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = stars >= 4 ? 'rgba(250, 204, 21, 0.85)' : 'rgba(126, 243, 194, 0.65)';
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 24px "Noto Sans TC", system-ui, sans-serif';
+        ctx.fillStyle = stars >= 4 ? '#fef08a' : '#ecfeff';
+        ctx.fillText(`${starTxt}${icon}${title}`.slice(0, 22), cnv.width / 2, sub ? 34 : (cnv.height / 2 + 1));
+        if (sub) {
+          ctx.font = '600 17px "Noto Sans TC", system-ui, sans-serif';
+          ctx.fillStyle = '#93c5fd';
+          ctx.fillText(sub.slice(0, 26), cnv.width / 2, 64);
+        }
+        const tex = new THREE.CanvasTexture(cnv);
+        tex.needsUpdate = true;
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false });
+        const sp = new THREE.Sprite(mat);
+        const aspect = cnv.width / cnv.height;
+        const h = sub ? 0.68 : 0.52;
+        sp.scale.set(h * aspect, h, 1);
+        sp.position.set(0, Math.max(0.85, (entry.craftHeight || 1.1) + 0.55), 0);
+        sp.renderOrder = 14;
+        sp.visible = false;
+        return sp;
+      }
+
       function attachCraftRoleExtras(entry) {
         if (!entry || !entry.mesh) return;
         const roleId = entry.craftRole || '';
-        if (roleId === 'lamp' || roleId === 'tent' || roleId === 'crystal') {
-          const col = roleId === 'crystal' ? 0x38bdf8 : (roleId === 'tent' ? 0xffb347 : 0xfff3c4);
-          const light = new THREE.PointLight(col, roleId === 'lamp' ? 1.8 : 1.1, roleId === 'lamp' ? 14 : 9, 1.6);
-          light.position.set(0, Math.max(0.9, (entry.craftHeight || 1.2) * 0.85), 0);
+        if (roleId === 'lamp' || roleId === 'tent' || roleId === 'crystal' || roleId === 'campfire' || roleId === 'teleporter') {
+          const col = roleId === 'crystal' ? 0x38bdf8
+            : roleId === 'tent' ? 0xffb347
+            : roleId === 'campfire' ? 0xff7b24
+            : roleId === 'teleporter' ? 0xc084fc
+            : 0xfff3c4;
+          const intensity = roleId === 'lamp' ? 1.8 : (roleId === 'campfire' ? 1.65 : 1.15);
+          const dist = roleId === 'lamp' ? 14 : (roleId === 'campfire' ? 12 : 9.5);
+          const light = new THREE.PointLight(col, intensity, dist, 1.6);
+          light.position.set(0, Math.max(0.75, (entry.craftHeight || 1.2) * (roleId === 'campfire' ? 0.55 : 0.85)), 0);
           entry.mesh.add(light);
           entry.craftLight = light;
+        }
+        if (!entry.craftTraits && Array.isArray(entry.craftParts) && typeof computeCraftTraitsAndStars === 'function') {
+          const ts = computeCraftTraitsAndStars(entry.craftParts, roleId, entry.overallScale || 1.0);
+          entry.craftTraits = ts.traits;
+          entry.craftStars = ts.stars;
+        }
+        const labelSp = makeCraftLabelSprite(entry);
+        if (labelSp) {
+          entry.mesh.add(labelSp);
+          entry.craftLabelSprite = labelSp;
         }
       }
 
       function finishWorkshopCraft() {
         if (wsParts.length === 0) {
-          heroBubble.show('工作區還是空的，先點上方白色幾何吧！', 1.8);
+          heroBubble.show('工作區還是空的，先點上方白色幾何或圖鑑「🪄雛形」吧！', 2.0);
           return;
         }
-        const recognized = recognizeWorkshopCraft(wsParts);
+        const overallScale = clamp(wsOverallScale || 1.0, 0.5, 10.0);
+        const analysis = (typeof analyzeWorkshopCraft === 'function')
+          ? analyzeWorkshopCraft(wsParts, overallScale)
+          : { role: recognizeWorkshopCraft(wsParts), stars: 1, traits: { pills: [] } };
+        const recognized = analysis.role || analysis.best || null;
+        if (recognized && typeof unlockWsCodexRole === 'function') {
+          unlockWsCodexRole(recognized.id);
+        }
+        const nameInputEl = wsPanel.querySelector('#ws-craft-name');
+        const craftName = nameInputEl ? (nameInputEl.value || '').trim().slice(0, 22) : '';
+        if (nameInputEl) nameInputEl.value = '';
+        const craftAuthor = (typeof mpState !== 'undefined' && mpState && mpState.myName) ? mpState.myName : '旅人';
+
         const craftParts = wsParts.slice(0, 32).map((p) => ({
           t: p.primId || 'cube',
           c: p.color || '#d8dee6',
@@ -18160,7 +18675,6 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           r: p.rot.map((v) => Math.round(v * 10) / 10),
           s: p.scl.map((v) => Math.round(v * 100) / 100)
         }));
-        const overallScale = clamp(wsOverallScale || 1.0, 0.5, 10.0);
 
         // Bake all parts on the workbench into a single portable 3D object for the hero!
         const craftGroup = new THREE.Group();
@@ -18222,10 +18736,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           craftParts,
           overallScale,
           craftRole: recognized ? recognized.id : '',
+          craftName,
+          craftAuthor,
+          craftStars: analysis.stars || 1,
+          craftTraits: analysis.traits || {},
           craftSpinY: 0,
           craftFireCd: 0,
           craftRocketT: 0,
           craftLightIdx: 0,
+          craftHealTick: 0,
+          craftWakeTick: 0,
           gx: 0, gz: 0, layer: 0, r0: null, r1: null,
           lift: 0, vy: 0, spin: 0, pop: 0
         };
@@ -18239,10 +18759,61 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         carried = craftEntry;
         closeWorkshop();
         if (recognized) {
-          heroBubble.show(`✨ 成功識別【${recognized.icon} ${recognized.name}】！按空白鍵放下後點擊或按 G 使用！`, 3.4);
+          const pills = (analysis.traits && Array.isArray(analysis.traits.pills)) ? analysis.traits.pills : [];
+          const traitTags = pills.length ? ` [${pills.join(' ')}]` : '';
+          const dispName = craftName ? `「${craftName}」` : '';
+          heroBubble.show(`✨ 完成 ★${analysis.stars || 1}【${recognized.icon} ${recognized.name}】${dispName}${traitTags}！放下後點擊或按 G 使用！`, 3.6);
         } else {
-          heroBubble.show('作品完成！對齊地面方格按空白鍵放下，按 R 旋轉', 2.6);
+          const dispName = craftName ? `「${craftName}」` : '';
+          heroBubble.show(`🎨 作品${dispName}完成！對齊地面按空白鍵放下，按 R 旋轉`, 2.6);
         }
+      }
+
+      function loadCarriedCraftIntoWorkshop() {
+        if (!carried || !carried.isCustomCraft || !Array.isArray(carried.craftParts) || !carried.craftParts.length) return false;
+        const item = carried;
+        carried = null;
+        if (item.mesh && item.mesh.parent) item.mesh.parent.remove(item.mesh);
+        const idx = logs.indexOf(item);
+        if (idx >= 0) logs.splice(idx, 1);
+        if (wsGhostGroup) wsGhostGroup.visible = false;
+
+        // Clear current workbench parts and load carried craft parts for remixing!
+        wsParts.forEach((p) => wsWorkGroup.remove(p.mesh));
+        wsParts = [];
+        wsSelectedId = null;
+        item.craftParts.forEach((rp) => {
+          const pid = rp.t || rp.primId || 'cube';
+          const prim = WS_PRIMITIVES.find((x) => x.id === pid) || WS_PRIMITIVES[0];
+          const geo = prim ? prim.make() : WS_PRIMITIVES[0].make();
+          const col = rp.c || rp.color || '#d8dee6';
+          const mat = rp.m || rp.matType || 'matte';
+          const mesh = new THREE.Mesh(geo, makeWorkshopMaterial(col, mat, null));
+          const id = wsNextPartId++;
+          const part = {
+            id,
+            primId: prim.id,
+            name: `${prim.name}#${id}`,
+            mesh,
+            color: col,
+            matType: mat,
+            tex: null,
+            pos: Array.isArray(rp.p) ? rp.p.slice(0, 3) : [0, 0.24, 0],
+            rot: Array.isArray(rp.r) ? rp.r.slice(0, 3) : [0, 0, 0],
+            scl: Array.isArray(rp.s) ? rp.s.slice(0, 3) : [1, 1, 1]
+          };
+          mesh.userData.wsPartId = id;
+          applyPartTransform(part);
+          wsWorkGroup.add(mesh);
+          wsParts.push(part);
+          wsSelectedId = id;
+        });
+        syncWsOverallScale(item.overallScale || 1.0);
+        const nameInputEl = wsPanel.querySelector('#ws-craft-name');
+        if (nameInputEl) nameInputEl.value = item.craftName || '';
+        openWorkshop();
+        heroBubble.show('🔧 已將作品放回工作檯改造！可自由加裝渦輪、機炮或改色！', 3.0);
+        return true;
       }
 
       // Bind Workshop UI controls
@@ -18355,6 +18926,36 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         wsSelectedId = id;
         syncWsUI();
       };
+      const wsMirrorBtn = wsPanel.querySelector('#ws-mirror-btn');
+      if (wsMirrorBtn) {
+        wsMirrorBtn.onclick = () => {
+          const p = getSelPart(); if (!p) return;
+          if (Math.abs(p.pos[0]) < 0.03) {
+            p.pos[0] = -0.22;
+            applyPartTransform(p);
+          }
+          const id = wsNextPartId++;
+          const mesh = new THREE.Mesh(p.mesh.geometry.clone(), makeWorkshopMaterial(p.color, p.matType, p.tex || null));
+          const np = {
+            id,
+            primId: p.primId || 'cube',
+            name: `${p.name.split('#')[0]}#${id}`,
+            mesh,
+            color: p.color,
+            matType: p.matType,
+            tex: p.tex || null,
+            pos: [clamp(-p.pos[0], -0.85, 0.85), p.pos[1], p.pos[2]],
+            rot: [p.rot[0], -p.rot[1], -p.rot[2]],
+            scl: p.scl.slice()
+          };
+          mesh.userData.wsPartId = id;
+          applyPartTransform(np);
+          wsWorkGroup.add(mesh);
+          wsParts.push(np);
+          wsSelectedId = id;
+          syncWsUI();
+        };
+      }
       wsPanel.querySelector('#ws-del-btn').onclick = () => {
         const p = getSelPart(); if (!p) return;
         wsWorkGroup.remove(p.mesh);
@@ -18374,6 +18975,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         wsPanel.querySelector('#ws-os').value = wsOverallScale;
         wsPanel.querySelector('#ws-os-v').textContent = wsOverallScale.toFixed(1) + 'x';
         wsPanel.querySelectorAll('.ws-os-pre').forEach((b) => b.classList.toggle('is-active', Math.abs(parseFloat(b.dataset.os) - wsOverallScale) < 0.05));
+        if (typeof updateWsRecognitionUI === 'function') updateWsRecognitionUI();
       };
       wsPanel.querySelector('#ws-os').addEventListener('input', (e) => syncWsOverallScale(e.target.value));
       wsPanel.querySelectorAll('.ws-os-pre').forEach((b) => { b.onclick = () => syncWsOverallScale(b.dataset.os); });
@@ -18434,19 +19036,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (wsSelBox) wsSelBox.visible = false;
       }
 
-      // ---- Interactive Planet Behaviors for All 22 Recognized Workshop Crafts ----
+      // ---- Interactive Planet Behaviors for All 28 Recognized Workshop Crafts ----
       var activeVehicle = null;
       var heroSpeedBoostT = 0;
       var heroBounceY = 0;
       var heroBounceVy = 0;
+      var heroCatapultArc = { active: false, from: new THREE.Vector3(), to: new THREE.Vector3(), t: 0, dur: 1.2, peak: 13.5 };
       var craftProjectiles = [];
       let _craftAudioCtx = null;
+      let _vehicleActCd = 0;
+
+      function _ensureCraftAudio() {
+        if (!_craftAudioCtx) _craftAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (_craftAudioCtx.state === 'suspended') _craftAudioCtx.resume();
+        return _craftAudioCtx;
+      }
 
       function playJukeboxChord() {
         try {
-          if (!_craftAudioCtx) _craftAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const ctx = _craftAudioCtx;
-          if (ctx.state === 'suspended') ctx.resume();
+          const ctx = _ensureCraftAudio();
           const chords = [
             [261.63, 329.63, 392.00, 523.25],
             [293.66, 369.99, 440.00, 587.33],
@@ -18471,8 +19079,49 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } catch (_) {}
       }
 
+      function playCraftSfx(kind) {
+        try {
+          const ctx = _ensureCraftAudio();
+          const now = ctx.currentTime;
+          if (kind === 'horn') {
+            [0, 0.13].forEach((off) => {
+              [392, 493.88].forEach((f) => {
+                const o = ctx.createOscillator(), g = ctx.createGain();
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(f, now + off);
+                g.gain.setValueAtTime(0.001, now + off);
+                g.gain.exponentialRampToValueAtTime(0.075, now + off + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.11);
+                o.connect(g); g.connect(ctx.destination);
+                o.start(now + off); o.stop(now + off + 0.12);
+              });
+            });
+          } else if (kind === 'teleport') {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(280, now);
+            o.frequency.exponentialRampToValueAtTime(1120, now + 0.36);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.exponentialRampToValueAtTime(0.11, now + 0.06);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(now); o.stop(now + 0.4);
+          } else if (kind === 'catapult') {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(115, now);
+            o.frequency.exponentialRampToValueAtTime(440, now + 0.28);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.exponentialRampToValueAtTime(0.09, now + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(now); o.stop(now + 0.32);
+          }
+        } catch (_) {}
+      }
+
       function spawnCraftRingFx(dirVec, colorHex, r0, r1, life) {
-        const h = Math.max(groundHeight(dirVec), 0.14);
+        const h = Math.max(groundHeight(dirVec), 0.06);
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(r0 || 0.6, r1 || 2.1, 28),
           new THREE.MeshBasicMaterial({ color: colorHex || 0x38bdf8, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false })
@@ -18489,16 +19138,96 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function exitActiveVehicle() {
         if (!activeVehicle) return;
         const v = activeVehicle;
+        const vPos = hero.pos.clone();
+        const overWater = groundHeight(vPos) < 0.12;
+        if (overWater) {
+          // Search nearby shoreline within 6.2u so hero steps safely onto dry land while mooring boat on coastal water!
+          let shoreDir = null;
+          const u1 = new THREE.Vector3(), u2 = new THREE.Vector3(), cand = new THREE.Vector3();
+          tangentBasis(vPos, u1, u2);
+          for (let dist = 1.2; dist <= 6.2 && !shoreDir; dist += 1.0) {
+            const angR = dist / PLANET_R;
+            for (let k = 0; k < 16; k++) {
+              const th = (k / 16) * Math.PI * 2;
+              const tDir = cand.copy(u1).multiplyScalar(Math.cos(th)).addScaledVector(u2, Math.sin(th));
+              const p = new THREE.Vector3().copy(vPos).multiplyScalar(Math.cos(angR)).addScaledVector(tDir, Math.sin(angR)).normalize();
+              if (groundHeight(p) >= 0.15) { shoreDir = p; break; }
+            }
+          }
+          if (!shoreDir) {
+            heroBubble.show('🌊 目前在深海中央，請先開到岸邊陸地旁再下船／降落！', 2.2);
+            return;
+          }
+          hero.pos.copy(shoreDir);
+        }
         activeVehicle = null;
-        v.dir.copy(hero.pos);
+        v.dir.copy(vPos);
         v.fwd.copy(hero.fwd);
         v.state = 'ground';
         const res = computeBlockPlacement(v.dir, v, v.dir);
         v.gx = res.gx; v.gz = res.gz; v.layer = res.layer; v.r0 = res.r0; v.r1 = res.r1; v.base = res.base;
+        if (overWater && (v.craftRole === 'boat' || v.craftRole === 'ufo')) {
+          v.r0 = PLANET_R + Math.max(groundHeight(v.dir), 0.03);
+          v.r1 = v.r0 + (v.craftHeight || MC_SIZE);
+        }
         settleLog(v);
         if (typeof mpBroadcastCraftUpsert === 'function') mpBroadcastCraftUpsert(v);
         const role = WS_CRAFT_ROLES[v.craftRole];
-        heroBubble.show(`已停好${role ? role.icon + ' ' + role.name : '載具'}！`, 1.6);
+        heroBubble.show(`已停好 ${role ? role.icon + ' ' + role.name : '載具'}！`, 1.6);
+      }
+
+      function triggerVehiclePrimaryAction() {
+        if (!activeVehicle || _vehicleActCd > 0) return false;
+        _vehicleActCd = 0.42;
+        const v = activeVehicle;
+        const roleId = v.craftRole || 'car';
+        const traits = v.craftTraits || {};
+        const barrels = Math.min(4, Number(traits.barrels) || 0);
+        playCraftSfx(roleId === 'ufo' ? 'teleport' : 'horn');
+        heroBounceVy = roleId === 'motorcycle' ? 8.6 : 5.8;
+        heroBounceY = Math.max(heroBounceY, 0.12);
+        const fxCol = roleId === 'ufo' ? 0x38bdf8 : (roleId === 'boat' ? 0x22d3ee : 0xfacc15);
+        spawnCraftRingFx(hero.pos, fxCol, 0.65, 3.0, 0.42);
+        if (typeof mpBroadcastSkillFx === 'function') {
+          mpBroadcastSkillFx({ sk: 'c_horn', p: [hero.pos.x, hero.pos.y, hero.pos.z] });
+        }
+        const tdOn = (typeof tdState !== 'undefined' && tdState.active && !tdState.lost);
+        const guestMode = (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest());
+        if (tdOn) {
+          tdState.crocs.slice().forEach((c) => {
+            if (surfDist(hero.pos, c.pos) <= 5.2) {
+              const bumpDmg = Math.round(24 * (typeof getTdAtkMult === 'function' ? getTdAtkMult() : 1));
+              if (guestMode) {
+                if (typeof mpSendTdHit === 'function') mpSendTdHit(c.cid, bumpDmg, '#facc15', { slow: 1.2, push: 2.2 });
+              } else if (typeof damageCrocodile === 'function') {
+                damageCrocodile(c, bumpDmg, '#facc15');
+                c.slowT = Math.max(c.slowT || 0, 1.2);
+              }
+            }
+          });
+        }
+        if (barrels > 0) {
+          const shotKind = roleId === 'ufo' ? 'laser' : 'cannon';
+          const shotCol = roleId === 'ufo' ? 0x38bdf8 : 0xf97316;
+          const baseDmg = Math.round(36 * (typeof getTdAtkMult === 'function' ? getTdAtkMult() : 1));
+          const sortedCrocs = tdOn
+            ? tdState.crocs.slice().filter((c) => surfDist(hero.pos, c.pos) <= 18.5).sort((a, b) => surfDist(hero.pos, a.pos) - surfDist(hero.pos, b.pos))
+            : [];
+          const right = new THREE.Vector3().crossVectors(hero.fwd, hero.pos).normalize();
+          for (let bi = 0; bi < barrels; bi++) {
+            const targetCroc = sortedCrocs[bi % Math.max(1, sortedCrocs.length)];
+            const spread = (bi - (barrels - 1) * 0.5) * 0.06;
+            const aimFwd = hero.fwd.clone().addScaledVector(right, spread).normalize();
+            const fallbackDir = hero.pos.clone().multiplyScalar(Math.cos(10 / PLANET_R)).addScaledVector(aimFwd, Math.sin(10 / PLANET_R)).normalize();
+            const toDir = targetCroc ? targetCroc.pos : fallbackDir;
+            spawnCraftProjectile(hero.pos, toDir, shotKind, shotCol, targetCroc ? baseDmg : 0, {
+              aoe: shotKind === 'cannon' ? 2.8 : 0,
+              targetCid: targetCroc ? targetCroc.cid : '',
+              guestMode
+            });
+          }
+        }
+        return true;
       }
 
       function nearestGroundedCraft(maxDist) {
@@ -18531,154 +19260,274 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         });
       }
 
+      function _craftPowerMult(craft) {
+        const tr = (craft && craft.craftTraits) || {};
+        const stars = clamp(Number(craft && craft.craftStars) || 1, 1, 5);
+        return 1 + (tr.core ? 0.35 : 0) + (tr.giant ? 0.22 : 0) + (stars - 1) * 0.08;
+      }
+
       function interactWithCraft(craft) {
         if (!craft || !craft.isCustomCraft) return false;
         if (activeVehicle === craft) { exitActiveVehicle(); return true; }
         if (activeVehicle && activeVehicle !== craft) exitActiveVehicle();
         const roleId = craft.craftRole || '';
         const role = WS_CRAFT_ROLES[roleId];
+        const dispTitle = craft.craftName ? `「${craft.craftName}」` : (role ? role.name : '自訂 3D 擺飾');
         if (!role) {
-          heroBubble.show('這是自訂 3D 擺飾！按空白鍵可拿起移動', 1.8);
+          heroBubble.show(`🎨 作品${dispTitle}！按空白鍵可拿起移動或帶回工作檯改造`, 2.0);
           return true;
         }
-        const healHero = (amt, label) => {
-          if (typeof tdState !== 'undefined') {
-            const before = tdState.heroHp;
-            tdState.heroHp = Math.min(tdState.heroMaxHp, tdState.heroHp + amt);
-            if (typeof updateHeroHpSprite === 'function') updateHeroHpSprite();
+        const pMult = _craftPowerMult(craft);
+        const traits = craft.craftTraits || {};
+
+        const healHero = (baseAmt, label) => {
+          const amt = Math.round(baseAmt * pMult);
+          if (typeof tdState !== 'undefined' && typeof tdState.hp === 'number') {
+            const maxH = tdState.maxHp || 100;
+            const before = tdState.hp;
+            tdState.hp = Math.min(maxH, tdState.hp + amt);
+            if (typeof drawHeroHpBar === 'function') drawHeroHpBar(tdState.hp, maxH);
             if (typeof syncTdHud === 'function') syncTdHud();
-            const gained = Math.round(tdState.heroHp - before);
-            heroBubble.show(`${label}（HP +${gained > 0 ? gained : amt}）`, 2.0);
+            const gained = Math.round(tdState.hp - before);
+            if (typeof spawnDamagePop === 'function' && typeof heroSprite !== 'undefined') {
+              spawnDamagePop(heroSprite.position.clone().addScaledVector(hero.pos, 1.3), `+${gained > 0 ? gained : amt} HP 💚`, '#4ade80');
+            }
+            heroBubble.show(`${label}（HP +${gained > 0 ? gained : amt}）`, 2.2);
           } else {
             heroBubble.show(`${label}！`, 2.0);
           }
-          spawnCraftRingFx(craft.dir, 0x4ade80, 0.7, 2.4, 0.55);
+          spawnCraftRingFx(craft.dir, 0x4ade80, 0.7, 2.5, 0.55);
         };
-        const grantXp = (amt) => {
-          if (typeof awardTdXp === 'function') awardTdXp(amt);
+        const grantXp = (baseAmt) => {
+          const amt = Math.round(baseAmt * pMult);
+          if (typeof grantTdXp === 'function') grantTdXp(amt);
+          return amt;
         };
 
-        if (roleId === 'car' || roleId === 'ufo') {
+        if (roleId === 'car' || roleId === 'motorcycle' || roleId === 'boat' || roleId === 'ufo') {
           activeVehicle = craft;
           craft.state = 'driving';
           hero.pos.copy(craft.dir);
-          heroBubble.show(`已坐上 ${role.icon} ${role.name}！WASD 高速行駛，按 G 或點擊下車！`, 2.8);
-          spawnCraftRingFx(craft.dir, roleId === 'ufo' ? 0x38bdf8 : 0xfacc15, 0.8, 2.6, 0.45);
+          const extra = [];
+          if (traits.turbo) extra.push('🚀渦輪加速');
+          if (traits.barrels > 0) extra.push(`🔫機炮x${traits.barrels}`);
+          if (roleId === 'boat') extra.push('🌊可航行大海');
+          if (roleId === 'ufo') extra.push('🛸全地形跨海飛行');
+          const tagStr = extra.length ? ` [${extra.join('・')}]` : '';
+          heroBubble.show(`已乘上 ${role.icon} ${dispTitle}${tagStr}！空白鍵${traits.barrels > 0 ? '開火/' : ''}特技，G 下車`, 3.0);
+          spawnCraftRingFx(craft.dir, roleId === 'ufo' ? 0x38bdf8 : (roleId === 'boat' ? 0x22d3ee : 0xfacc15), 0.8, 2.6, 0.45);
+          playCraftSfx(roleId === 'ufo' ? 'teleport' : 'horn');
           return true;
         }
-        if (roleId === 'bed') { healHero(50, '🛏️ 躺床好好休息'); return true; }
-        if (roleId === 'chair') { healHero(25, '🪑 坐椅子小憩'); return true; }
-        if (roleId === 'tent') { healHero(40, '🏕️ 在帳篷露營休息'); return true; }
+        if (roleId === 'bed') { healHero(50, `🛏️ 在${dispTitle}躺床休息`); return true; }
+        if (roleId === 'chair') { healHero(25, `🪑 坐${dispTitle}小憩`); return true; }
+        if (roleId === 'tent') { healHero(40, `🏕️ 在${dispTitle}露營休息`); return true; }
+        if (roleId === 'campfire') {
+          healHero(32, `🔥 在${dispTitle}烤火補充體力`);
+          heroSpeedBoostT = Math.max(heroSpeedBoostT, 4.0);
+          spawnCraftRingFx(craft.dir, 0xf97316, 0.6, 2.8, 0.55);
+          return true;
+        }
         if (roleId === 'fountain') {
-          healHero(30, '⛲ 噴泉清涼療癒');
+          healHero(32, `⛲ ${dispTitle}清涼療癒`);
           spawnCraftRingFx(craft.dir, 0x38bdf8, 0.6, 2.8, 0.55);
           return true;
         }
         if (roleId === 'xmas_tree') {
-          healHero(25, '🌲 收到聖誕禮物');
+          healHero(25, '🌲 收到聖誕祝福禮物');
+          grantXp(18);
+          return true;
+        }
+        if (roleId === 'teleporter') {
+          const portals = logs
+            .filter((x) => x.isCustomCraft && x.state === 'ground' && x.craftRole === 'teleporter')
+            .sort((a, b) => String(a.uid || '').localeCompare(String(b.uid || '')));
+          playCraftSfx('teleport');
+          if (portals.length < 2) {
+            spawnCraftRingFx(craft.dir, 0xc084fc, 0.6, 2.8, 0.6);
+            heroBubble.show('🌀 星門座標已啟動！再放置第 2 座【傳送星門】即可跨星球瞬間傳送！', 2.8);
+            return true;
+          }
+          const myIdx = Math.max(0, portals.indexOf(craft));
+          const dest = portals[(myIdx + 1) % portals.length];
+          spawnCraftRingFx(craft.dir, 0xc084fc, 0.6, 3.0, 0.55);
+          spawnCraftRingFx(dest.dir, 0x38bdf8, 0.6, 3.2, 0.65);
+          if (typeof mpBroadcastSkillFx === 'function') {
+            mpBroadcastSkillFx({ sk: 'c_tele', p: [dest.dir.x, dest.dir.y, dest.dir.z] });
+          }
+          hero.pos.copy(dest.dir);
+          heroBounceVy = 5.5;
+          heroBounceY = 0.15;
           grantXp(15);
+          const destLabel = dest.craftName ? `「${dest.craftName}」` : `星門 #${((myIdx + 1) % portals.length) + 1}`;
+          heroBubble.show(`🌀 瞬間傳送抵達 ${destLabel}！`, 2.2);
+          return true;
+        }
+        if (roleId === 'catapult') {
+          playCraftSfx('catapult');
+          craft.pop = 1;
+          spawnCraftRingFx(craft.dir, 0xf59e0b, 0.7, 3.0, 0.5);
+          const launchFwd = hero.fwd.clone().normalize();
+          const baseDist = 19.5 * clamp(pMult, 1.0, 1.45);
+          let landDir = null;
+          // Prefer dry land near target distance so catapult launches feel awesome and safe
+          const offsets = [0, -2.5, 2.5, -5, 5, -8, 8, -11];
+          for (let oi = 0; oi < offsets.length; oi++) {
+            const d = Math.max(6, baseDist + offsets[oi]);
+            const ang = d / PLANET_R;
+            const cand = craft.dir.clone().multiplyScalar(Math.cos(ang)).addScaledVector(launchFwd, Math.sin(ang)).normalize();
+            if (groundHeight(cand) >= 0.14) { landDir = cand; break; }
+          }
+          if (!landDir) landDir = craft.dir.clone();
+          heroCatapultArc.active = true;
+          heroCatapultArc.from.copy(craft.dir);
+          heroCatapultArc.to.copy(landDir);
+          heroCatapultArc.t = 0;
+          heroCatapultArc.dur = 1.18;
+          heroCatapultArc.peak = 13.5 * clamp(pMult, 1.0, 1.4);
+          heroBubble.show(`🏹 ${dispTitle}彈射起飛——！！`, 2.2);
+          return true;
+        }
+        if (roleId === 'windmill') {
+          craft.craftSpinBoost = 11.0;
+          spawnCraftRingFx(craft.dir, 0x6ee7b7, 0.8, 5.2, 0.65);
+          let bloomed = 0;
+          if (typeof flowerSpots !== 'undefined') {
+            for (let fi = 0; fi < flowerSpots.length; fi++) {
+              const fl = flowerSpots[fi];
+              if (surfDist(craft.dir, fl.dir) <= 11.5 && (fl.stage || 0) < (fl.maxStage || 5)) {
+                setFlowerStage(fl, (fl.stage || 0) + 1);
+                if (typeof mpBroadcastFlower === 'function') mpBroadcastFlower(fl);
+                bloomed++;
+              }
+            }
+          }
+          if (typeof tdState !== 'undefined' && tdState.active) {
+            tdState.crocs.forEach((c) => {
+              if (surfDist(craft.dir, c.pos) <= 9.5) c.slowT = Math.max(c.slowT || 0, 2.6);
+            });
+          }
+          const xp = grantXp(20);
+          heroBubble.show(`🌬️ 微風吹拂！經驗 +${xp}${bloomed > 0 ? `，催開了 ${bloomed} 朵花！` : '，擊退緩速周圍鱷魚！'}`, 2.4);
           return true;
         }
         if (roleId === 'turntable') {
-          craft.craftSpinBoost = 12.0;
+          craft.craftSpinBoost = 13.0;
           const roll = Math.floor(Math.random() * 4);
           spawnCraftRingFx(craft.dir, 0xf472b6, 0.7, 2.8, 0.6);
-          if (roll === 0) { healHero(30, '🎡 轉盤抽中【生命回復】'); }
-          else if (roll === 1) { grantXp(35); heroBubble.show('🎡 轉盤抽中【防塔經驗 +35】！', 2.2); }
-          else if (roll === 2) { heroSpeedBoostT = Math.max(heroSpeedBoostT, 5.0); heroBubble.show('🎡 轉盤抽中【5 秒超高速加速】！', 2.2); }
+          if (typeof mpBroadcastSkillFx === 'function') mpBroadcastSkillFx({ sk: 'c_spin', p: [craft.dir.x, craft.dir.y, craft.dir.z] });
+          if (roll === 0) { healHero(32, '🎡 轉盤抽中【生命大回復】'); }
+          else if (roll === 1) { const xp = grantXp(35); heroBubble.show(`🎡 轉盤抽中【防塔經驗 +${xp}】！`, 2.2); }
+          else if (roll === 2) { heroSpeedBoostT = Math.max(heroSpeedBoostT, 5.5 * pMult); heroBubble.show('🎡 轉盤抽中【超高速衝刺】！', 2.2); }
           else {
-            if (typeof tdState !== 'undefined') tdState.shieldT = Math.max(tdState.shieldT || 0, 4.0);
-            heroBubble.show('🎡 轉盤抽中【4 秒無敵護盾】！', 2.2);
+            if (typeof tdState !== 'undefined') tdState.shieldT = Math.max(tdState.shieldT || 0, 4.2 * pMult);
+            heroBubble.show('🎡 轉盤抽中【無敵護盾】！', 2.2);
           }
           return true;
         }
         if (roleId === 'trampoline') {
-          heroBounceVy = 11.5;
+          heroBounceVy = 11.8 * clamp(pMult, 1.0, 1.45);
           heroBounceY = Math.max(heroBounceY, 0.15);
-          spawnCraftRingFx(craft.dir, 0xfb7185, 0.6, 2.2, 0.4);
-          heroBubble.show('🍄 Boing! 彈跳蘑菇起飛！', 1.6);
+          craft.pop = 1;
+          playCraftSfx('catapult');
+          spawnCraftRingFx(craft.dir, 0xfb7185, 0.6, 2.4, 0.4);
+          heroBubble.show('🍄 Boing! 超級彈跳起飛！', 1.6);
           return true;
         }
         if (roleId === 'lamp') {
-          const palette = [0xfff3c4, 0x38bdf8, 0xf472b6, 0x4ade80, 0xf59e0b];
+          const palette = [0xfff3c4, 0x38bdf8, 0xf472b6, 0x4ade80, 0xf59e0b, 0xa855f7];
           craft.craftLightIdx = ((craft.craftLightIdx || 0) + 1) % palette.length;
           if (craft.craftLight) craft.craftLight.color.setHex(palette[craft.craftLightIdx]);
-          spawnCraftRingFx(craft.dir, palette[craft.craftLightIdx], 0.5, 2.0, 0.45);
-          heroBubble.show('🔦 已切換燈光顏色！', 1.5);
+          spawnCraftRingFx(craft.dir, palette[craft.craftLightIdx], 0.5, 2.2, 0.45);
+          if (typeof mpBroadcastSkillFx === 'function') mpBroadcastSkillFx({ sk: 'c_lamp', p: [craft.dir.x, craft.dir.y, craft.dir.z] });
+          heroBubble.show('🔦 已切換街燈光色！', 1.5);
           return true;
         }
         if (roleId === 'shield_gen') {
-          if (typeof tdState !== 'undefined') tdState.shieldT = Math.max(tdState.shieldT || 0, 4.5);
-          spawnCraftRingFx(craft.dir, 0x38bdf8, 0.8, 3.2, 0.6);
-          heroBubble.show('🛡️ 護盾產生器啟動！4.5 秒無敵光盾！', 2.2);
+          const dur = +(4.5 * pMult).toFixed(1);
+          if (typeof tdState !== 'undefined') tdState.shieldT = Math.max(tdState.shieldT || 0, dur);
+          spawnCraftRingFx(craft.dir, 0x38bdf8, 0.8, 3.4, 0.6);
+          heroBubble.show(`🛡️ 護盾產生器啟動！${dur} 秒無敵光盾！`, 2.2);
           return true;
         }
         if (roleId === 'crystal') {
-          if (typeof tdState !== 'undefined') tdState.specialCd = 0;
-          grantXp(20);
+          if (typeof tdState !== 'undefined') { tdState.specialCooldown = 0; if (typeof syncTdHud === 'function') syncTdHud(); }
+          const xp = grantXp(20);
           spawnCraftRingFx(craft.dir, 0x67e8f9, 0.6, 2.6, 0.5);
-          heroBubble.show('💎 能量水晶充能！F 特殊技能冷卻重置 + 經驗 20！', 2.4);
+          heroBubble.show(`💎 能量水晶充能！F 特殊技冷卻重置 + 經驗 ${xp}！`, 2.4);
           return true;
         }
         if (roleId === 'jukebox') {
           playJukeboxChord();
-          spawnCraftRingFx(craft.dir, 0xc084fc, 0.7, 3.4, 0.65);
+          craft.pop = 0.8;
+          spawnCraftRingFx(craft.dir, 0xc084fc, 0.7, 3.6, 0.65);
+          if (typeof mpBroadcastSkillFx === 'function') mpBroadcastSkillFx({ sk: 'c_juke', p: [craft.dir.x, craft.dir.y, craft.dir.z] });
           heroBubble.show('🥁 ♪ 播放電子合成音樂！', 1.8);
           return true;
         }
         if (roleId === 'booster') {
-          heroSpeedBoostT = Math.max(heroSpeedBoostT, 5.0);
+          const dur = +(5.0 * pMult).toFixed(1);
+          heroSpeedBoostT = Math.max(heroSpeedBoostT, dur);
+          craft.craftSpinBoost = 9.0;
           spawnCraftRingFx(craft.dir, 0xfacc15, 0.6, 2.5, 0.5);
-          heroBubble.show('⚙️ 加速齒輪啟動！5 秒 1.8x 超高速衝刺！', 2.2);
+          heroBubble.show(`⚙️ 加速齒輪啟動！${dur} 秒 1.8x 超高速衝刺！`, 2.2);
           return true;
         }
         if (roleId === 'trophy') {
-          grantXp(25);
+          const xp = grantXp(25);
           spawnCraftRingFx(craft.dir, 0xfbbf24, 0.7, 3.2, 0.6);
-          heroBubble.show('🏆 榮耀時刻！防塔經驗 +25！', 2.0);
+          heroBubble.show(`🏆 榮耀時刻！防塔經驗 +${xp}！`, 2.0);
           return true;
         }
         if (roleId === 'totem') {
-          grantXp(20);
-          spawnCraftRingFx(craft.dir, 0xa78bfa, 0.8, 4.5, 0.65);
+          const xp = grantXp(20);
+          spawnCraftRingFx(craft.dir, 0xa78bfa, 0.8, 4.8, 0.65);
           if (typeof tdState !== 'undefined' && tdState.active) {
             tdState.crocs.forEach((c) => {
-              if (surfDist(craft.dir, c.pos) <= 9.5) c.slowT = Math.max(c.slowT || 0, 2.8);
+              if (surfDist(craft.dir, c.pos) <= 10.5 * pMult) c.slowT = Math.max(c.slowT || 0, 3.0);
             });
           }
-          heroBubble.show('🗿 圖騰祝福！經驗 +20 並緩速周圍鱷魚！', 2.2);
+          heroBubble.show(`🗿 圖騰祝福！經驗 +${xp} 並緩速周圍鱷魚！`, 2.2);
           return true;
         }
         if (roleId === 'rocket') {
           if (craft.craftRocketT > 0) return true;
           craft.craftRocketT = 2.4;
-          spawnCraftRingFx(craft.dir, 0xf97316, 0.8, 5.0, 0.7);
+          const dmg = Math.round(75 * pMult * (typeof getTdAtkMult === 'function' ? getTdAtkMult() : 1));
+          spawnCraftRingFx(craft.dir, 0xf97316, 0.8, 5.5, 0.7);
+          if (typeof mpBroadcastSkillFx === 'function') mpBroadcastSkillFx({ sk: 'c_rocket', p: [craft.dir.x, craft.dir.y, craft.dir.z] });
           if (typeof tdState !== 'undefined' && tdState.active) {
-            const hits = tdState.crocs.slice().filter((c) => surfDist(craft.dir, c.pos) <= 9.5);
+            const hits = tdState.crocs.slice().filter((c) => surfDist(craft.dir, c.pos) <= 10.0 * pMult);
             hits.forEach((c) => {
               if (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()) {
-                if (typeof mpSendTdHit === 'function') mpSendTdHit(c.cid, 70, '#f97316', { p: [craft.dir.x, craft.dir.y, craft.dir.z] });
+                if (typeof mpSendTdHit === 'function') mpSendTdHit(c.cid, dmg, '#f97316', { p: [craft.dir.x, craft.dir.y, craft.dir.z] });
               } else if (typeof damageCrocodile === 'function') {
-                damageCrocodile(c, 70, '#f97316');
+                damageCrocodile(c, dmg, '#f97316');
               }
             });
           }
-          heroBubble.show('🚀 3…2…1… 火箭點火升空！', 2.2);
+          heroBubble.show('🚀 3…2…1… 太空火箭點火升空！', 2.2);
           return true;
         }
         if (roleId === 'dummy') {
-          grantXp(15);
+          const xp = grantXp(15);
           craft.pop = 1;
           spawnCraftRingFx(craft.dir, 0xf87171, 0.5, 1.8, 0.35);
-          heroBubble.show('🎯 訓練假人受擊！防塔經驗 +15！', 1.7);
+          heroBubble.show(`🎯 訓練假人受擊！防塔經驗 +${xp}（防塔時可吸引緩速怪）！`, 1.9);
           return true;
         }
         if (roleId === 'snowman' || roleId === 'turret' || roleId === 'magic_tower' || roleId === 'robot') {
-          const fwdDir = craft.dir.clone().addScaledVector(hero.fwd, 0.25).normalize();
+          const shots = Math.min(3, Math.max(1, Number(traits.barrels) || 1));
           const kind = roleId === 'turret' ? 'cannon' : (roleId === 'snowman' ? 'snow' : (roleId === 'robot' ? 'laser' : 'magic'));
           const col = roleId === 'turret' ? 0xf97316 : (roleId === 'snowman' ? 0xe0f2fe : (roleId === 'robot' ? 0xef4444 : 0xc084fc));
-          spawnCraftProjectile(craft.dir, fwdDir, kind, col, 0, {});
-          heroBubble.show(`${role.icon} ${role.name}試射！防塔模式會自動鎖定攻擊鱷魚！`, 2.2);
+          const right = new THREE.Vector3().crossVectors(hero.fwd, craft.dir).normalize();
+          for (let si = 0; si < shots; si++) {
+            const spread = (si - (shots - 1) * 0.5) * 0.08;
+            const fwdDir = craft.dir.clone().addScaledVector(hero.fwd, 0.28).addScaledVector(right, spread).normalize();
+            spawnCraftProjectile(craft.dir, fwdDir, kind, col, 0, {});
+          }
+          craft.pop = 0.7;
+          heroBubble.show(`${role.icon} ${dispTitle}試射（x${shots}）！防塔模式會自動鎖定鱷魚！`, 2.2);
           return true;
         }
         return true;
@@ -18686,6 +19535,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       function updateCustomCrafts(dt, elapsed) {
         if (heroSpeedBoostT > 0) heroSpeedBoostT = Math.max(0, heroSpeedBoostT - dt);
+        if (_vehicleActCd > 0) _vehicleActCd = Math.max(0, _vehicleActCd - dt);
         if (heroBounceY > 0 || heroBounceVy !== 0) {
           heroBounceVy -= 26 * dt;
           heroBounceY += heroBounceVy * dt;
@@ -18699,42 +19549,150 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const l = logs[i];
           if (!l.isCustomCraft) continue;
           const roleId = l.craftRole || '';
+          const traits = l.craftTraits || {};
+          const pMult = _craftPowerMult(l);
 
           // Vehicle driving transform
           if (activeVehicle === l) {
-            const hoverH = roleId === 'ufo' ? (0.85 + Math.sin(elapsed * 5.2) * 0.18) : 0.02;
-            const gh = Math.max(groundHeight(hero.pos), 0);
+            if (l.craftLabelSprite) l.craftLabelSprite.visible = false;
+            const rawGh = groundHeight(hero.pos);
+            const onSea = rawGh < 0.14;
+            const hoverH = roleId === 'ufo'
+              ? (0.92 + Math.sin(elapsed * 5.2) * 0.18)
+              : (roleId === 'boat' && onSea ? (0.06 + Math.sin(elapsed * 4.4) * 0.05) : 0.02);
+            const gh = Math.max(rawGh, 0);
             l.dir.copy(hero.pos);
             l.fwd.copy(hero.fwd);
-            l.mesh.position.copy(hero.pos).multiplyScalar(PLANET_R + gh + hoverH);
+            l.mesh.position.copy(hero.pos).multiplyScalar(PLANET_R + gh + hoverH + heroBounceY * 0.65);
             const right = _pc.crossVectors(hero.fwd, hero.pos).normalize();
             const basis = new THREE.Matrix4().makeBasis(right, hero.pos, hero.fwd.clone().negate());
             l.mesh.quaternion.setFromRotationMatrix(basis);
             if (roleId === 'ufo') {
               l.craftSpinY = (l.craftSpinY || 0) + dt * 3.4;
               l.mesh.rotateY(l.craftSpinY);
+            } else if (roleId === 'motorcycle' && heroBounceY > 0.05) {
+              l.mesh.rotateX(0.28); // Cool wheelie tilt when hopping!
+            }
+            // Boat water wake ripple
+            if (roleId === 'boat' && onSea && hero.moving) {
+              l.craftWakeTick = (l.craftWakeTick || 0) - dt;
+              if (l.craftWakeTick <= 0) {
+                l.craftWakeTick = 0.28;
+                spawnCraftRingFx(hero.pos, 0xbae6fd, 0.35, 1.65, 0.42);
+              }
+            }
+            // Armed vehicle auto-turret in Tower Defense!
+            if (tdOn && (Number(traits.barrels) || 0) > 0 && tdState.crocs.length > 0) {
+              l.craftFireCd = Math.max(0, (l.craftFireCd || 0) - dt);
+              if (l.craftFireCd <= 0) {
+                let bestC = null, bestD = 15.5;
+                for (let ci = 0; ci < tdState.crocs.length; ci++) {
+                  const d = surfDist(hero.pos, tdState.crocs[ci].pos);
+                  if (d < bestD) { bestD = d; bestC = tdState.crocs[ci]; }
+                }
+                if (bestC) {
+                  l.craftFireCd = traits.core ? 0.92 : 1.25;
+                  const dmg = Math.round(30 * pMult * (typeof getTdAtkMult === 'function' ? getTdAtkMult() : 1));
+                  spawnCraftProjectile(hero.pos, bestC.pos, roleId === 'ufo' ? 'laser' : 'cannon', roleId === 'ufo' ? 0x38bdf8 : 0xf97316, dmg, {
+                    aoe: roleId === 'ufo' ? 0 : 2.4,
+                    targetCid: bestC.cid,
+                    guestMode
+                  });
+                }
+              }
             }
             continue;
           }
 
+          if (l.craftLabelSprite) {
+            l.craftLabelSprite.visible = (l.state === 'ground' && surfDist(hero.pos, l.dir) < 12.0);
+          }
+
           if (l.state !== 'ground') continue;
 
-          // Lights
+          // Dynamic Lights (with cozy campfire flicker & teleporter pulse)
           if (l.craftLight) {
-            l.craftLight.intensity = (roleId === 'lamp' ? 2.1 : 1.2) * nightBoost;
+            if (roleId === 'campfire') {
+              l.craftLight.intensity = (1.5 + Math.sin(elapsed * 13.5 + i * 1.9) * 0.3 + Math.cos(elapsed * 21.0) * 0.12) * Math.max(0.95, nightBoost);
+            } else if (roleId === 'teleporter') {
+              l.craftLight.intensity = 1.2 + Math.sin(elapsed * 4.2 + i) * 0.35;
+            } else {
+              l.craftLight.intensity = (roleId === 'lamp' ? 2.1 : 1.2) * nightBoost;
+            }
+          }
+
+          // Pop recoil animation
+          if (l.pop > 0) {
+            l.pop = Math.max(0, l.pop - dt * 3.4);
+            const sPop = 1 + Math.sin(l.pop * Math.PI) * 0.16;
+            l.mesh.scale.setScalar(sPop);
+          } else if (l.mesh.scale.x !== 1) {
+            l.mesh.scale.setScalar(1);
           }
 
           // Continuous idle animations
-          if (roleId === 'turntable' || roleId === 'booster' || roleId === 'crystal' || roleId === 'trophy' || roleId === 'ufo') {
+          if (roleId === 'turntable' || roleId === 'booster' || roleId === 'crystal' || roleId === 'trophy' || roleId === 'ufo' || roleId === 'windmill' || roleId === 'teleporter') {
             const extraSpin = l.craftSpinBoost > 0 ? l.craftSpinBoost : 0;
-            if (l.craftSpinBoost > 0) l.craftSpinBoost = Math.max(0, l.craftSpinBoost - dt * 5.5);
-            const baseSpeed = roleId === 'turntable' ? 1.8 : (roleId === 'booster' ? 2.8 : 1.1);
+            if (l.craftSpinBoost > 0) l.craftSpinBoost = Math.max(0, l.craftSpinBoost - dt * 5.2);
+            const baseSpeed = roleId === 'booster' ? 2.8 : (roleId === 'windmill' ? 2.2 : (roleId === 'turntable' ? 1.8 : 1.05));
             l.craftSpinY = (l.craftSpinY || 0) + dt * (baseSpeed + extraSpin);
             mcBlockBasis(l.dir, l.mesh.quaternion);
             l.mesh.rotateY((l.craftRot || 0) * Math.PI * 0.5 + l.craftSpinY);
             if (roleId === 'crystal' || roleId === 'ufo') {
               const rBase = l.r0 != null ? l.r0 : (PLANET_R + Math.max(groundHeight(l.dir), 0) + (l.base || 0));
               l.mesh.position.copy(l.dir).multiplyScalar(rBase + 0.25 + Math.sin(elapsed * 3.2 + i) * 0.14);
+            }
+          }
+
+          // Passive Campfire warmth heal & croc burn
+          if (roleId === 'campfire') {
+            l.craftHealTick = (l.craftHealTick || 0) - dt;
+            if (l.craftHealTick <= 0) {
+              l.craftHealTick = 1.25;
+              if (tdOn && typeof tdState.hp === 'number' && tdState.hp < (tdState.maxHp || 100) && surfDist(hero.pos, l.dir) <= 5.4 * pMult) {
+                const hAmt = Math.round(4 * pMult);
+                tdState.hp = Math.min(tdState.maxHp || 100, tdState.hp + hAmt);
+                if (typeof drawHeroHpBar === 'function') drawHeroHpBar(tdState.hp, tdState.maxHp || 100);
+                if (typeof syncTdHud === 'function') syncTdHud();
+              }
+              if (tdOn) {
+                const burnDmg = Math.round(14 * pMult * (typeof getTdAtkMult === 'function' ? getTdAtkMult() : 1));
+                tdState.crocs.slice().forEach((c) => {
+                  if (surfDist(l.dir, c.pos) <= 5.0 * pMult) {
+                    if (guestMode) {
+                      if (typeof mpSendTdHit === 'function') mpSendTdHit(c.cid, burnDmg, '#fb923c', {});
+                    } else if (typeof damageCrocodile === 'function') {
+                      damageCrocodile(c, burnDmg, '#fb923c');
+                    }
+                  }
+                });
+              }
+            }
+          }
+
+          // Passive Windmill flower growth boost & gentle gust slow
+          if (roleId === 'windmill') {
+            if (typeof flowerSpots !== 'undefined') {
+              for (let fi = 0; fi < flowerSpots.length; fi++) {
+                const fl = flowerSpots[fi];
+                if (fl.stage === 0 && surfDist(l.dir, fl.dir) <= 10.5) {
+                  fl.sproutT -= dt * 2.2;
+                }
+              }
+            }
+            if (tdOn) {
+              for (let ci = 0; ci < tdState.crocs.length; ci++) {
+                const c = tdState.crocs[ci];
+                if (surfDist(l.dir, c.pos) <= 7.0 * pMult) c.slowT = Math.max(c.slowT || 0, 0.35);
+              }
+            }
+          }
+
+          // Passive Training Dummy decoy slow
+          if (roleId === 'dummy' && tdOn) {
+            for (let ci = 0; ci < tdState.crocs.length; ci++) {
+              const c = tdState.crocs[ci];
+              if (surfDist(l.dir, c.pos) <= 5.8 * pMult) c.slowT = Math.max(c.slowT || 0, 0.45);
             }
           }
 
@@ -18747,27 +19705,32 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             l.mesh.position.copy(l.dir).multiplyScalar(rBase + lift);
           }
 
-          // Tower Defense automated guardians (snowman, turret, magic_tower, robot)
-          if (tdOn && (roleId === 'snowman' || roleId === 'turret' || roleId === 'magic_tower' || roleId === 'robot')) {
+          // Tower Defense automated guardians (snowman, turret, magic_tower, robot, catapult)
+          if (tdOn && (roleId === 'snowman' || roleId === 'turret' || roleId === 'magic_tower' || roleId === 'robot' || roleId === 'catapult')) {
             l.craftFireCd = Math.max(0, (l.craftFireCd || 0) - dt);
             if (l.craftFireCd <= 0 && tdState.crocs.length > 0) {
-              const cfg = roleId === 'turret'
-                ? { range: 18, cd: 1.55, dmg: 42, kind: 'cannon', col: 0xf97316, opts: { aoe: 3.4 } }
+              const cfg = roleId === 'catapult'
+                ? { range: 21.5, cd: 2.15, dmg: 56, kind: 'cannon', col: 0xd97706, opts: { aoe: 4.2 } }
+                : roleId === 'turret'
+                ? { range: 18.0, cd: 1.50, dmg: 42, kind: 'cannon', col: 0xf97316, opts: { aoe: 3.4 } }
                 : roleId === 'snowman'
-                ? { range: 13.5, cd: 1.25, dmg: 24, kind: 'snow', col: 0xe0f2fe, opts: { slow: 1.8 } }
+                ? { range: 13.5, cd: 1.20, dmg: 24, kind: 'snow', col: 0xe0f2fe, opts: { slow: 1.8 } }
                 : roleId === 'magic_tower'
-                ? { range: 15.5, cd: 1.15, dmg: 32, kind: 'magic', col: 0xc084fc, opts: {} }
-                : { range: 14.5, cd: 1.05, dmg: 30, kind: 'laser', col: 0xef4444, opts: {} };
-              let best = null, bestD = cfg.range;
-              for (let ci = 0; ci < tdState.crocs.length; ci++) {
-                const c = tdState.crocs[ci];
-                const d = surfDist(l.dir, c.pos);
-                if (d < bestD) { bestD = d; best = c; }
-              }
-              if (best) {
-                l.craftFireCd = cfg.cd;
-                const dmgScaled = Math.round(cfg.dmg * (typeof getTdAtkMult === 'function' ? getTdAtkMult() : 1));
-                spawnCraftProjectile(l.dir, best.pos, cfg.kind, cfg.col, dmgScaled, { ...cfg.opts, targetCid: best.cid, guestMode });
+                ? { range: 15.5, cd: 1.12, dmg: 32, kind: 'magic', col: 0xc084fc, opts: {} }
+                : { range: 14.5, cd: 1.02, dmg: 30, kind: 'laser', col: 0xef4444, opts: {} };
+              const effRange = cfg.range * (1 + (traits.giant ? 0.22 : 0));
+              const inRange = tdState.crocs
+                .filter((c) => surfDist(l.dir, c.pos) < effRange)
+                .sort((a, b) => surfDist(l.dir, a.pos) - surfDist(l.dir, b.pos));
+              if (inRange.length > 0) {
+                l.craftFireCd = cfg.cd * (traits.core ? 0.72 : 1.0);
+                l.pop = 0.55;
+                const shots = Math.min(3, Math.max(1, Number(traits.barrels) || 1));
+                const dmgScaled = Math.round(cfg.dmg * pMult * (typeof getTdAtkMult === 'function' ? getTdAtkMult() : 1));
+                for (let si = 0; si < shots; si++) {
+                  const tgt = inRange[si % inRange.length];
+                  spawnCraftProjectile(l.dir, tgt.pos, cfg.kind, cfg.col, dmgScaled, { ...cfg.opts, targetCid: tgt.cid, guestMode });
+                }
               }
             }
           }
@@ -18779,7 +19742,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           pr.t += dt;
           const u = clamp(pr.t / pr.dur, 0, 1);
           const dir = pr.from.clone().lerp(pr.to, u).normalize();
-          const gh = Math.max(groundHeight(dir), 0.15);
+          const gh = Math.max(groundHeight(dir), 0.08);
           const lift = 0.85 + Math.sin(u * Math.PI) * pr.arc;
           pr.mesh.position.copy(dir).multiplyScalar(PLANET_R + gh + lift);
           if (u >= 1) {
@@ -19878,6 +20841,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return {
           uid: l.uid,
           role: l.craftRole || '',
+          name: String(l.craftName || '').slice(0, 22),
+          author: String(l.craftAuthor || '').slice(0, 20),
           overallScale: clamp(Number(l.overallScale) || 1.0, 0.5, 10.0),
           craftRot: l.craftRot || 0,
           parts: Array.isArray(l.craftParts) ? l.craftParts.slice(0, 32) : [],
@@ -20124,7 +21089,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const overallScale = clamp(Number(msg.overallScale) || 1.0, 0.5, 10.0);
         const built = buildCraftGroupFromRecipe(msg.parts, overallScale);
         planetScene.add(built.craftGroup);
-        const roleObj = msg.role ? WS_CRAFT_ROLES[msg.role] : recognizeWorkshopCraft(msg.parts);
+        const roleIdFromMsg = msg.role || msg.roleId || '';
+        const roleObj = roleIdFromMsg ? WS_CRAFT_ROLES[roleIdFromMsg] : recognizeWorkshopCraft(msg.parts);
+        const resolvedRole = roleObj ? roleObj.id : '';
+        const ts = (typeof computeCraftTraitsAndStars === 'function')
+          ? computeCraftTraitsAndStars(msg.parts, resolvedRole, overallScale)
+          : { stars: 1, traits: {} };
         const l = {
           uid,
           mesh: built.craftGroup,
@@ -20139,11 +21109,17 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           craftHeight: built.craftHeight,
           craftParts: msg.parts.slice(0, 32),
           overallScale,
-          craftRole: roleObj ? roleObj.id : '',
+          craftRole: resolvedRole,
+          craftName: typeof msg.name === 'string' ? msg.name.slice(0, 22) : '',
+          craftAuthor: typeof msg.author === 'string' ? msg.author.slice(0, 20) : '',
+          craftStars: ts.stars || 1,
+          craftTraits: ts.traits || {},
           craftSpinY: 0,
           craftFireCd: 0,
           craftRocketT: 0,
           craftLightIdx: 0,
+          craftHealTick: 0,
+          craftWakeTick: 0,
           gx: msg.gx || 0,
           gz: msg.gz || 0,
           layer: msg.layer || 0,
@@ -22202,6 +23178,30 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           dome.position.copy(p).multiplyScalar(PLANET_R + h + 0.9);
           planetScene.add(dome);
           tdState.remoteShields.push({ pos: p, mesh: dome, life: dur, maxLife: dur });
+        } else if (msg.sk === 'c_rocket') {
+          spawnCraftRingFx(p, 0xf97316, 0.8, 5.2, 0.65);
+          const nearRocket = logs.find((x) => x.isCustomCraft && x.craftRole === 'rocket' && surfDist(x.dir, p) < 2.2);
+          if (nearRocket) nearRocket.craftRocketT = 2.4;
+        } else if (msg.sk === 'c_juke') {
+          spawnCraftRingFx(p, 0xc084fc, 0.7, 3.5, 0.6);
+          if (surfDist(hero.pos, p) < 18 && typeof playJukeboxChord === 'function') playJukeboxChord();
+        } else if (msg.sk === 'c_spin') {
+          spawnCraftRingFx(p, 0xf472b6, 0.7, 2.8, 0.55);
+          const nearWheel = logs.find((x) => x.isCustomCraft && x.craftRole === 'turntable' && surfDist(x.dir, p) < 2.2);
+          if (nearWheel) nearWheel.craftSpinBoost = 13.0;
+        } else if (msg.sk === 'c_lamp') {
+          const palette = [0xfff3c4, 0x38bdf8, 0xf472b6, 0x4ade80, 0xf59e0b, 0xa855f7];
+          const nearLamp = logs.find((x) => x.isCustomCraft && x.craftRole === 'lamp' && surfDist(x.dir, p) < 2.2);
+          if (nearLamp) {
+            nearLamp.craftLightIdx = ((nearLamp.craftLightIdx || 0) + 1) % palette.length;
+            if (nearLamp.craftLight) nearLamp.craftLight.color.setHex(palette[nearLamp.craftLightIdx]);
+          }
+          spawnCraftRingFx(p, 0xfff3c4, 0.5, 2.0, 0.45);
+        } else if (msg.sk === 'c_tele') {
+          spawnCraftRingFx(p, 0x38bdf8, 0.6, 3.2, 0.6);
+        } else if (msg.sk === 'c_horn') {
+          spawnCraftRingFx(p, 0xfacc15, 0.6, 2.8, 0.4);
+          if (surfDist(hero.pos, p) < 16 && typeof playCraftSfx === 'function') playCraftSfx('horn');
         }
       }
 
@@ -23885,12 +24885,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (vpadBtnR) vpadBtnR.innerHTML = carried ? '🔄<br>旋轉' : '🌸<br>種花';
         if (vpadBtnG) vpadBtnG.innerHTML = (typeof activeVehicle !== 'undefined' && activeVehicle) ? '🅿️<br>下車' : '🚗<br>互動';
         if (vpadBtnF && typeof tdState !== 'undefined') {
-          const cd = tdState.specialCd || 0;
+          const cd = tdState.specialCooldown || 0;
           vpadBtnF.innerHTML = cd > 0.05 ? `⏳<br>${Math.ceil(cd)}s` : '✨<br>技能';
           vpadBtnF.style.opacity = cd > 0.05 ? '0.62' : '1';
         }
         if (vpadBtnMain) {
-          if (carried) vpadBtnMain.innerHTML = '📦<br>放下';
+          const canRemix = carried && carried.isCustomCraft && workshopSpot && surfDist(hero.pos, workshopSpot.dir) < 3.45;
+          if (canRemix) vpadBtnMain.innerHTML = '🔧<br>改造';
+          else if (carried) vpadBtnMain.innerHTML = '📦<br>放下';
+          else if (typeof activeVehicle !== 'undefined' && activeVehicle) {
+            const armed = activeVehicle.craftTraits && activeVehicle.craftTraits.barrels > 0;
+            vpadBtnMain.innerHTML = armed ? '🔫<br>開火' : '📣<br>特技';
+          }
           else if (typeof tdState !== 'undefined' && tdState.active) vpadBtnMain.innerHTML = '⚔️<br>攻擊';
           else vpadBtnMain.innerHTML = '行動<br>Space';
         }

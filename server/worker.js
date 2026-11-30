@@ -294,6 +294,7 @@ export class PlanetRoom {
         this.broadcast({ type: 'woodRemove', from: meta.id, uid: msg.uid }, server);
       } else if (msg.type === 'craftUpsert' && Array.isArray(msg.dir) && msg.dir.length === 3 && Array.isArray(msg.parts)) {
         const uid = String(msg.uid || ('cr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))).slice(0, 48);
+        const roleStr = String(msg.role || msg.roleId || '').slice(0, 24);
         const rec = {
           uid,
           gx: msg.gx || 0, gz: msg.gz || 0, layer: msg.layer || 0,
@@ -301,10 +302,14 @@ export class PlanetRoom {
           r1: msg.r1 != null ? msg.r1 : null,
           base: Number(msg.base) || 0,
           dir: msg.dir,
+          fwd: Array.isArray(msg.fwd) && msg.fwd.length === 3 ? msg.fwd : [1, 0, 0],
           craftRot: msg.craftRot || 0,
           craftHeight: Number(msg.craftHeight) || 1.5,
           overallScale: Number(msg.overallScale) || 1.0,
-          roleId: typeof msg.roleId === 'string' ? msg.roleId.slice(0, 24) : '',
+          role: roleStr,
+          roleId: roleStr,
+          name: typeof msg.name === 'string' ? msg.name.trim().slice(0, 22) : '',
+          author: typeof msg.author === 'string' ? msg.author.trim().slice(0, 18) : (meta.name || ''),
           parts: msg.parts.slice(0, 32)
         };
         this.crafts = this.crafts.filter((c) => c.uid !== uid);
