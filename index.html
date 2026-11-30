@@ -12170,6 +12170,126 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return b.build();
         }
 
+        // Sculpted Cherry Blossom (Sakura) Tree: gnarled flared rosewood roots & trunk, spreading branches, and clustered 5-petal pastel pink blossoms
+        const sakuraBlossomGeo = (() => {
+          const sb = new Builder();
+          // 5 notched sakura petals fanning around a warm rosy center
+          const petalShape = new THREE.Shape();
+          petalShape.moveTo(0, 0);
+          petalShape.bezierCurveTo(-0.24, 0.14, -0.30, 0.44, -0.09, 0.56);
+          petalShape.lineTo(0, 0.47); // classic sakura petal notch
+          petalShape.lineTo(0.09, 0.56);
+          petalShape.bezierCurveTo(0.30, 0.44, 0.24, 0.14, 0, 0);
+          const pGeo = new THREE.ShapeGeometry(petalShape, 5);
+          // Cup each petal gently upward for 3D sculpted volume
+          const pPos = pGeo.attributes.position;
+          for (let i = 0; i < pPos.count; i++) {
+            const x = pPos.getX(i), y = pPos.getY(i);
+            pPos.setZ(i, 0.14 * y * y + 0.08 * x * x);
+          }
+          pGeo.computeVertexNormals();
+          const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pe = new THREE.Euler();
+          for (let k = 0; k < 5; k++) {
+            const a = (k / 5) * Math.PI * 2;
+            pe.set(-Math.PI * 0.5 + 0.26, a, 0, 'YXZ');
+            pm.makeRotationFromQuaternion(pq.setFromEuler(pe));
+            sb.add(pGeo, pm, (v, c) => {
+              const r = Math.hypot(v.x, v.z);
+              c.setRGB(1, 1, 1); // vertex color tinted per blossom in buildSakuraTree
+              c.r = clamp(r / 0.56, 0, 1); // encode radial distance in r for gradient tinting
+            });
+          }
+          const built = sb.build();
+          pGeo.dispose();
+          return built;
+        })();
+        function buildSakuraTree(seed) {
+          const rnd = makeRnd(seed);
+          const b = new Builder();
+          const barkDark = new THREE.Color(0x5c2e2e), barkMid = new THREE.Color(0x8c4e4a), barkLight = new THREE.Color(0xb8766e);
+          const petalCenter = new THREE.Color(0xd86284), petalMid = new THREE.Color(0xfbc8da), petalTip = new THREE.Color(0xfff2f7);
+
+          const size = 1.05 + rnd() * 0.22;
+          const H = 2.65 * size, r0 = 0.52 * size;
+          const bendA = rnd() * 6.28, bend = 0.22;
+          const bx = Math.cos(bendA) * bend, bz = Math.sin(bendA) * bend;
+          // Gnarled twisted trunk
+          b.add(chunkyTrunk(H, r0, 5, bx, bz, rnd() * 6.28), null, (v, c) => {
+            const t = clamp(v.y / H, 0, 1);
+            const swirl = noise3(v.x * 2.2 + v.y * 0.9, v.y * 1.4, v.z * 2.2 - v.y * 0.9);
+            c.copy(barkDark).lerp(barkMid, 0.35 + 0.45 * t).lerp(barkLight, swirl * 0.42);
+          }, true);
+          // Flared spreading roots gripping the ground
+          const rootGeo = new THREE.CylinderGeometry(0.11, 0.22, 1.05, 6);
+          rootGeo.translate(0, 0.45, 0);
+          const tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), ts = new THREE.Vector3(), tv = new THREE.Vector3(), upV = new THREE.Vector3(0, 1, 0);
+          for (let k = 0; k < 7; k++) {
+            const a = (k / 7) * Math.PI * 2 + (rnd() - 0.5) * 0.35;
+            tv.set(Math.cos(a) * 0.88, 0.42, Math.sin(a) * 0.88).normalize();
+            tq.setFromUnitVectors(upV, tv);
+            tm.compose(new THREE.Vector3(Math.cos(a) * r0 * 0.35, 0.04, Math.sin(a) * r0 * 0.35), tq, ts.set(size * 0.9, size * (0.8 + rnd() * 0.35), size * 0.9));
+            b.add(rootGeo, tm, (v, c) => { c.copy(barkDark).lerp(barkLight, 0.3 + 0.35 * clamp(v.y, 0, 1)); }, true);
+          }
+          // Spreading rosewood branches & sub-branches forming an airy umbrella canopy
+          const branchGeo = new THREE.CylinderGeometry(0.06, 0.17, 1.0, 6);
+          branchGeo.translate(0, 0.5, 0);
+          const tips = [];
+          const mainBranches = 7;
+          for (let k = 0; k < mainBranches; k++) {
+            const az = (k / mainBranches) * Math.PI * 2 + (rnd() - 0.5) * 0.38;
+            const elev = 0.45 + rnd() * 0.45;
+            const len = (1.65 + rnd() * 0.75) * size;
+            const startY = H * (0.68 + rnd() * 0.24);
+            const sx = bx * (startY / H), sz = bz * (startY / H);
+            tv.set(Math.cos(az) * Math.cos(elev), Math.sin(elev), Math.sin(az) * Math.cos(elev)).normalize();
+            tq.setFromUnitVectors(upV, tv);
+            tm.compose(new THREE.Vector3(sx, startY, sz), tq, ts.set(size * 0.95, len, size * 0.95));
+            b.add(branchGeo, tm, (v, c) => { c.copy(barkDark).lerp(barkMid, 0.45 + 0.35 * clamp(v.y / 5, 0, 1)); }, true);
+            const ex = sx + tv.x * len, ey = startY + tv.y * len, ez = sz + tv.z * len;
+            tips.push({ x: ex, y: ey, z: ez, r: (0.95 + rnd() * 0.32) * size });
+            // Two forked twigs per main branch
+            for (let f = 0; f < 2; f++) {
+              const az2 = az + (f === 0 ? 0.55 : -0.55) + (rnd() - 0.5) * 0.25;
+              const el2 = 0.25 + rnd() * 0.65;
+              const len2 = (0.95 + rnd() * 0.45) * size;
+              const midFrac = 0.55 + rnd() * 0.35;
+              const mx = sx + tv.x * len * midFrac, my = startY + tv.y * len * midFrac, mz = sz + tv.z * len * midFrac;
+              const tv2 = new THREE.Vector3(Math.cos(az2) * Math.cos(el2), Math.sin(el2), Math.sin(az2) * Math.cos(el2)).normalize();
+              tq.setFromUnitVectors(upV, tv2);
+              tm.compose(new THREE.Vector3(mx, my, mz), tq, ts.set(size * 0.55, len2, size * 0.55));
+              b.add(branchGeo, tm, (v, c) => { c.copy(barkDark).lerp(barkMid, 0.55); }, true);
+              tips.push({ x: mx + tv2.x * len2, y: my + tv2.y * len2, z: mz + tv2.z * len2, r: (0.78 + rnd() * 0.28) * size });
+            }
+          }
+          // Crown top cluster
+          tips.push({ x: bx, y: H + 1.85 * size, z: bz, r: 1.15 * size });
+
+          // Scatter sculpted 5-petal sakura blossoms around every branch tip
+          const nrmV = new THREE.Vector3(), bPos = new THREE.Vector3();
+          tips.forEach((tip) => {
+            const count = Math.round(5 + rnd() * 4);
+            for (let j = 0; j < count; j++) {
+              const th = rnd() * Math.PI * 0.78;
+              const ph = rnd() * Math.PI * 2;
+              const rad = tip.r * (0.35 + rnd() * 0.65);
+              nrmV.set(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).normalize();
+              bPos.set(tip.x + nrmV.x * rad, tip.y + nrmV.y * rad * 0.72, tip.z + nrmV.z * rad);
+              tq.setFromUnitVectors(upV, nrmV);
+              tq.multiply(new THREE.Quaternion().setFromAxisAngle(upV, rnd() * Math.PI * 2));
+              const fScale = (0.78 + rnd() * 0.52) * size;
+              tm.compose(bPos, tq, ts.set(fScale, fScale, fScale));
+              const shade = 0.86 + rnd() * 0.20;
+              b.add(sakuraBlossomGeo, tm, (v, c) => {
+                const rNorm = clamp(Math.hypot(v.x, v.z) / 0.56, 0, 1);
+                c.copy(petalCenter).lerp(petalMid, smooth01(0.05, 0.45, rNorm)).lerp(petalTip, smooth01(0.45, 0.95, rNorm)).multiplyScalar(shade);
+              });
+            }
+          });
+          rootGeo.dispose();
+          branchGeo.dispose();
+          return b.build();
+        }
+
         // Monstera: big split, perforated leaves on arching stems
         function monsteraLeafGeo(rnd) {
           const notches = [0.9, 1.4, 1.9, 2.4].map((a) => a + (rnd() - 0.5) * 0.12);
@@ -12286,22 +12406,24 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (!farFrom(d, treeSpots.map((t) => t.dir), 8) || !farFrom(d, landmarkDirs, 7) || !farFrom(d, [hero.pos], 9) || onPier(d)) continue;
           treeSpots.push({ dir: d.clone(), h, scale: 0.8 + rnd() * 0.75, yaw: rnd() * Math.PI * 2, variant: Math.floor(rnd() * TREE_VARIANTS) });
         }
-        // Pristine wilderness forests on the 1/3-planet Mt. Fuji Great Island (foothills, lakeside & river woods; keeps the huge flat building plain clear!)
-        const FUJI_FOREST_TARGET = treeSpots.length + 58;
-        for (let tries = 0; tries < 7000 && treeSpots.length < FUJI_FOREST_TARGET; tries++) {
-          const fa = Math.sqrt(rnd()) * (FUJI_ANG_R + 0.04), faz = rnd() * Math.PI * 2;
-          d.copy(FUJI_DIR).multiplyScalar(Math.cos(fa))
-            .addScaledVector(FUJI_A, Math.sin(fa) * Math.cos(faz))
-            .addScaledVector(FUJI_B, Math.sin(fa) * Math.sin(faz)).normalize();
-          const fInfo = fujiTerrainInfo(d);
-          if (!fInfo) continue;
-          if (fInfo.mtnH > 2.1) continue;               // keep upper volcanic slopes & snow cap treeless
-          if (fInfo.waterCarve > 0.08) continue;        // stay out of lake & river channels
-          if (fInfo.plainMask > 0.22) continue;         // keep the huge flat building plain wide open for construction!
-          const h = terrainHeight(d);
-          if (fInfo.baseH < BEACH_TOP + 0.25) continue; // dry land only (not beaches/water)
-          if (!farFrom(d, treeSpots.map((t) => t.dir), 5.6)) continue;
-          treeSpots.push({ dir: d.clone(), h, scale: 0.85 + rnd() * 0.85, yaw: rnd() * Math.PI * 2, variant: Math.floor(rnd() * TREE_VARIANTS) });
+        // Mt. Fuji Great Island: ONLY 8 sculpted Cherry Blossom (Sakura) trees encircling the volcano foothills!
+        const sakuraSpots = [];
+        for (let k = 0; k < 8; k++) {
+          const baseAz = (k / 8) * Math.PI * 2 + 0.35;
+          let placed = false;
+          for (let attempt = 0; attempt < 16 && !placed; attempt++) {
+            const az = baseAz + (attempt === 0 ? 0 : ((attempt % 2 ? 1 : -1) * Math.ceil(attempt / 2) * 0.14));
+            const distU = 14.2 + (attempt % 3) * 1.45 + rnd() * 1.2;
+            const fa = distU / PLANET_R;
+            d.copy(FUJI_DIR).multiplyScalar(Math.cos(fa))
+              .addScaledVector(FUJI_A, Math.sin(fa) * Math.cos(az))
+              .addScaledVector(FUJI_B, Math.sin(fa) * Math.sin(az)).normalize();
+            const fInfo = fujiTerrainInfo(d);
+            if (!fInfo || fInfo.waterCarve > 0.06 || fInfo.baseH < BEACH_TOP + 0.2) continue;
+            if (!farFrom(d, sakuraSpots.map((t) => t.dir), 6.2)) continue;
+            sakuraSpots.push({ dir: d.clone(), h: terrainHeight(d), scale: 1.05 + rnd() * 0.32, yaw: rnd() * Math.PI * 2 });
+            placed = true;
+          }
         }
         const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
         const leafMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -12681,6 +12803,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           geo.setAttribute('aShake', attr);
           const mesh = scatter(geo, treeMat, spots, 0.1);
           if (mesh) spots.forEach((t, i) => shakeTrees.push({ dir: t.dir, h: t.h, scale: t.scale, mesh, attr, index: i, shake: 0, hits: 0 }));
+        }
+        // Scatter the 8 sculpted Cherry Blossom (Sakura) trees around the Mt. Fuji volcano!
+        if (sakuraSpots.length > 0) {
+          sakuraSpots.forEach((t) => { t.stretch = 0.95 + rnd() * 0.15; });
+          const sGeo = buildSakuraTree(7773);
+          const sAttr = new THREE.InstancedBufferAttribute(new Float32Array(sakuraSpots.length), 1);
+          sGeo.setAttribute('aShake', sAttr);
+          const sMesh = scatter(sGeo, treeMat, sakuraSpots, 0.12);
+          if (sMesh) sakuraSpots.forEach((t, i) => shakeTrees.push({ dir: t.dir, h: t.h, scale: t.scale, mesh: sMesh, attr: sAttr, index: i, shake: 0, hits: 0 }));
+          sakuraSpots.forEach((t) => treeColliders.push({ dir: t.dir, cos: Math.cos((0.85 * t.scale) / PLANET_R) }));
         }
         treeSpots.forEach((t) => treeColliders.push({ dir: t.dir, cos: Math.cos((0.8 * t.scale) / PLANET_R) }));
         solidAreas.forEach((sd) => { if (!sd.walkable) treeColliders.push({ dir: sd.dir, cos: Math.cos(sd.r / PLANET_R) }); });
