@@ -9986,6 +9986,100 @@ return {
         const flatTop = (PLANET_R + SCHOOL_YARD_H) / Math.max(0.5, Math.cos(Math.min(dist, SCHOOL_PLATEAU + 1.5) / PLANET_R)) - PLANET_R;
         return flatTop - (flatTop + 1.8) * t;
       }
+      // ---- 1/3-Planet-Area Mt. Fuji Wilderness Great Island (雪山火山、湖泊、河流、原始樹林、大平地建設區) ----
+      const FUJI_DIR = CONTINENT_DIR.clone().negate().addScaledVector(SCHOOL_DIR, -0.22).normalize();
+      const FUJI_A = (() => { const a = new THREE.Vector3(0, 1, 0); return a.addScaledVector(FUJI_DIR, -a.dot(FUJI_DIR)).normalize(); })();
+      const FUJI_B = new THREE.Vector3().crossVectors(FUJI_DIR, FUJI_A).normalize();
+      const FUJI_ANG_R = 1.15;                  // ~30-33% (~1/3) of total planet surface area
+      const FUJI_FOOT_COS = Math.cos(FUJI_ANG_R + 0.16);
+      const FUJI_MTN_R = 15.2;                  // base radius of central Mt. Fuji volcano (world units)
+      const FUJI_MTN_H = 11.4;                  // towering snow-capped volcanic summit height
+      const onFujiIsland = (d) => d.dot(FUJI_DIR) > FUJI_FOOT_COS;
+
+      // Local tangent coordinates (u, v) in world units on Mt. Fuji Great Island
+      function fujiLocalUV(d) {
+        const ang = Math.acos(clamp(d.dot(FUJI_DIR), -1, 1));
+        const dist = ang * PLANET_R;
+        const tx = d.dot(FUJI_A), ty = d.dot(FUJI_B);
+        const tLen = Math.hypot(tx, ty) || 1;
+        return { dist, u: (tx / tLen) * dist, v: (ty / tLen) * dist, ang };
+      }
+      // Returns true inside the huge flat meadow plain reserved for building & playing (SW half of Fuji Island)
+      function inFujiBuildPlain(d) {
+        if (!onFujiIsland(d)) return false;
+        const { dist, u, v } = fujiLocalUV(d);
+        return dist > 16.0 && dist < 34.0 && u < 7.5 && v < 10.5;
+      }
+      // Returns detailed height & feature masks for Mt. Fuji Great Island
+      function fujiTerrainInfo(d) {
+        if (!onFujiIsland(d)) return null;
+        // Keep clean ocean channel separating original continent & school island
+        if (d.dot(SCHOOL_DIR) > Math.cos((SCHOOL_FOOT + 2.5) / PLANET_R)) return null;
+        if (d.dot(CONTINENT_DIR) > Math.cos(1.06)) return null;
+        const { dist, u, v, ang } = fujiLocalUV(d);
+        const coastWob = (fbm3(d.x * 3.1 + 19.4, d.y * 3.1 + 7.2, d.z * 3.1 + 13.8) - 0.5) * 0.18;
+        const shoreAng = FUJI_ANG_R + coastWob;
+        if (ang > shoreAng + 0.16) return null;
+
+        // 1. Base island landmass (gentle natural elevation ~1.18, sloping to sandy beaches & sea floor)
+        const shoreT = smooth01(shoreAng - 0.13, shoreAng + 0.10, ang);
+        const micro = (fbm3(d.x * 5.2 + 4.1, d.y * 5.2 + 12.6, d.z * 5.2 + 8.3) - 0.5) * 0.95;
+        let baseH = (1.22 + micro * 0.55) * (1 - shoreT) - 1.85 * shoreT;
+
+        // 2. Huge Flat Building Plain (SW sector: dist 16..34, u < 8, v < 11) — ultra-level grassy plateau
+        const plainMask = smooth01(14.5, 17.8, dist) * (1 - smooth01(31.5, 35.5, dist))
+          * (1 - smooth01(5.5, 10.5, u)) * (1 - smooth01(8.0, 13.0, v)) * (1 - shoreT);
+        if (plainMask > 0.001) {
+          baseH = baseH + (1.16 - baseH) * plainMask;
+        }
+
+        // 3. Mountain-Foot Lake (湖) at (u = 16.5, v = 6.5) — carves below sea level so planet water fills it
+        const ldx = (u - 16.5) / 6.6, ldy = (v - 6.5) / 4.8;
+        const lakeNoise = (noise3(d.x * 9 + 2.3, d.y * 9 + 6.7, d.z * 9 + 1.9) - 0.5) * 0.24;
+        const lakeR = Math.hypot(ldx, ldy) + lakeNoise;
+        const lakeCarve = 1 - smooth01(0.68, 1.18, lakeR);
+
+        // 4. Winding River (河) flowing from the lake (u >= 16) out to the sea coast
+        let riverCarve = 0;
+        if (u > 14.5) {
+          const riverCenterV = 6.5 + Math.sin((u - 16.5) * 0.17) * 3.8 + (u - 16.5) * 0.10;
+          const rDist = Math.abs(v - riverCenterV);
+          const riverW = 2.15 + smooth01(28.0, 39.0, u) * 1.4; // widens near river mouth
+          const startFade = smooth01(14.5, 17.5, u);
+          riverCarve = (1 - smooth01(riverW * 0.52, riverW * 1.38, rDist)) * startFade;
+        }
+
+        const waterCarve = Math.max(lakeCarve, riverCarve);
+        if (waterCarve > 0.001) {
+          baseH = baseH + (-1.05 - baseH) * waterCarve;
+        }
+
+        // 5. Central Mt. Fuji Snow-Capped Volcano (似富士山的雪山火山)
+        let mtnH = 0;
+        let craterMask = 0;
+        if (dist < FUJI_MTN_R) {
+          const t = 1 - dist / FUJI_MTN_R;
+          const ridge = (fbm3(d.x * 11 + 3.7, d.y * 11 + 8.1, d.z * 11 + 5.2) - 0.5) * 0.85 * smooth01(0.05, 0.45, t) * (1 - smooth01(0.75, 0.96, t));
+          mtnH = Math.pow(t, 1.55) * FUJI_MTN_H + ridge;
+          // Volcanic caldera crater dip right at the summit
+          if (dist < 2.6) {
+            craterMask = 1 - smooth01(0.85, 2.35, dist);
+            mtnH -= craterMask * 1.65;
+          }
+          mtnH = Math.max(0, mtnH);
+        }
+
+        return { baseH, mtnH, craterMask, plainMask, waterCarve, dist };
+      }
+      function fujiBaseHeight(d) {
+        const info = fujiTerrainInfo(d);
+        return info ? info.baseH : -99;
+      }
+      function fujiMountainHeight(d) {
+        const info = fujiTerrainInfo(d);
+        return info ? info.mtnH : 0;
+      }
+
       function hillDome(d) {   // the hill as it would be without the cliff
         const dist = Math.acos(clamp(d.dot(HILL_DIR), -1, 1)) * PLANET_R;
         if (dist >= HILL_RADIUS) return 0;
@@ -9997,14 +10091,15 @@ return {
         let h = 0;
         const dome = hillDome(d);
         if (dome > 0) h += dome * (1 - cliffFactor(d));
+        h += fujiMountainHeight(d);
         return h;
       }
-      // Height including the hill. Use (terrainHeight - hillHeight) when classifying ground type (beach / grass / rock).
+      // Height including hills & Mt. Fuji volcano. Use (terrainHeight - hillHeight) when classifying ground type (beach / grass / rock).
       function terrainHeight(d) {
         return terrainBase(d) + hillHeight(d);
       }
       function terrainBase(d) {
-        const base = Math.max(terrainRaw(d), islandHeight(d));
+        const base = Math.max(terrainRaw(d), islandHeight(d), fujiBaseHeight(d));
         const cut = cliffFactor(d);
         return cut > 0 ? base + (Math.min(base, -1.5) - base) * cut : base;
       }
@@ -10100,6 +10195,7 @@ return {
         const _cliffCol = new THREE.Color();
         const SEABED = new THREE.Color(0x0d2a52), SHALLOW = new THREE.Color(0x2b8fae), SAND = new THREE.Color(0xe4d3a2);
         const GRASS_A = new THREE.Color(0x35a04e), GRASS_B = new THREE.Color(0x237f47), ROCK = new THREE.Color(0x8d8f8a), PEAK = new THREE.Color(0xdfe6ea);
+        const FUJI_BASALT = new THREE.Color(0x4b4a52), FUJI_SNOW = new THREE.Color(0xf4f8fc), FUJI_MAGMA = new THREE.Color(0xd9481e), FUJI_MEADOW = new THREE.Color(0x44b85a);
         for (let i = 0; i < pos.count; i++) {
           d.fromBufferAttribute(pos, i).normalize();
           let h = terrainHeight(d);
@@ -10117,6 +10213,23 @@ return {
           else if (hb < BEACH_TOP) c.copy(SAND);
           else if (hb < 2.5) c.copy(GRASS_A).lerp(GRASS_B, clamp(noise3(d.x * 26, d.y * 26, d.z * 26) * 0.6 + smooth01(0.6, 2.4, hb) * 0.6, 0, 1)).lerp(SAND, 1 - smooth01(BEACH_TOP, BEACH_TOP + 0.35, hb));
           else c.copy(GRASS_B).lerp(ROCK, smooth01(2.5, 3.1, hb)).lerp(PEAK, smooth01(3.5, 4.2, hb));
+          // Mt. Fuji Great Island biomes: bright flat building meadow, volcanic basalt slopes, snow cap, & glowing caldera
+          const fInfo = fujiTerrainInfo(d);
+          if (fInfo) {
+            if (fInfo.plainMask > 0.05 && hb >= BEACH_TOP) {
+              c.lerp(FUJI_MEADOW, fInfo.plainMask * 0.52);
+            }
+            if (fInfo.mtnH > 0.3) {
+              const snowLine = 5.4 + (noise3(d.x * 18 + 1.2, d.y * 18 + 4.5, d.z * 18 + 7.8) - 0.5) * 1.45;
+              const basaltT = smooth01(1.8, 4.4, fInfo.mtnH);
+              const snowT = smooth01(snowLine - 0.65, snowLine + 0.95, fInfo.mtnH);
+              c.lerp(FUJI_BASALT, basaltT * 0.88).lerp(FUJI_SNOW, snowT);
+              if (fInfo.craterMask > 0.05) {
+                c.lerp(FUJI_BASALT, smooth01(0.05, 0.45, fInfo.craterMask) * 0.9);
+                c.lerp(FUJI_MAGMA, smooth01(0.55, 0.95, fInfo.craterMask) * 0.85);
+              }
+            }
+          }
           const cut = cliffFactor(d);
           if (cut > 0.01 && h > -0.4) c.lerp(_cliffCol.copy(ROCK).multiplyScalar(0.72 + 0.4 * noise3(d.x * 40, d.y * 90, d.z * 40)), smooth01(0.01, 0.2, cut) * smooth01(-0.4, 0.5, h) * smooth01(0.5, 2.2, hillDome(d)));
           colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
@@ -12173,6 +12286,23 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (!farFrom(d, treeSpots.map((t) => t.dir), 8) || !farFrom(d, landmarkDirs, 7) || !farFrom(d, [hero.pos], 9) || onPier(d)) continue;
           treeSpots.push({ dir: d.clone(), h, scale: 0.8 + rnd() * 0.75, yaw: rnd() * Math.PI * 2, variant: Math.floor(rnd() * TREE_VARIANTS) });
         }
+        // Pristine wilderness forests on the 1/3-planet Mt. Fuji Great Island (foothills, lakeside & river woods; keeps the huge flat building plain clear!)
+        const FUJI_FOREST_TARGET = treeSpots.length + 58;
+        for (let tries = 0; tries < 7000 && treeSpots.length < FUJI_FOREST_TARGET; tries++) {
+          const fa = Math.sqrt(rnd()) * (FUJI_ANG_R + 0.04), faz = rnd() * Math.PI * 2;
+          d.copy(FUJI_DIR).multiplyScalar(Math.cos(fa))
+            .addScaledVector(FUJI_A, Math.sin(fa) * Math.cos(faz))
+            .addScaledVector(FUJI_B, Math.sin(fa) * Math.sin(faz)).normalize();
+          const fInfo = fujiTerrainInfo(d);
+          if (!fInfo) continue;
+          if (fInfo.mtnH > 2.1) continue;               // keep upper volcanic slopes & snow cap treeless
+          if (fInfo.waterCarve > 0.08) continue;        // stay out of lake & river channels
+          if (fInfo.plainMask > 0.22) continue;         // keep the huge flat building plain wide open for construction!
+          const h = terrainHeight(d);
+          if (fInfo.baseH < BEACH_TOP + 0.25) continue; // dry land only (not beaches/water)
+          if (!farFrom(d, treeSpots.map((t) => t.dir), 5.6)) continue;
+          treeSpots.push({ dir: d.clone(), h, scale: 0.85 + rnd() * 0.85, yaw: rnd() * Math.PI * 2, variant: Math.floor(rnd() * TREE_VARIANTS) });
+        }
         const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
         const leafMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
         function scatter(geometry, material, spots, sink) {
@@ -12725,14 +12855,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         for (let tries = 0; tries < GRASS_TUFTS * 3 && count < GRASS_TUFTS; tries++) {
           const cz = cosMax + rnd() * (1 - cosMax), sz = Math.sqrt(1 - cz * cz), az = rnd() * Math.PI * 2;
           d.copy(CONTINENT_DIR).multiplyScalar(cz).addScaledVector(ta, sz * Math.cos(az)).addScaledVector(tb, sz * Math.sin(az)).normalize();
+          let isFujiTuft = false;
           if (tries % 9 === 0) {
             // a share of the tufts goes to the school's island, which lies outside the continent cap
             const ia = Math.sqrt(rnd()) * (SCHOOL_SHORE + 1) / PLANET_R, iz = rnd() * Math.PI * 2;
             d.copy(SCHOOL_DIR).multiplyScalar(Math.cos(ia)).addScaledVector(islA, Math.sin(ia) * Math.cos(iz)).addScaledVector(islB, Math.sin(ia) * Math.sin(iz)).normalize();
+          } else if (tries % 3 === 1) {
+            // lush wilderness meadow & foothill grass across the 1/3-planet Mt. Fuji Great Island
+            const fa = Math.sqrt(rnd()) * (FUJI_ANG_R + 0.04), faz = rnd() * Math.PI * 2;
+            d.copy(FUJI_DIR).multiplyScalar(Math.cos(fa)).addScaledVector(FUJI_A, Math.sin(fa) * Math.cos(faz)).addScaledVector(FUJI_B, Math.sin(fa) * Math.sin(faz)).normalize();
+            isFujiTuft = true;
           } else if (onSchoolIsland(d)) continue;
           const h = terrainHeight(d);
           const hb = h - hillHeight(d);
-          if (hb < BEACH_TOP + 0.12 || hb > (onSchoolIsland(d) ? 4.4 : 3.2)) continue;   // the school's flat lawn rises toward its rim
+          if (isFujiTuft) {
+            const fInfo = fujiTerrainInfo(d);
+            if (!fInfo || fInfo.mtnH > 2.2 || fInfo.waterCarve > 0.1 || fInfo.baseH < BEACH_TOP + 0.12) continue;
+          } else {
+            if (hb < BEACH_TOP + 0.12 || hb > (onSchoolIsland(d) ? 4.4 : 3.2)) continue;   // the school's flat lawn rises toward its rim
+          }
           if (insideSchoolYard && insideSchoolYard(d)) continue;
           if (cliffFactor(d) > 0.02 && hillDome(d) > 0.8) continue;   // bare rock on the cliff
           if (inCaveApproach(d)) continue;                             // keep the dirt approach path clear of grass
@@ -13598,7 +13739,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return true;
         }
         const vehRole = (typeof activeVehicle !== 'undefined' && activeVehicle) ? activeVehicle.craftRole : '';
-        const canWater = (vehRole === 'boat' || vehRole === 'ufo');
+        const canWater = (typeof isWatercraftRole === 'function' ? isWatercraftRole(vehRole) : vehRole === 'boat') || vehRole === 'ufo';
         const canFlyCliff = (vehRole === 'ufo');
         if (!canWater && groundHeight(_pb) < 0.12) return false;   // the sea is not walkable unless in a Boat or UFO!
         if (!canFlyCliff && Math.abs(groundHeight(_pb) - groundHeight(hero.pos)) > 2.4 * angle * PLANET_R + 0.03) { stoppedByDrop = true; return false; }
@@ -13665,7 +13806,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         let vehMult = 1.0;
         if (typeof activeVehicle !== 'undefined' && activeVehicle) {
           const vr = activeVehicle.craftRole;
-          vehMult = vr === 'ufo' ? 2.55 : (vr === 'motorcycle' ? 2.4 : (vr === 'boat' ? 2.15 : 2.2));
+          vehMult = vr === 'ufo' ? 2.55 : (vr === 'motorcycle' ? 2.4 : (vr === 'sailboat' ? 2.35 : (vr === 'boat' ? 2.15 : (vr === 'canoe' ? 2.10 : (vr === 'wood_boat' ? 2.05 : 2.2)))));
           if (activeVehicle.craftTraits && activeVehicle.craftTraits.turbo) vehMult *= 1.32;
         }
         const boostMult = (typeof heroSpeedBoostT !== 'undefined' && heroSpeedBoostT > 0) ? 1.8 : 1.0;
@@ -13690,6 +13831,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             }
           }
           hero.facing = Math.abs(ix) > Math.abs(iy) ? (ix > 0 ? 'right' : 'left') : (iy > 0 ? 'back' : 'front');
+          hero.moving = moving;
+          if (!hero.moveDir) hero.moveDir = new THREE.Vector3();
+          const wishDir = new THREE.Vector3().addScaledVector(hero.fwd, ny).addScaledVector(right, nx);
+          wishDir.addScaledVector(hero.pos, -wishDir.dot(hero.pos));
+          if (wishDir.lengthSq() > 1e-8) hero.moveDir.copy(wishDir).normalize();
           hero.animT += dt * (running ? 1.6 : 1);
           if (moving) {
             const stride = (running ? 9.5 : 5.4) * speedMult * mag * dt;
@@ -13706,6 +13852,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             if (hero.walked > 5 && planetHintEl) planetHintEl.classList.add('is-hidden');
           }
         } else {
+          hero.moving = false;
           hero.animT = 0;
         }
 
@@ -14206,11 +14353,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
         edgeSnapGroup.visible = true;
         const foot = getMatHalfFootprint(item);
-        const gx = snap.gx, gz = snap.gz, r0 = snap.r0, r1 = snap.r1;
-        mcGridToDir(gx - foot.hx, gz - foot.hz, _eb0);
-        mcGridToDir(gx + foot.hx, gz - foot.hz, _eb1);
-        mcGridToDir(gx + foot.hx, gz + foot.hz, _eb2);
-        mcGridToDir(gx - foot.hx, gz + foot.hz, _eb3);
+        const gx = snap.gx, gz = snap.gz, r0 = snap.r0, r1 = snap.r1, hemi = snap.hemi || 1;
+        mcGridToDir(gx - foot.hx, gz - foot.hz, _eb0, hemi);
+        mcGridToDir(gx + foot.hx, gz - foot.hz, _eb1, hemi);
+        mcGridToDir(gx + foot.hx, gz + foot.hz, _eb2, hemi);
+        mcGridToDir(gx - foot.hx, gz + foot.hz, _eb3, hemi);
         _et0.copy(_eb0).multiplyScalar(r1); _et1.copy(_eb1).multiplyScalar(r1);
         _et2.copy(_eb2).multiplyScalar(r1); _et3.copy(_eb3).multiplyScalar(r1);
         _eb0.multiplyScalar(r0); _eb1.multiplyScalar(r0);
@@ -14234,11 +14381,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const eg = snap.edgeGuide;
           edgeContactLines.visible = true;
           if (eg.axis === 'x') {
-            mcGridToDir(eg.edgeCoord, eg.spanMin, _eb0);
-            mcGridToDir(eg.edgeCoord, eg.spanMax, _eb1);
+            mcGridToDir(eg.edgeCoord, eg.spanMin, _eb0, hemi);
+            mcGridToDir(eg.edgeCoord, eg.spanMax, _eb1, hemi);
           } else {
-            mcGridToDir(eg.spanMin, eg.edgeCoord, _eb0);
-            mcGridToDir(eg.spanMax, eg.edgeCoord, _eb1);
+            mcGridToDir(eg.spanMin, eg.edgeCoord, _eb0, hemi);
+            mcGridToDir(eg.spanMax, eg.edgeCoord, _eb1, hemi);
           }
           _et0.copy(_eb0).multiplyScalar(eg.r1 + 0.03);
           _et1.copy(_eb1).multiplyScalar(eg.r1 + 0.03);
@@ -14262,11 +14409,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const _ft00 = new THREE.Vector3(), _ft10 = new THREE.Vector3(), _ft11 = new THREE.Vector3(), _ft01 = new THREE.Vector3();
       const _fCenter = new THREE.Vector3();
       function computeFrustumCorners(gx, gz, r0, r1, centerDir, outCenter) {
+        const hemi = centerDir.dot(CONTINENT_DIR) >= 0 ? 1 : -1;
         outCenter.copy(centerDir).multiplyScalar((r0 + r1) * 0.5);
-        mcGridToDir(gx - 0.5, gz - 0.5, _fb00);
-        mcGridToDir(gx + 0.5, gz - 0.5, _fb10);
-        mcGridToDir(gx + 0.5, gz + 0.5, _fb11);
-        mcGridToDir(gx - 0.5, gz + 0.5, _fb01);
+        mcGridToDir(gx - 0.5, gz - 0.5, _fb00, hemi);
+        mcGridToDir(gx + 0.5, gz - 0.5, _fb10, hemi);
+        mcGridToDir(gx + 0.5, gz + 0.5, _fb11, hemi);
+        mcGridToDir(gx - 0.5, gz + 0.5, _fb01, hemi);
         _ft00.copy(_fb00).multiplyScalar(r1).sub(outCenter);
         _ft10.copy(_fb10).multiplyScalar(r1).sub(outCenter);
         _ft11.copy(_fb11).multiplyScalar(r1).sub(outCenter);
@@ -14360,16 +14508,19 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!div || div <= 1) return Math.round(valBlocks);
         return (Math.floor((valBlocks + 0.5) * div) + 0.5) / div - 0.5;
       }
+      let _activeGridHemi = 1;
       function mcWorldToGrid(dir, div) {
+        _activeGridHemi = dir.dot(CONTINENT_DIR) >= 0 ? 1 : -1;
         const u = dir.dot(WEAR_A) * PLANET_R;
         const v = dir.dot(WEAR_B) * PLANET_R;
-        return { gx: snapSubCoord(u / MC_SIZE, div || 1), gz: snapSubCoord(v / MC_SIZE, div || 1) };
+        return { gx: snapSubCoord(u / MC_SIZE, div || 1), gz: snapSubCoord(v / MC_SIZE, div || 1), hemi: _activeGridHemi };
       }
-      function mcGridToDir(gx, gz, out) {
+      function mcGridToDir(gx, gz, out, hemi) {
+        const hSign = hemi != null ? hemi : _activeGridHemi;
         const tA = (gx * MC_SIZE) / PLANET_R;
         const tB = (gz * MC_SIZE) / PLANET_R;
         const c = Math.sqrt(Math.max(0.01, 1 - tA * tA - tB * tB));
-        return out.copy(CONTINENT_DIR).multiplyScalar(c).addScaledVector(WEAR_A, tA).addScaledVector(WEAR_B, tB).normalize();
+        return out.copy(CONTINENT_DIR).multiplyScalar(c * hSign).addScaledVector(WEAR_A, tA).addScaledVector(WEAR_B, tB).normalize();
       }
       function mcBlockBasis(dir, quat) {
         _ly.copy(dir).normalize();
@@ -14383,6 +14534,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const src = rawOverride || placeSpot(_snRaw);
         const div = getMatGridDiv(ignore);
         const cell = mcWorldToGrid(src, div);
+        const hemi = cell.hemi;
         const myFoot = getMatHalfFootprint(ignore);
         const hStep = getMatHeight(ignore);
         let gx = cell.gx, gz = cell.gz;
@@ -14404,6 +14556,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           for (let i = 0; i < logs.length; i++) {
             const l = logs[i];
             if (l === ignore || l.state !== 'ground' || !l.isBlock) continue;
+            if ((l.dir.dot(CONTINENT_DIR) >= 0 ? 1 : -1) !== hemi) continue;
             if (Math.abs(l.gx - rawGx) > 2.2 || Math.abs(l.gz - rawGz) > 2.2) continue;
             const lf = getMatHalfFootprint(l);
             // Skip edge snap if player is directly over the center of `l` (let vertical stacking win)
@@ -14433,13 +14586,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
         }
 
-        mcGridToDir(gx, gz, outDir);
+        mcGridToDir(gx, gz, outDir, hemi);
         const groundR = PLANET_R + Math.max(groundHeight(outDir), 0);
         let topBlock = null;
         let topR1 = -1;
         for (let i = 0; i < logs.length; i++) {
           const l = logs[i];
           if (l === ignore || l.state !== 'ground' || !l.isBlock) continue;
+          if ((l.dir.dot(CONTINENT_DIR) >= 0 ? 1 : -1) !== hemi) continue;
           const lf = getMatHalfFootprint(l);
           const overlapX = Math.abs(l.gx - gx) < (lf.hx + myFoot.hx - 0.03);
           const overlapZ = Math.abs(l.gz - gz) < (lf.hz + myFoot.hz - 0.03);
@@ -14463,6 +14617,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           for (let i = 0; i < logs.length; i++) {
             const l = logs[i];
             if (l === ignore || l.state !== 'ground' || !l.isBlock || (l.layer || 0) !== 0 || l.r0 == null) continue;
+            if ((l.dir.dot(CONTINENT_DIR) >= 0 ? 1 : -1) !== hemi) continue;
             if (l.matKind && l.matKind !== 'mc_block') continue;
             if (Math.abs(Math.abs(l.gx - gx) + Math.abs(l.gz - gz) - 1) < 0.01) {
               const diff = Math.abs(l.r0 - groundR);
@@ -14476,10 +14631,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           edgeGuide.r1 = Math.min(r1, edgeGuide.r1 != null ? edgeGuide.r1 : r1);
           if (edgeGuide.r1 <= edgeGuide.r0 + 0.04) edgeGuide.r1 = r1;
         }
-        return { gx, gz, layer, r0, r1, base: r0 - groundR, stacked: layer > 0 && !!topBlock, div, edgeSnapped, edgeGuide };
+        return { gx, gz, hemi, layer, r0, r1, base: r0 - groundR, stacked: layer > 0 && !!topBlock, div, edgeSnapped, edgeGuide };
       }
-      function updateMcGridOverlay(gx, gz, r0, elapsed, div) {
+      function updateMcGridOverlay(gx, gz, r0, elapsed, div, hemi) {
         div = div || 1;
+        const hSign = hemi != null ? hemi : _activeGridHemi;
         const step = 1 / div;
         const halfCell = step * 0.5;
         const halfSpan = div >= 4 ? 4 : 3;
@@ -14490,7 +14646,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return idx + 6;
         };
         const setCornerGround = (out, cx, cz, lift) => {
-          mcGridToDir(cx, cz, out);
+          mcGridToDir(cx, cz, out, hSign);
           out.multiplyScalar(PLANET_R + Math.max(groundHeight(out), 0) + lift);
         };
         for (let dx = -halfSpan; dx <= halfSpan; dx++) {
@@ -14512,10 +14668,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
         // Highlight active target square at exact r0
         const padR = r0 + 0.05;
-        mcGridToDir(gx - halfCell, gz - halfCell, _mcC0).multiplyScalar(padR);
-        mcGridToDir(gx + halfCell, gz - halfCell, _mcC1).multiplyScalar(padR);
-        mcGridToDir(gx + halfCell, gz + halfCell, _mcC2).multiplyScalar(padR);
-        mcGridToDir(gx - halfCell, gz + halfCell, _mcC3).multiplyScalar(padR);
+        mcGridToDir(gx - halfCell, gz - halfCell, _mcC0, hSign).multiplyScalar(padR);
+        mcGridToDir(gx + halfCell, gz - halfCell, _mcC1, hSign).multiplyScalar(padR);
+        mcGridToDir(gx + halfCell, gz + halfCell, _mcC2, hSign).multiplyScalar(padR);
+        mcGridToDir(gx - halfCell, gz + halfCell, _mcC3, hSign).multiplyScalar(padR);
         let tp = 0;
         tp = pushSeg(mcTargetPositions, tp, _mcC0, _mcC1);
         tp = pushSeg(mcTargetPositions, tp, _mcC1, _mcC2);
@@ -14603,11 +14759,78 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         l.mesh.position.copy(l.dir).multiplyScalar(PLANET_R + Math.max(groundHeight(l.dir), 0) + l.base + logHalf(l.mode));
         logBasis(l.dir, l.fwd, l.mode, l.mesh.quaternion);
       }
+      function isBeachOnlyBoatRole(roleId) {
+        return roleId === 'wood_boat' || roleId === 'sailboat' || roleId === 'canoe';
+      }
+      function isWatercraftRole(roleId) {
+        return roleId === 'boat' || roleId === 'wood_boat' || roleId === 'sailboat' || roleId === 'canoe';
+      }
+      function isOnBeachSpot(dir) {
+        if (!dir) return false;
+        const hb = terrainBase(dir);
+        const onPierNow = groundHeight(dir) !== terrainHeight(dir);
+        if (onPierNow) return false;
+        if (typeof cliffFactor === 'function' && cliffFactor(dir) > 0.38) return false;
+        return hb >= -0.10 && hb < BEACH_TOP + 0.14;
+      }
+      const mousePlaceDir = { active: false, hasGround: false, dir: new THREE.Vector3() };
+      const _mpRay = new THREE.Raycaster();
+      const _mpSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), PLANET_R + 0.55);
+      const _mpHit = new THREE.Vector3();
+      function raycastPlanetPlaceDir(clientX, clientY, outDir) {
+        const rect = oceanCanvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return false;
+        _mpRay.setFromCamera(
+          { x: ((clientX - rect.left) / rect.width) * 2 - 1, y: -((clientY - rect.top) / rect.height) * 2 + 1 },
+          planetCamera
+        );
+        let found = false;
+        // 1. Check grounded blocks/materials first so clicking/hovering on top of a block aims right onto it
+        const blockMeshes = [];
+        for (let i = 0; i < logs.length; i++) {
+          const l = logs[i];
+          if (l !== carried && l.state === 'ground' && l.isBlock && l.mesh) blockMeshes.push(l.mesh);
+        }
+        if (blockMeshes.length > 0) {
+          const bHits = _mpRay.intersectObjects(blockMeshes, true);
+          if (bHits.length > 0) {
+            outDir.copy(bHits[0].point).normalize();
+            found = true;
+          }
+        }
+        // 2. Fallback to analytical planet sphere intersection
+        if (!found) {
+          if (_mpRay.ray.intersectSphere(_mpSphere, _mpHit)) {
+            outDir.copy(_mpHit).normalize();
+            found = true;
+          }
+        }
+        if (!found) return false;
+        // Clamp max placement reach to 13.5u around hero so blocks never snap to the far side of the planet
+        const maxReach = 13.5;
+        const d = surfDist(hero.pos, outDir);
+        if (d > maxReach) {
+          const tang = _mpHit.copy(outDir).addScaledVector(hero.pos, -outDir.dot(hero.pos));
+          if (tang.lengthSq() > 1e-8) {
+            tang.normalize();
+            const a = maxReach / PLANET_R;
+            outDir.copy(hero.pos).multiplyScalar(Math.cos(a)).addScaledVector(tang, Math.sin(a)).normalize();
+          }
+        }
+        const cRole = carried && carried.isCustomCraft ? carried.craftRole : '';
+        const allowWater = cRole === 'boat' || cRole === 'ufo' || isBeachOnlyBoatRole(cRole);
+        if (!allowWater && groundHeight(outDir) < 0.12) return false;
+        return true;
+      }
       function placeSpot(out) {
+        if (carried && mousePlaceDir.active && mousePlaceDir.hasGround) {
+          return out.copy(mousePlaceDir.dir);
+        }
         const a = 1.25 / PLANET_R;
         out.copy(hero.pos).multiplyScalar(Math.cos(a)).addScaledVector(hero.fwd, Math.sin(a)).normalize();
-        const allowWater = carried && carried.isCustomCraft && (carried.craftRole === 'boat' || carried.craftRole === 'ufo');
-        if (!allowWater && groundHeight(out) < 0.12) out.copy(hero.pos);       // never out over the water unless boat/ufo
+        const cRole = carried && carried.isCustomCraft ? carried.craftRole : '';
+        const allowWater = cRole === 'boat' || cRole === 'ufo' || isBeachOnlyBoatRole(cRole);
+        if (!allowWater && groundHeight(out) < 0.12) out.copy(hero.pos);       // never out over the water unless watercraft/ufo
         return out;
       }
       const _snRaw = new THREE.Vector3(), _snU = new THREE.Vector3(), _snV = new THREE.Vector3();
@@ -17102,8 +17325,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
         const hasSkill = (typeof hasOutfitTdSkill === 'function') ? hasOutfitTdSkill() : (typeof isWarriorOutfit === 'function' ? isWarriorOutfit() : true);
         if (hasSkill && tdState.active && !tdState.lost && tdState.crocs.some((c) => surfDist(hero.pos, c.pos) < (c.isBoss ? 5.2 : 4.2))) return { kind: 'slash' };
+        // Spacebar pickup cancelled for materials & blocks (use mouse click to pick up & place); only keep Spacebar for custom workshop crafts
         const log = nearestLog(1.9);
-        if (log) return { kind: 'pick', log };
+        if (log && log.isCustomCraft) return { kind: 'pick', log };
         if (mirrorSpot && surfDist(hero.pos, mirrorSpot.dir) < 3.1) return { kind: 'mirror' };
         if (bookshelfSpot && bookshelfSpot.near(hero.pos)) return { kind: 'bookshelf' };
         if (coffeeSpot && (surfDist(hero.pos, coffeeSpot.dir) < 3.2 || surfDist(hero.pos, coffeeSpot.shedDir) < 4.0)) return { kind: 'coffee' };
@@ -17116,6 +17340,75 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (tree) return { kind: 'shake', tree };
         if (hasSkill && !tdState.lost && (tdState.active || (typeof isWarriorOutfit === 'function' && isWarriorOutfit() && typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()))) return { kind: 'slash' };
         return null;
+      }
+      function pickMaterialLog(log) {
+        if (!log || carried) return false;
+        if (typeof activeVehicle !== 'undefined' && activeVehicle === log && typeof exitActiveVehicle === 'function') {
+          exitActiveVehicle();
+        }
+        carried = log;
+        carried.state = 'carried';
+        carryMode = carried.mode || 0;
+        if (carried.uid) {
+          if (carried.isCustomCraft) {
+            if (typeof mpBroadcastCraftRemove === 'function') mpBroadcastCraftRemove(carried.uid);
+          } else if (typeof mpBroadcastWoodRemove === 'function') {
+            mpBroadcastWoodRemove(carried.uid);
+          }
+        }
+        if (carried.isBlock && !carried.isCustomCraft && (!carried.matKind || carried.matKind === 'mc_block') && carried.mesh.geometry !== mcCarryGeo) {
+          if (carried.mesh.geometry) carried.mesh.geometry.dispose();
+          carried.mesh.geometry = mcCarryGeo;
+          carried.mesh.scale.set(1, 1, 1);
+        }
+        return true;
+      }
+      function placeCarriedLog() {
+        if (!carried) return false;
+        const l = carried;
+        // 木船、帆船、獨木舟 must be placed on the sandy beach!
+        if (l.isCustomCraft && isBeachOnlyBoatRole(l.craftRole)) {
+          const checkDir = new THREE.Vector3();
+          computeBlockPlacement(checkDir, l);
+          if (!isOnBeachSpot(checkDir)) {
+            if (typeof heroBubble !== 'undefined') heroBubble.show('🏖️ 木船／帆船／獨木舟必須在海邊沙灘才能放下！', 2.2);
+            return false;
+          }
+        }
+        carried = null;
+        if (!l.uid && typeof mpMakeUid === 'function') l.uid = mpMakeUid(l.isCustomCraft ? 'cr' : 'w');
+        if (l.isBlock) {
+          const res = computeBlockPlacement(l.dir, l);
+          l.gx = res.gx;
+          l.gz = res.gz;
+          l.layer = res.layer;
+          l.r0 = res.r0;
+          l.r1 = res.r1;
+          l.base = res.base;
+          l.state = 'ground';
+          l.organized = true;
+          settleLog(l);
+          l.pop = 1;
+          if (l.isCustomCraft) {
+            if (typeof mpBroadcastCraftUpsert === 'function') mpBroadcastCraftUpsert(l);
+          } else {
+            if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
+            if (typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
+          }
+        } else {
+          l.mode = carryMode;
+          const res = computeLogPlacement(l.dir, l.fwd, l.mode, l);
+          l.base = res.base;
+          l.state = 'ground';
+          l.organized = true;
+          settleLog(l);
+          l.pop = 1;
+          if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
+          if (typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
+        }
+        mousePlaceDir.active = false;
+        mousePlaceDir.hasGround = false;
+        return true;
       }
       function doAction() {
         if (!inOceanView || lifePage.open || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return;
@@ -17130,38 +17423,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return;
         }
         if (act.kind === 'place') {
-          const l = carried;
-          carried = null;
-          if (!l.uid && typeof mpMakeUid === 'function') l.uid = mpMakeUid(l.isCustomCraft ? 'cr' : 'w');
-          if (l.isBlock) {
-            const res = computeBlockPlacement(l.dir, l);
-            l.gx = res.gx;
-            l.gz = res.gz;
-            l.layer = res.layer;
-            l.r0 = res.r0;
-            l.r1 = res.r1;
-            l.base = res.base;
-            l.state = 'ground';
-            l.organized = true;
-            settleLog(l);
-            l.pop = 1;
-            if (l.isCustomCraft) {
-              if (typeof mpBroadcastCraftUpsert === 'function') mpBroadcastCraftUpsert(l);
-            } else {
-              if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
-              if (typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
-            }
-          } else {
-            l.mode = carryMode;
-            const res = computeLogPlacement(l.dir, l.fwd, l.mode, l);
-            l.base = res.base;
-            l.state = 'ground';
-            l.organized = true;
-            settleLog(l);
-            l.pop = 1;
-            if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
-            if (typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
-          }
+          placeCarriedLog();
         } else if (act.kind === 'mirror') {
           openMirrorModal();
         } else if (act.kind === 'bookshelf') {
@@ -17182,40 +17444,73 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } else if (act.kind === 'jump') {
           startDive();
         } else if (act.kind === 'pick') {
-          if (typeof activeVehicle !== 'undefined' && activeVehicle === act.log && typeof exitActiveVehicle === 'function') {
-            exitActiveVehicle();
-          }
-          carried = act.log;
-          carried.state = 'carried';
-          carryMode = carried.mode;
-          if (carried.uid) {
-            if (carried.isCustomCraft) {
-              if (typeof mpBroadcastCraftRemove === 'function') mpBroadcastCraftRemove(carried.uid);
-            } else if (typeof mpBroadcastWoodRemove === 'function') {
-              mpBroadcastWoodRemove(carried.uid);
-            }
-          }
-          if (carried.isBlock && !carried.isCustomCraft && (!carried.matKind || carried.matKind === 'mc_block') && carried.mesh.geometry !== mcCarryGeo) {
-            if (carried.mesh.geometry) carried.mesh.geometry.dispose();
-            carried.mesh.geometry = mcCarryGeo;
-            carried.mesh.scale.set(1, 1, 1);
-          }
+          pickMaterialLog(act.log);
         } else {
           shakeTree(act.tree);
         }
       }
 
-      // Click / tap: a tree shakes; a tap elsewhere on a touch screen does what Space would do
+      // Click / tap: pick up & place materials/blocks with mouse; shake trees; interact with crafts & pets
       const treeRay = new THREE.Raycaster();
       const tapStart = { x: 0, y: 0, t: 0, id: -1 };
+      oceanCanvas.addEventListener('pointermove', (e) => {
+        if (!inOceanView || lifePage.open || !carried || e.pointerType === 'touch') return;
+        if (mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return;
+        mousePlaceDir.active = true;
+        mousePlaceDir.hasGround = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
+      });
+      oceanCanvas.addEventListener('pointerleave', () => {
+        mousePlaceDir.active = false;
+        mousePlaceDir.hasGround = false;
+      });
       oceanCanvas.addEventListener('pointerdown', (e) => { tapStart.x = e.clientX; tapStart.y = e.clientY; tapStart.t = performance.now(); tapStart.id = e.pointerId; });
       oceanCanvas.addEventListener('pointerup', (e) => {
         if (e.pointerId !== tapStart.id || lifePage.open || !inOceanView) return;
         if (performance.now() - tapStart.t > 350 || Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 7) return;
+        const noModal = !mirrorModalOpen && !bookshelfModalOpen && !bookReaderOpen && !petModalOpen && !coffeeBarOpen && !workshopOpen && !hero.inCave && hero.mode === 'walk';
+        // When carrying a material / block / craft: click anywhere on the planet/blocks to place it at that spot!
+        if (carried && noModal) {
+          const hitOk = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
+          if (hitOk) {
+            mousePlaceDir.active = true;
+            mousePlaceDir.hasGround = true;
+            placeCarriedLog();
+            return;
+          }
+          if (e.pointerType === 'touch') { placeCarriedLog(); return; }
+          return;
+        }
         const rect = oceanCanvas.getBoundingClientRect();
         treeRay.setFromCamera({ x: ((e.clientX - rect.left) / rect.width) * 2 - 1, y: -((e.clientY - rect.top) / rect.height) * 2 + 1 }, planetCamera);
+        // Click on any grounded material / block to pick it up and move it!
+        if (!carried && noModal) {
+          const matTargets = logs.filter((l) => !l.isCustomCraft && l.state === 'ground' && l.mesh);
+          if (matTargets.length > 0) {
+            const mHits = treeRay.intersectObjects(matTargets.map((m) => m.mesh), true);
+            if (mHits.length > 0) {
+              const hitObj = mHits[0].object;
+              const matched = matTargets.find((m) => {
+                let p = hitObj;
+                while (p) { if (p === m.mesh) return true; p = p.parent; }
+                return false;
+              });
+              if (matched) {
+                if (surfDist(hero.pos, matched.dir) <= 13.5) {
+                  pickMaterialLog(matched);
+                  if (e.pointerType !== 'touch') {
+                    mousePlaceDir.active = true;
+                    mousePlaceDir.hasGround = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
+                  }
+                } else {
+                  heroBubble.show('走近一點再點擊搬動材料／方塊！', 1.6);
+                }
+                return;
+              }
+            }
+          }
+        }
         // Click the camera on its tripod to enter the Photography simulator
-        if (studioSpot && !mirrorModalOpen && !bookshelfModalOpen && !bookReaderOpen && !petModalOpen && !coffeeBarOpen && !workshopOpen && !hero.inCave && hero.mode === 'walk') {
+        if (studioSpot && noModal) {
           if (treeRay.intersectObject(studioSpot.cam, true).length > 0) {
             if (surfDist(hero.pos, studioSpot.dir) < 9) openLifePage(studioSpot.idx);
             else heroBubble.show('走近相機再點擊進入攝影模擬器！', 1.6);
@@ -17666,8 +17961,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             matGhostMat.color.setHex(blockPlaceSnap.edgeSnapped ? 0xffd166 : 0x7ef3c2);
             matGhostMat.opacity = 0.36 + 0.10 * Math.sin(elapsed * 5);
           }
-          updateMcGridOverlay(blockPlaceSnap.gx, blockPlaceSnap.gz, blockPlaceSnap.r0, elapsed, blockPlaceSnap.div);
+          updateMcGridOverlay(blockPlaceSnap.gx, blockPlaceSnap.gz, blockPlaceSnap.r0, elapsed, blockPlaceSnap.div, blockPlaceSnap.hemi);
           updateEdgeSnapOverlay(blockPlaceSnap, carried, elapsed);
+          const beachBlocked = !!(carryingCraft && isBeachOnlyBoatRole(carried.craftRole) && !isOnBeachSpot(_pb));
+          mcTargetPadMat.color.setHex(beachBlocked ? 0xff5e6c : 0x5effb2);
+          mcTargetLines.material.color.setHex(beachBlocked ? 0xff7b86 : 0x5effb2);
         } else if (carried) {
           edgeSnapGroup.visible = false;
           placeSnap = computeLogPlacement(_pb, _pc, carryMode, carried);
@@ -17715,12 +18013,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const gridLbl = blockPlaceSnap && blockPlaceSnap.edgeSnapped
             ? '🔗 邊緣對位放置'
             : (blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : (blockPlaceSnap && blockPlaceSnap.div === 4 ? '16格對位放置' : blockPlaceSnap && blockPlaceSnap.div === 2 ? '4格對位放置' : '自動對齊方格'));
-          if (mk === 'mc_block') return `空白鍵 ${gridLbl} · R 換木紋（${MC_STYLE_NAMES[c.blockStyle || 0]}）· Del 清除`;
-          if (mk === 'grad_cube') return `空白鍵 ${gridLbl} · R 換材質（${getGradMatName(c.blockStyle || 0)}）· Del 清除`;
-          if (isRot3dMatKind(mk)) return `空白鍵 ${gridLbl} · R(Y)/T(X)/Y(Z) 轉45° · X 歸零 · Del 清除`;
-          return `空白鍵 ${gridLbl} ${getMatDisplayName(c)} · R 旋轉 90° · Del 清除`;
+          if (mk === 'mc_block') return `🖱️ 點擊位置 ${gridLbl} · R 換木紋（${MC_STYLE_NAMES[c.blockStyle || 0]}）· Del 清除`;
+          if (mk === 'grad_cube') return `🖱️ 點擊位置 ${gridLbl} · R 換材質（${getGradMatName(c.blockStyle || 0)}）· Del 清除`;
+          if (isRot3dMatKind(mk)) return `🖱️ 點擊位置 ${gridLbl} · R(Y)/T(X)/Y(Z) 轉45° · X 歸零 · Del 清除`;
+          return `🖱️ 點擊位置 ${gridLbl} ${getMatDisplayName(c)} · R 旋轉 90° · Del 清除`;
         };
-        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '放置 ' + craftTitle(carried)} · R 旋轉 90° · Del 清除` : carryingBlock ? carriedMatHint(carried) : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `空白鍵 拿起 ${getMatDisplayName(act.log)}` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
+        const beachNeedHint = carryingCraft && isBeachOnlyBoatRole(carried.craftRole) && !isOnBeachSpot(_pb);
+        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? (beachNeedHint ? `🏖️ 【${craftTitle(carried)}】必須在沙灘才能放下！請移至海邊沙灘 · R 旋轉 90°` : `🖱️ 點擊位置／空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : (isBeachOnlyBoatRole(carried.craftRole) ? '在沙灘放下 ' : '放置 ') + craftTitle(carried)} · R 旋轉 90° · Del 清除`) : carryingBlock ? carriedMatHint(carried) : `🖱️ 點擊位置 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `🖱️ 點擊搬動 ${getMatDisplayName(act.log)}` : '🖱️ 點擊搬動木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
         let text = baseText;
         if (typeof activeVehicle !== 'undefined' && activeVehicle) {
           const armed = activeVehicle.craftTraits && activeVehicle.craftTraits.barrels > 0;
@@ -17729,6 +18028,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const nc = nearestGroundedCraft(4.6);
           if (nc && nc.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[nc.craftRole]) {
             text = `點擊／按 G 使用【${craftTitle(nc)}】`;
+          }
+        }
+        if (!text && !lifePage.open && !carried) {
+          const nearMat = nearestLog(2.6);
+          if (nearMat && !nearMat.isCustomCraft) {
+            text = `🖱️ 滑鼠點擊 ${getMatDisplayName(nearMat)} 可搬動`;
           }
         }
         if (typeof formatPromptForInputMode === 'function' && text) {
@@ -18536,7 +18841,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const WS_CRAFT_ROLES = {
         car:         { id: 'car',         icon: '🚗', name: '汽車',       cat: '載具', hint: '點擊／G 上車駕駛（空白鍵鳴笛／武裝開火）！加噴射錐可渦輪加速！', recipe: '4 個同向同高同大的【橡膠／深色】輪子 + ≥1 車身方塊' },
         motorcycle:  { id: 'motorcycle',  icon: '🏍️', name: '重機摩托車', cat: '載具', hint: '點擊／G 騎乘重機（2.4x 靈活極速，空白鍵翹孤輪彈跳震退鱷魚）！', recipe: '2 個前後對齊的【橡膠／深色】輪子 + ≥1 車架（扁方板／圓桿／方塊）' },
-        boat:        { id: 'boat',        icon: '🚤', name: '水陸快艇',   cat: '載具', hint: '點擊／G 開船，可真正駛入整片海洋環遊星球水面！', recipe: '【原木／金屬】船體（扁方板／圓頂／圓台）+ 上方帆／桅杆（三角屋頂／圓桿／圓錐）' },
+        boat:        { id: 'boat',        icon: '🚤', name: '水陸快艇',   cat: '載具', hint: '點擊／G 開船，可真正駛入整片海洋環遊星球水面！', recipe: '【金屬】船體（扁方板／圓頂／圓台）+ 擋風／尾翼（玻璃／三角屋頂／圓頂）' },
+        sailboat:    { id: 'sailboat',    icon: '⛵', name: '帆船',       cat: '載具', hint: '🏖️ 僅限沙灘放下！點擊／G 揚帆出海，高速乘風破浪環遊大海！', recipe: '【原木】船體（扁方板／圓台／圓頂）+ 桅杆（圓桿／圓柱）+ 風帆（布料／白色三角屋頂）' },
+        wood_boat:   { id: 'wood_boat',   icon: '🚣', name: '木船',       cat: '載具', hint: '🏖️ 僅限沙灘放下！點擊／G 划木船出海探險！', recipe: '寬厚【原木】船身（扁方板／圓台／方塊）+ 原木船舷／座椅／船槳（無風帆）' },
+        canoe:       { id: 'canoe',       icon: '🛶', name: '獨木舟',     cat: '載具', hint: '🏖️ 僅限沙灘放下！點擊／G 划輕盈獨木舟暢遊海面！', recipe: '修長細窄【原木】獨木舟身（長寬比 ≥ 1.75）+ 船頭尾／木槳（無風帆）' },
         ufo:         { id: 'ufo',         icon: '🛸', name: '飛碟 UFO',   cat: '載具', hint: '點擊／G 駕駛懸浮飛碟，可跨越海洋與懸崖全地形飛行！', recipe: '【玻璃／發光】圓頂半球座艙 + 【金屬／發光】圓盤或圓環' },
         snowman:     { id: 'snowman',     icon: '⛄', name: '雪人守衛',   cat: '防塔', hint: '防塔模式自動發射緩速冰霜雪球攻擊鱷魚！加能量核心提升射速！', recipe: '≥2 個上下堆疊的【冰雪／白色】球體雪球 + 上方圓錐／圓台帽' },
         turret:      { id: 'turret',      icon: '💣', name: '遠距炮台',   cat: '防塔', hint: '防塔模式遠距發射範圍爆炸炮彈！多裝金屬炮管可連發齊射！', recipe: '底座 + 橫向或傾斜的【金屬／深色】圓柱／圓桿炮管' },
@@ -18588,9 +18896,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           { t: 'rod',    c: '#d8dee6', m: 'metal',  p: [0, 0.44, -0.20], r: [0, 0, 90], s: [0.7, 0.65, 0.7] }
         ],
         boat: [
-          { t: 'cuboid',   c: '#d6b07c', m: 'wood',   p: [0, 0.16, 0],    r: [0, 90, 0], s: [1.35, 0.85, 1.05] },
-          { t: 'rod',      c: '#d6b07c', m: 'wood',   p: [0, 0.48, 0],    r: [0, 0, 0],  s: [0.7, 1.1, 0.7] },
-          { t: 'triprism', c: '#f8fafc', m: 'fabric', p: [0, 0.56, 0.04], r: [0, 90, 0], s: [1.0, 1.15, 0.25] }
+          { t: 'cuboid',   c: '#e2e8f0', m: 'metal',  p: [0, 0.16, 0],     r: [0, 90, 0], s: [1.35, 0.80, 1.0] },
+          { t: 'triprism', c: '#38bdf8', m: 'glass',  p: [0, 0.34, 0.08],  r: [0, 90, 0], s: [0.65, 0.55, 0.72] }
+        ],
+        sailboat: [
+          { t: 'cuboid',   c: '#b57b45', m: 'wood',   p: [0, 0.16, 0],     r: [0, 90, 0], s: [1.45, 0.80, 0.95] },
+          { t: 'rod',      c: '#8a5a32', m: 'wood',   p: [0, 0.50, 0],     r: [0, 0, 0],  s: [0.65, 1.15, 0.65] },
+          { t: 'triprism', c: '#f8fafc', m: 'fabric', p: [0, 0.58, 0.05],  r: [0, 90, 0], s: [1.05, 1.15, 0.22] }
+        ],
+        wood_boat: [
+          { t: 'cuboid',   c: '#a86e3b', m: 'wood',   p: [0, 0.14, 0],     r: [0, 90, 0], s: [1.30, 0.65, 1.05] },
+          { t: 'cuboid',   c: '#8c582b', m: 'wood',   p: [-0.26, 0.28, 0], r: [0, 90, 0], s: [1.20, 0.45, 0.18] },
+          { t: 'cuboid',   c: '#8c582b', m: 'wood',   p: [ 0.26, 0.28, 0], r: [0, 90, 0], s: [1.20, 0.45, 0.18] },
+          { t: 'cuboid',   c: '#d6b07c', m: 'wood',   p: [0, 0.26, 0],     r: [0, 0, 0],  s: [0.65, 0.22, 0.32] }
+        ],
+        canoe: [
+          { t: 'cuboid',   c: '#b57b45', m: 'wood',   p: [0, 0.14, 0],     r: [0, 90, 0], s: [1.95, 0.48, 0.52] },
+          { t: 'cone',     c: '#9a6234', m: 'wood',   p: [0, 0.16,  0.52], r: [90, 0, 0], s: [0.46, 0.55, 0.46] },
+          { t: 'cone',     c: '#9a6234', m: 'wood',   p: [0, 0.16, -0.52], r: [-90, 0, 0],s: [0.46, 0.55, 0.46] },
+          { t: 'rod',      c: '#d6b07c', m: 'wood',   p: [0.16, 0.26, 0],  r: [20, 0, 70],s: [0.45, 1.15, 0.45] }
         ],
         ufo: [
           { t: 'disc',       c: '#d8dee6', m: 'metal', p: [0, 0.22, 0], r: [0, 0, 0], s: [1.85, 0.75, 1.85] },
@@ -19067,15 +19391,49 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (woodLogs.length >= 2 && pureCones.length >= 1) addCand('campfire', 80, '把中間圓錐改成「發光」或橘紅色火焰即可點燃營火！');
         else if (woodLogs.length >= 2) addCand('campfire', 65, '在交錯原木上方加一個發光橘紅圓錐當火焰！');
 
-        // 6. Boat (wood/metal hull cuboid/halfsphere/trunc at bottom + sail/mast triprism/cone/rod above, no rubber wheels)
+        // 6. Watercraft: Sailboat (帆船), Speedboat (水陸快艇), Canoe (獨木舟), Wooden Boat (木船)
         if (rubberWheelsInBest.length === 0 && norm.length >= 2) {
-          const hulls = norm.filter((x) => ['cuboid', 'trunc', 'halfsphere'].includes(x.t) && (x.m === 'wood' || x.m === 'metal') && x.ob.footprint >= 0.44);
+          const isWoodMat = (x) => x.m === 'wood' || x.cf.isWarmWood;
+          const realFlames = flames.filter((f) => f.m !== 'wood');
+          const hulls = norm.filter((x) => ['cuboid', 'trunc', 'halfsphere'].includes(x.t) && (isWoodMat(x) || x.m === 'metal') && x.ob.footprint >= 0.24);
           const sails = norm.filter((x) => ['triprism', 'pyramid'].includes(x.t) && (x.m === 'fabric' || x.cf.isWhite || x.cf.isRedPink || x.cf.isBlueCyan));
-          const masts = byType(['rod', 'cylinder']);
-          if (hulls.length >= 1 && sails.length >= 1 && (masts.length >= 1 || hulls.some((h) => sails.some((s) => s.p[1] > h.p[1] + 0.12)))) {
+          const masts = byType(['rod', 'cylinder']).filter((m) => Math.abs(m.ax.y) > 0.65);
+          // 6a. Sailboat (帆船): wood hull + mast + fabric/bright sail above
+          const woodHulls = hulls.filter((h) => isWoodMat(h));
+          if (woodHulls.length >= 1 && sails.length >= 1 && (masts.length >= 1 || woodHulls.some((h) => sails.some((s) => s.p[1] > h.p[1] + 0.14)))) {
+            return finalizeRole('sailboat');
+          }
+          // 6b. Speedboat (水陸快艇): metal hull + glass/bright windshield or sail above
+          const metalHulls = hulls.filter((h) => h.m === 'metal');
+          const windshields = norm.filter((x) => ['triprism', 'pyramid', 'halfsphere'].includes(x.t) && (x.m === 'glass' || x.m === 'fabric' || x.cf.isBlueCyan || x.cf.isWhite));
+          if (metalHulls.length >= 1 && windshields.some((w) => metalHulls.some((h) => w !== h && w.p[1] > h.p[1] + 0.06))) {
             return finalizeRole('boat');
           }
-          if (hulls.length >= 1 && masts.length >= 1) addCand('boat', 68, '在桅杆上加一片「布料」三角屋頂當風帆即可變成水陸快艇！');
+          // 6c. Canoe (獨木舟): long slender wood hull (aspect >= 1.75) + tapered bow/stern cones or paddle, no sail/flame
+          if (woodHulls.length >= 1 && sails.length === 0 && realFlames.length === 0) {
+            const longHull = woodHulls.find((h) => {
+              const mx = Math.max(h.ob.sx, h.ob.sz), mn = Math.max(0.05, Math.min(h.ob.sx, h.ob.sz));
+              return (mx / mn) >= 1.75 && h.ob.sy <= mx * 0.55;
+            });
+            if (longHull) {
+              const hasPaddleOrTip = norm.some((x) => x !== longHull && ['cone', 'rod', 'triprism', 'cylinder'].includes(x.t) && isWoodMat(x));
+              if (hasPaddleOrTip) return finalizeRole('canoe');
+              addCand('canoe', 78, '在修長原木船身加上木槳（圓桿）或尖船頭（圓錐）即可完成獨木舟！');
+            }
+          }
+          // 6d. Wooden Boat (木船): broad wood hull + >=2 wood side rails / seats / oars at or above hull, no sail/flame/legs
+          if (woodHulls.length >= 1 && sails.length === 0 && realFlames.length === 0 && norm.length >= 3) {
+            const broadHull = woodHulls.find((h) => h.ob.footprint >= 0.44 && h.ob.sy < 0.55);
+            if (broadHull) {
+              const woodPartsAbove = norm.filter((x) => x !== broadHull && ['cuboid', 'rod', 'cylinder', 'cube'].includes(x.t) && isWoodMat(x) && x.p[1] >= broadHull.p[1] + 0.02);
+              const uprightBelow = norm.filter((x) => x !== broadHull && x.p[1] < broadHull.p[1] - 0.04);
+              const hasRoof = norm.some((x) => ['triprism', 'pyramid', 'arch'].includes(x.t));
+              if (woodPartsAbove.length >= 2 && uprightBelow.length === 0 && !hasRoof) {
+                return finalizeRole('wood_boat');
+              }
+            }
+          }
+          if (woodHulls.length >= 1 && masts.length >= 1) addCand('sailboat', 72, '在桅杆上加一片「布料」三角屋頂當風帆即可變成帆船！');
         }
 
         // 7. Chair (>=4 upright non-rubber legs at similar Y + seat box above)
@@ -20243,7 +20601,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         v.state = 'ground';
         const res = computeBlockPlacement(v.dir, v, v.dir);
         v.gx = res.gx; v.gz = res.gz; v.layer = res.layer; v.r0 = res.r0; v.r1 = res.r1; v.base = res.base;
-        if (overWater && (v.craftRole === 'boat' || v.craftRole === 'ufo')) {
+        if (overWater && (isWatercraftRole(v.craftRole) || v.craftRole === 'ufo')) {
           v.r0 = PLANET_R + Math.max(groundHeight(v.dir), 0.03);
           v.r1 = v.r0 + (v.craftHeight || MC_SIZE);
         }
@@ -20263,7 +20621,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         playCraftSfx(roleId === 'ufo' ? 'teleport' : 'horn');
         heroBounceVy = roleId === 'motorcycle' ? 8.6 : 5.8;
         heroBounceY = Math.max(heroBounceY, 0.12);
-        const fxCol = roleId === 'ufo' ? 0x38bdf8 : (roleId === 'boat' ? 0x22d3ee : 0xfacc15);
+        const fxCol = roleId === 'ufo' ? 0x38bdf8 : (isWatercraftRole(roleId) ? 0x22d3ee : 0xfacc15);
         spawnCraftRingFx(hero.pos, fxCol, 0.65, 3.0, 0.42);
         if (typeof mpBroadcastSkillFx === 'function') {
           mpBroadcastSkillFx({ sk: 'c_horn', p: [hero.pos.x, hero.pos.y, hero.pos.z] });
@@ -20381,18 +20739,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return amt;
         };
 
-        if (roleId === 'car' || roleId === 'motorcycle' || roleId === 'boat' || roleId === 'ufo') {
+        if (roleId === 'car' || roleId === 'motorcycle' || isWatercraftRole(roleId) || roleId === 'ufo') {
           activeVehicle = craft;
           craft.state = 'driving';
           hero.pos.copy(craft.dir);
           const extra = [];
           if (traits.turbo) extra.push('🚀渦輪加速');
           if (traits.barrels > 0) extra.push(`🔫機炮x${traits.barrels}`);
-          if (roleId === 'boat') extra.push('🌊可航行大海');
+          if (isWatercraftRole(roleId)) extra.push('🌊可航行大海');
           if (roleId === 'ufo') extra.push('🛸全地形跨海飛行');
           const tagStr = extra.length ? ` [${extra.join('・')}]` : '';
           heroBubble.show(`已乘上 ${role.icon} ${dispTitle}${tagStr}！空白鍵${traits.barrels > 0 ? '開火/' : ''}特技，G 下車`, 3.0);
-          spawnCraftRingFx(craft.dir, roleId === 'ufo' ? 0x38bdf8 : (roleId === 'boat' ? 0x22d3ee : 0xfacc15), 0.8, 2.6, 0.45);
+          spawnCraftRingFx(craft.dir, roleId === 'ufo' ? 0x38bdf8 : (isWatercraftRole(roleId) ? 0x22d3ee : 0xfacc15), 0.8, 2.6, 0.45);
           playCraftSfx(roleId === 'ufo' ? 'teleport' : 'horn');
           return true;
         }
@@ -20636,13 +20994,32 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             const onSea = rawGh < 0.14;
             const hoverH = roleId === 'ufo'
               ? (0.92 + Math.sin(elapsed * 5.2) * 0.18)
-              : (roleId === 'boat' && onSea ? (0.06 + Math.sin(elapsed * 4.4) * 0.05) : 0.02);
+              : (isWatercraftRole(roleId) && onSea ? (0.06 + Math.sin(elapsed * 4.4) * 0.05) : 0.02);
             const gh = Math.max(rawGh, 0);
             l.dir.copy(hero.pos);
-            l.fwd.copy(hero.fwd);
+            if (!l.vehFwd) {
+              l.vehFwd = (hero.moveDir && hero.moveDir.lengthSq() > 0.01) ? hero.moveDir.clone() : hero.fwd.clone();
+            }
+            // Keep vehicle heading tangent to the curved planet surface
+            l.vehFwd.addScaledVector(hero.pos, -l.vehFwd.dot(hero.pos));
+            if (l.vehFwd.lengthSq() < 1e-8) l.vehFwd.copy(hero.fwd).addScaledVector(hero.pos, -hero.fwd.dot(hero.pos));
+            l.vehFwd.normalize();
+            // Smoothly steer toward the actual travel direction when driving
+            if (hero.moveDir && hero.moveDir.lengthSq() > 0.01 && (hero.moving || hero.animT > 0)) {
+              const targetFwd = _pa.copy(hero.moveDir).addScaledVector(hero.pos, -hero.moveDir.dot(hero.pos));
+              if (targetFwd.lengthSq() > 1e-8) {
+                targetFwd.normalize();
+                const sinA = _pb.crossVectors(l.vehFwd, targetFwd).dot(hero.pos);
+                const cosA = clamp(l.vehFwd.dot(targetFwd), -1, 1);
+                const deltaA = Math.atan2(sinA, cosA);
+                const turnStep = deltaA * Math.min(1, dt * 13);
+                l.vehFwd.applyAxisAngle(hero.pos, turnStep).normalize();
+              }
+            }
+            l.fwd.copy(l.vehFwd);
             l.mesh.position.copy(hero.pos).multiplyScalar(PLANET_R + gh + hoverH + heroBounceY * 0.65);
-            const right = _pc.crossVectors(hero.fwd, hero.pos).normalize();
-            const basis = new THREE.Matrix4().makeBasis(right, hero.pos, hero.fwd.clone().negate());
+            const vehRight = _pc.crossVectors(hero.pos, l.vehFwd).normalize();
+            const basis = new THREE.Matrix4().makeBasis(vehRight, hero.pos, l.vehFwd);
             l.mesh.quaternion.setFromRotationMatrix(basis);
             if (roleId === 'ufo') {
               l.craftSpinY = (l.craftSpinY || 0) + dt * 3.4;
@@ -20651,7 +21028,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               l.mesh.rotateX(0.28); // Cool wheelie tilt when hopping!
             }
             // Boat water wake ripple
-            if (roleId === 'boat' && onSea && hero.moving) {
+            if (isWatercraftRole(roleId) && onSea && hero.moving) {
               l.craftWakeTick = (l.craftWakeTick || 0) - dt;
               if (l.craftWakeTick <= 0) {
                 l.craftWakeTick = 0.28;
