@@ -1,26 +1,34 @@
-// Cloudflare Workers + Durable Objects — 24/7 Official Persistent World & Private Room Server (v2.1)
+// Cloudflare Workers + Durable Objects — 24/7 Official Persistent World, Private Rooms & Practice Leaderboard (v2.2)
 // - Official Mode (mode=official / public): ONE single shared 24/7 world ("official:MAIN") where everyone's
-//   edits (wood blocks, round wood logs, flowers, grass wear, chat) are permanently persisted 24/7.
+//   edits (wood blocks, round wood logs, flowers, grass wear, chat, practice leaderboard) are permanently persisted 24/7.
 // - Private Mode (mode=private): Fresh isolated room per room code ("private:<ROOM>").
 // - Master Authority: First connected player (or sole player) is Master (leaderId), exclusively controlling
-//   Night Mode (晚間模式), Tower Defense (防塔模式), and School Friends.
+//   Night Mode (晚間模式) & Tower Defense (防塔模式), while all players see each other's colored pet squirrels,
+//   co-op outfit skills (Space/F), and shared building.
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const cors = { 'access-control-allow-origin': '*' };
+    const cors = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'content-type'
+    };
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: cors });
+    }
     if (url.pathname === '/health') {
-      return new Response(JSON.stringify({ ok: true, service: 'johnny-planet-24x7', version: 2.1 }), {
+      return new Response(JSON.stringify({ ok: true, service: 'johnny-planet-24x7', version: 2.2 }), {
         headers: { 'content-type': 'application/json', ...cors }
       });
     }
-    if (url.pathname === '/status') {
+    if (url.pathname === '/status' || url.pathname === '/leaderboard') {
       const id = env.PLANET_ROOM.idFromName('official:MAIN');
       const stub = env.PLANET_ROOM.get(id);
-      return stub.fetch(new Request('https://internal/status'));
+      return stub.fetch(request);
     }
     if (request.headers.get('Upgrade') !== 'websocket') {
-      return new Response('Johnny Chan 24/7 Official Planet Server is running.', {
+      return new Response('Johnny Chan 24/7 Official Planet Server (v2.2) is running.', {
         status: 200,
         headers: { 'content-type': 'text/plain; charset=utf-8', ...cors }
       });
@@ -32,7 +40,6 @@ export default {
       const rawRoom = (url.searchParams.get('room') || 'JC-0000').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24) || 'JC-0000';
       roomKey = `private:${rawRoom}`;
     } else {
-      // Official 24/7 single shared world — everyone enters the exact same permanent space
       roomKey = 'official:MAIN';
     }
     const id = env.PLANET_ROOM.idFromName(roomKey);
@@ -45,13 +52,14 @@ export class PlanetRoom {
   constructor(state, env) {
     this.state = state;
     this.env = env;
-    this.sessions = new Map(); // insertion-ordered: ws -> { id, name, outfit, p, f }
+    this.sessions = new Map(); // insertion-ordered: ws -> { id, name, outfit, p, f, pp, pf, pfl, pc }
     this.leaderId = null;
     this.loaded = false;
     this.woods = [];
     this.flowers = [];
     this.wearStamps = [];
     this.recentChat = [];
+    this.leaderboard = []; // [{ name, score, ts }] sorted desc by score
     this.worldMode = { night: false };
     this.friendsSnap = { active: false, list: [] };
     this.tdSnap = { active: false, wave: 0, rem: 0, crocs: [] };
@@ -61,13 +69,14 @@ export class PlanetRoom {
 
   async ensureLoaded() {
     if (this.loaded) return;
-    const [w, b, f, c, ws, wm] = await Promise.all([
+    const [w, b, f, c, ws, wm, lb] = await Promise.all([
       this.state.storage.get('woods'),
       this.state.storage.get('blocks'),
       this.state.storage.get('flowers'),
       this.state.storage.get('recentChat'),
       this.state.storage.get('wearStamps'),
-      this.state.storage.get('worldMode')
+      this.state.storage.get('worldMode'),
+      this.state.storage.get('leaderboard')
     ]);
     if (Array.isArray(w)) {
       this.woods = w;
@@ -87,7 +96,32 @@ export class PlanetRoom {
     this.recentChat = Array.isArray(c) ? c : [];
     this.wearStamps = Array.isArray(ws) ? ws : [];
     this.worldMode = (wm && typeof wm === 'object') ? { night: !!wm.night } : { night: false };
+    this.leaderboard = Array.isArray(lb) ? lb : [];
     this.loaded = true;
+  }
+
+  upsertLeaderboard(rawName, rawScore) {
+    const name = String(rawName || '旅人').trim().slice(0, 14) || '旅人';
+    const score = Math.max(0, Math.min(99999, Math.floor(Number(rawScore) || 0)));
+    if (score <= 0) return false;
+    const key = name.toLowerCase();
+    const idx = this.leaderboard.findIndex((e) => (e.name || '').toLowerCase() === key);
+    let changed = false;
+    if (idx >= 0) {
+      if (score > (this.leaderboard[idx].score || 0)) {
+        this.leaderboard[idx] = { name, score, ts: Date.now() };
+        changed = true;
+      }
+    } else {
+      this.leaderboard.push({ name, score, ts: Date.now() });
+      changed = true;
+    }
+    if (changed) {
+      this.leaderboard.sort((a, b) => (b.score - a.score) || (a.ts - b.ts));
+      if (this.leaderboard.length > 30) this.leaderboard.length = 30;
+      this.state.storage.put('leaderboard', this.leaderboard);
+    }
+    return changed;
   }
 
   recomputeLeader() {
@@ -116,16 +150,31 @@ export class PlanetRoom {
   async fetch(request) {
     await this.ensureLoaded();
     const url = new URL(request.url);
+    const cors = {
+      'content-type': 'application/json',
+      'access-control-allow-origin': '*'
+    };
     if (url.pathname === '/status') {
       return new Response(JSON.stringify({
         ok: true,
         online: this.sessions.size,
         woods: this.woods.length,
         flowers: this.flowers.length,
-        wearStamps: this.wearStamps.length
-      }), {
-        headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }
-      });
+        wearStamps: this.wearStamps.length,
+        leaderboardCount: this.leaderboard.length
+      }), { headers: cors });
+    }
+    if (url.pathname === '/leaderboard') {
+      if (request.method === 'POST') {
+        try {
+          const body = await request.json();
+          if (body && body.score != null) {
+            const changed = this.upsertLeaderboard(body.name, body.score);
+            if (changed) this.broadcast({ type: 'leaderboard', list: this.leaderboard });
+          }
+        } catch (_) {}
+      }
+      return new Response(JSON.stringify({ ok: true, list: this.leaderboard }), { headers: cors });
     }
 
     const mode = (url.searchParams.get('mode') || 'official').toLowerCase() === 'private' ? 'private' : 'official';
@@ -134,7 +183,11 @@ export class PlanetRoom {
     const [client, server] = Object.values(pair);
     server.accept();
 
-    const meta = { id: playerId, name: '旅人', outfit: 'photographer', p: [0.82, 0.36, 0.44], f: [0, 0, 1] };
+    const meta = {
+      id: playerId, name: '旅人', outfit: 'photographer',
+      p: [0.82, 0.36, 0.44], f: [0, 0, 1],
+      pp: [0.80, 0.38, 0.45], pf: 0, pfl: 0, pc: 0xffffff
+    };
     this.sessions.set(server, meta);
     if (!this.leaderId) {
       this.leaderId = meta.id;
@@ -142,7 +195,12 @@ export class PlanetRoom {
 
     const players = [];
     for (const [ws, m] of this.sessions.entries()) {
-      if (ws !== server) players.push({ id: m.id, name: m.name, outfit: m.outfit, p: m.p, f: m.f });
+      if (ws !== server) {
+        players.push({
+          id: m.id, name: m.name, outfit: m.outfit, p: m.p, f: m.f,
+          pp: m.pp, pf: m.pf, pfl: m.pfl, pc: m.pc
+        });
+      }
     }
     server.send(JSON.stringify({
       type: 'worldSync',
@@ -154,6 +212,7 @@ export class PlanetRoom {
       wearStamps: this.wearStamps,
       worldMode: this.worldMode,
       recentChat: this.recentChat,
+      leaderboard: this.leaderboard,
       friends: this.friendsSnap,
       td: this.tdSnap
     }));
@@ -174,6 +233,10 @@ export class PlanetRoom {
         if (typeof msg.outfit === 'string') meta.outfit = msg.outfit.slice(0, 20);
         if (Array.isArray(msg.p) && msg.p.length === 3) meta.p = msg.p;
         if (Array.isArray(msg.f) && msg.f.length === 3) meta.f = msg.f;
+        if (Array.isArray(msg.pp) && msg.pp.length === 3) meta.pp = msg.pp;
+        if (typeof msg.pf === 'number') meta.pf = msg.pf | 0;
+        if (msg.pfl != null) meta.pfl = msg.pfl ? 1 : 0;
+        if (typeof msg.pc === 'number') meta.pc = msg.pc | 0;
         this.broadcast({
           type: 'state',
           from: meta.id,
@@ -182,7 +245,11 @@ export class PlanetRoom {
           p: meta.p,
           f: meta.f,
           mv: !!msg.mv,
-          sl: !!msg.sl
+          sl: !!msg.sl,
+          pp: meta.pp,
+          pf: meta.pf,
+          pfl: meta.pfl,
+          pc: meta.pc
         }, server);
       } else if (msg.type === 'chat' && typeof msg.text === 'string') {
         const text = msg.text.trim().slice(0, 60);
@@ -192,6 +259,9 @@ export class PlanetRoom {
         if (this.recentChat.length > 40) this.recentChat.shift();
         this.state.storage.put('recentChat', this.recentChat);
         this.broadcast({ type: 'chat', from: meta.id, name: meta.name, outfit: meta.outfit, text }, server);
+      } else if (msg.type === 'practiceScore') {
+        const changed = this.upsertLeaderboard(msg.name || meta.name, msg.score);
+        if (changed) this.broadcast({ type: 'leaderboard', list: this.leaderboard });
       } else if (msg.type === 'woodUpsert' && Array.isArray(msg.dir) && msg.dir.length === 3) {
         const uid = String(msg.uid || ('w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))).slice(0, 48);
         const rec = {
@@ -291,11 +361,27 @@ export class PlanetRoom {
           type: 'tdHit',
           from: meta.id,
           cid: msg.cid,
-          dmg: Math.min(250, Math.max(1, Number(msg.dmg) || 28)),
+          dmg: Math.min(250, Math.max(0, Number(msg.dmg) || 0)),
+          slow: Math.min(5, Math.max(0, Number(msg.slow) || 0)),
+          blind: Math.min(5, Math.max(0, Number(msg.blind) || 0)),
+          push: Math.min(5, Math.max(0, Number(msg.push) || 0)),
+          p: Array.isArray(msg.p) && msg.p.length === 3 ? msg.p : null,
           popColor: typeof msg.popColor === 'string' ? msg.popColor.slice(0, 16) : '#38bdf8'
         }, server);
       } else if (msg.type === 'slashFx' && Array.isArray(msg.p) && msg.p.length === 3) {
         this.broadcast({ type: 'slashFx', from: meta.id, p: msg.p }, server);
+      } else if (msg.type === 'skillFx' && typeof msg.sk === 'string' && Array.isArray(msg.p) && msg.p.length === 3) {
+        this.broadcast({
+          type: 'skillFx',
+          from: meta.id,
+          sk: msg.sk.slice(0, 20),
+          p: msg.p,
+          f: Array.isArray(msg.f) && msg.f.length === 3 ? msg.f : null,
+          r: Number(msg.r) || 0,
+          heal: Number(msg.heal) || 0,
+          dur: Number(msg.dur) || 0,
+          range: Number(msg.range) || 0
+        }, server);
       }
     });
 

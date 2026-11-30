@@ -2325,6 +2325,42 @@
     }
     .mp-emote-btn:hover { background: rgba(56,189,248,0.32); }
     #mp-chat-form { display: flex; gap: 5px; }
+    #practice-lb-wrap {
+      position: fixed; top: 16px; right: 64px; z-index: 95;
+      display: none; flex-direction: column; align-items: flex-end; gap: 8px;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+    }
+    #practice-lb-wrap.is-on { display: flex; }
+    #practice-lb-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
+      background: rgba(16, 20, 28, 0.86); backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.45); color: #fde68a;
+      font: 700 12px/1 system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.42);
+    }
+    #practice-lb-btn:hover { background: rgba(30, 38, 52, 0.94); }
+    #practice-lb-panel {
+      width: 280px; max-width: calc(100vw - 32px); max-height: 62vh; overflow-y: auto;
+      display: none; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px;
+      background: rgba(14, 18, 26, 0.94); backdrop-filter: blur(18px);
+      border: 1px solid rgba(251, 191, 36, 0.35); color: #f8fafc;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.55);
+    }
+    #practice-lb-panel.is-open { display: flex; }
+    .lb-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; border-radius: 9px; background: rgba(255,255,255,0.06); font-size: 12px;
+    }
+    .lb-row.is-me { background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.42); }
+    .lb-rank { font-weight: 800; width: 26px; text-align: center; color: #fbbf24; }
+    .lb-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .lb-score { font-family: ui-monospace, monospace; font-weight: 700; color: #6ee7b7; }
+    .td-skill-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.4); color: #e0f2fe;
+      font-size: 11px; font-weight: 700;
+    }
+    .td-skill-pill.is-cd { background: rgba(148,163,184,0.16); border-color: rgba(148,163,184,0.3); color: #94a3b8; }
 
   </style>
   <!-- Tailwind utilities precompiled (v3.4.17) from the classes used in this file: replaces the runtime CDN compiler -->
@@ -12817,6 +12853,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         studioWrap.innerHTML = '';
         studioEl.classList.add('is-open');
         studioEl.setAttribute('aria-hidden', 'false');
+        if (typeof setPracticeLbVisible === 'function') setPracticeLbVisible(!!(page && page.app === 'practice'));
         // build the frame once the light has flooded the screen, so the transition stays smooth
         setTimeout(() => {
           if (!lifePage.open || !studioEl.classList.contains('is-open') || studioWrap.firstChild) return;
@@ -12839,6 +12876,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!studioEl.classList.contains('is-open')) return;
         studioEl.classList.remove('is-open');
         studioEl.setAttribute('aria-hidden', 'true');
+        if (typeof setPracticeLbVisible === 'function') setPracticeLbVisible(false);
         window.focus();
         // drop the frame after the closing animation so its 3D scene stops using the GPU
         setTimeout(() => { if (!studioEl.classList.contains('is-open')) studioWrap.innerHTML = ''; }, 800);
@@ -13687,15 +13725,36 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         l.lift = 5.2 * tree.scale; l.vy = 0; l.spin = (Math.random() - 0.5) * 9; l.bounced = false;
         logs.push(l);
       }
-      function shakeTree(tree) {
+      const TREE_MAX_DROPS = 5;
+      const TREE_REGEN_SEC = 10.0;
+      function shakeTree(tree, isFriend) {
+        if (!tree) return;
         tree.shake = 1;
-        if (typeof mpBroadcastTreeShake === 'function') mpBroadcastTreeShake(tree);
+        if (!isFriend && typeof mpBroadcastTreeShake === 'function') mpBroadcastTreeShake(tree);
+        if ((tree.regenTimer || 0) > 0) {
+          if (!isFriend && typeof heroBubble !== 'undefined') {
+            heroBubble.show(`這棵樹休息中（${Math.ceil(tree.regenTimer)}秒後回復）🌳`, 1.6);
+          }
+          return;
+        }
         tree.hits++;
-        if (tree.hits >= SHAKES_PER_LOG) { tree.hits = 0; dropLogFrom(tree); }
-        // Low chance to shake loose a squirrel's favorite acorn!
-        if (!(typeof isMiddleStudentOutfit === 'function' && isMiddleStudentOutfit())) {
-          const acornChance = (typeof pet !== 'undefined' && pet.mood <= 0) ? 0.32 : 0.22;
-          if (typeof dropAcornFrom === 'function' && Math.random() < acornChance) dropAcornFrom(tree);
+        if (tree.hits >= SHAKES_PER_LOG) {
+          tree.hits = 0;
+          dropLogFrom(tree);
+          tree.droppedCount = (tree.droppedCount || 0) + 1;
+          if (tree.droppedCount >= TREE_MAX_DROPS) {
+            tree.regenTimer = TREE_REGEN_SEC;
+            if (!isFriend && typeof heroBubble !== 'undefined') {
+              heroBubble.show('已搖出 5 個材料！10 秒後回復 🌳', 2.2);
+            }
+          }
+        }
+        // Acorn drop rate fixed at 10%
+        if (!isFriend && !(typeof isMiddleStudentOutfit === 'function' && isMiddleStudentOutfit())) {
+          if (typeof dropAcornFrom === 'function' && Math.random() < 0.10) dropAcornFrom(tree);
+        }
+        if (!isFriend && typeof notifyFriendsShakeTree === 'function') {
+          notifyFriendsShakeTree(tree);
         }
       }
       function nearestTree(maxDist) {
@@ -14841,14 +14900,39 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
         }
 
-        // Apply sprite UV frame & surface transform
+        // Apply sprite UV frame, multiplayer color/shade tint & surface transform
+        pet.frame = frame;
         if (pet.flip) { petTex.repeat.x = -1 / PET_FRAMES; petTex.offset.x = (frame + 1) / PET_FRAMES; }
         else { petTex.repeat.x = 1 / PET_FRAMES; petTex.offset.x = frame / PET_FRAMES; }
+        if (typeof getPetTintForId === 'function' && typeof mpState !== 'undefined' && mpState) {
+          const wantHex = getPetTintForId(mpState.myId, !!mpState.connected);
+          if (pet._lastTint !== wantHex) {
+            pet._lastTint = wantHex;
+            petSprite.material.color.setHex(wantHex);
+          }
+        }
         const ph = Math.max(groundHeight(pet.pos), 0);
         petSprite.position.copy(pet.pos).multiplyScalar(PLANET_R + ph + 0.02 + bob);
         petShadow.position.copy(pet.pos).multiplyScalar(PLANET_R + ph + 0.05);
         petShadow.quaternion.setFromUnitVectors(UP, pet.pos);
         petShadow.rotateX(-Math.PI / 2);
+
+        // Personal squirrel name tag: "xxx的松鼠"
+        if (typeof makeFriendNameSprite === 'function') {
+          const ownerName = (typeof mpState !== 'undefined' && mpState && mpState.myName) ? mpState.myName : '旅人';
+          const tagLabel = `${ownerName}的松鼠`;
+          if (!pet.nameTag) {
+            pet.nameTag = makeFriendNameSprite(tagLabel);
+            pet.nameTag.sp.scale.set(2.05, 0.50, 1);
+            planetScene.add(pet.nameTag.sp);
+            pet._lastTagLabel = tagLabel;
+          } else if (pet._lastTagLabel !== tagLabel) {
+            pet._lastTagLabel = tagLabel;
+            pet.nameTag.draw(tagLabel);
+          }
+          pet.nameTag.sp.visible = petSprite.visible && !coffeeBarOpen && !workshopOpen;
+          pet.nameTag.sp.position.copy(pet.pos).multiplyScalar(PLANET_R + ph + PET_HEIGHT + 0.28 + bob);
+        }
 
         // Heart mood badge above squirrel's head: hidden normally, smoothly appears when hero is nearby (or during mood change)
         const showHeart = distHero < 7.2 || pet.heartFlashT > 0 || petModalOpen;
@@ -14857,14 +14941,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         petMoodHeart.sprite.visible = petMoodHeart.mat.opacity > 0.02;
         if (petMoodHeart.sprite.visible) {
           petMoodHeart.updateValue(pet.mood);
-          petMoodHeart.sprite.position.copy(pet.pos).multiplyScalar(PLANET_R + ph + PET_HEIGHT + 0.62 + bob + Math.sin(elapsed * 3.2) * 0.04);
+          petMoodHeart.sprite.position.copy(pet.pos).multiplyScalar(PLANET_R + ph + PET_HEIGHT + 0.78 + bob + Math.sin(elapsed * 3.2) * 0.04);
         }
 
         // Floating speech bubbles (placed cleanly above the heart badge)
         if (petBubble.timer > 0) {
           petBubble.timer -= dt;
           if (petBubble.timer <= 0) petBubble.clear();
-          else petBubble.sprite.position.copy(pet.pos).multiplyScalar(PLANET_R + ph + PET_HEIGHT + (petMoodHeart.sprite.visible ? 1.52 : 0.72) + bob);
+          else petBubble.sprite.position.copy(pet.pos).multiplyScalar(PLANET_R + ph + PET_HEIGHT + (petMoodHeart.sprite.visible ? 1.65 : 0.92) + bob);
         }
         if (heroBubble.timer > 0) {
           heroBubble.timer -= dt;
@@ -15653,8 +15737,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function currentAction() {
         if (hero.mode !== 'walk' || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return null;
         if (carried) return { kind: 'place' };
-        const canSlash = (typeof isWarriorOutfit === 'function' ? isWarriorOutfit() : true) && !tdState.lost;
-        if (canSlash && tdState.active && tdState.crocs.some((c) => surfDist(hero.pos, c.pos) < (c.isBoss ? 4.4 : 3.4))) return { kind: 'slash' };
+        const hasSkill = (typeof hasOutfitTdSkill === 'function') ? hasOutfitTdSkill() : (typeof isWarriorOutfit === 'function' ? isWarriorOutfit() : true);
+        if (hasSkill && tdState.active && !tdState.lost && tdState.crocs.some((c) => surfDist(hero.pos, c.pos) < (c.isBoss ? 5.2 : 4.2))) return { kind: 'slash' };
         const log = nearestLog(1.9);
         if (log) return { kind: 'pick', log };
         if (mirrorSpot && surfDist(hero.pos, mirrorSpot.dir) < 3.1) return { kind: 'mirror' };
@@ -15666,7 +15750,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (cliffAhead()) return { kind: 'jump' };
         const tree = nearestTree(2.4);
         if (tree) return { kind: 'shake', tree };
-        if (canSlash && (tdState.active || (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()))) return { kind: 'slash' };
+        if (hasSkill && !tdState.lost && (tdState.active || (typeof isWarriorOutfit === 'function' && isWarriorOutfit() && typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()))) return { kind: 'slash' };
         return null;
       }
       function doAction() {
@@ -15690,6 +15774,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             settleLog(l);
             l.pop = 1;
             if (!l.isCustomCraft && typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
+            if (!l.isCustomCraft && typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
           } else {
             l.mode = carryMode;
             const res = computeLogPlacement(l.dir, l.fwd, l.mode, l);
@@ -15699,6 +15784,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             settleLog(l);
             l.pop = 1;
             if (typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
+            if (typeof recordHeroPlacedUnit === 'function') recordHeroPlacedUnit(l);
           }
         } else if (act.kind === 'mirror') {
           openMirrorModal();
@@ -15713,7 +15799,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } else if (act.kind === 'practice') {
           if (practiceSpot) openLifePage(practiceSpot.idx);
         } else if (act.kind === 'slash') {
-          performWarriorSlash();
+          if (typeof performOutfitPrimarySkill === 'function') performOutfitPrimarySkill();
+          else performWarriorSlash();
         } else if (act.kind === 'jump') {
           startDive();
         } else if (act.kind === 'pick') {
@@ -15869,6 +15956,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!inOceanView || lifePage.open || e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) && e.code === 'Space') { e.target.blur(); }
         if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) doAction(); }
+        else if (e.code === 'KeyF' && !e.repeat && !(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))) {
+          if (typeof performOutfitSpecialSkill === 'function' && performOutfitSpecialSkill()) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+          }
+        }
         else if ((e.code === 'Delete' || e.code === 'Backspace') && !e.repeat && carried) {
           e.preventDefault();
           const dead = carried;
@@ -15938,9 +16031,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       function updateWoodwork(dt, elapsed) {
         updateJelly(dt, elapsed);
-        // shaken trees settle down
+        // shaken trees settle down & tick 10s material regeneration
         for (let i = 0; i < shakeTrees.length; i++) {
           const t = shakeTrees[i];
+          if (t.regenTimer > 0) {
+            t.regenTimer = Math.max(0, t.regenTimer - dt);
+            if (t.regenTimer <= 0) t.droppedCount = 0;
+          }
           if (t.shake > 0 || t.attr.array[t.index] !== 0) {
             t.shake = Math.max(0, t.shake - dt * 1.5);
             t.attr.array[t.index] = t.shake * t.shake;
@@ -16038,7 +16135,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
         if (lighthouseSpot && lighthouseSpot.ring) lighthouseSpot.ring.material.opacity = 0.30 + 0.18 * Math.sin(elapsed * 2.5 + 0.6);
         if (practiceSpot && practiceSpot.ring) practiceSpot.ring.material.opacity = 0.30 + 0.18 * Math.sin(elapsed * 2.5 + 1.8);
-        const text = !act ? '' : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊放置作品'} · R 旋轉 90° · Del 清除` : carryingBlock ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊方格'} · R 換木紋（${MC_STYLE_NAMES[carried.blockStyle || 0]}）· Del 清除` : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? '空白鍵 拿起工坊作品' : act.log && act.log.isBlock ? `空白鍵 拿起木頭方塊（${MC_STYLE_NAMES[act.log.blockStyle || 0]}）` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? '空白鍵 揮劍斬擊鱷魚' : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'jump' ? '空白鍵 跳水' : `空白鍵 ${isMiddleStudentOutfit() ? '搖樹掉木頭方塊' : '搖樹'} ${'●'.repeat(act.tree.hits)}${'○'.repeat(SHAKES_PER_LOG - act.tree.hits)}`;
+        const skillHint = (typeof getOutfitSkillPrompt === 'function') ? getOutfitSkillPrompt() : '空白鍵 揮劍斬擊鱷魚';
+        const treeShakeHint = (act && act.kind === 'shake' && act.tree)
+          ? ((act.tree.regenTimer || 0) > 0
+            ? `🌳 樹木回復中（${Math.ceil(act.tree.regenTimer)} 秒）`
+            : `空白鍵 ${isMiddleStudentOutfit() ? '搖樹掉木方塊' : '搖樹'} ${'●'.repeat(act.tree.hits)}${'○'.repeat(SHAKES_PER_LOG - act.tree.hits)}（剩 ${Math.max(0, TREE_MAX_DROPS - (act.tree.droppedCount || 0))}/${TREE_MAX_DROPS}）`)
+          : '';
+        const text = !act ? '' : act.kind === 'place' ? (carryingCraft ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊放置作品'} · R 旋轉 90° · Del 清除` : carryingBlock ? `空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : '自動對齊方格'} · R 換木紋（${MC_STYLE_NAMES[carried.blockStyle || 0]}）· Del 清除` : `空白鍵 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? '空白鍵 拿起工坊作品' : act.log && act.log.isBlock ? `空白鍵 拿起木頭方塊（${MC_STYLE_NAMES[act.log.blockStyle || 0]}）` : '空白鍵 拿起木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
         if (text !== actionText) {
           actionText = text;
           if (text) actionEl.textContent = text;
@@ -17574,39 +17677,101 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         friendSay(f, kind === 'lily' ? '幫你種百合花!' : (kind === 'sunflower' ? '種太陽花!' : '種朵花給你!'), 2.2);
       }
 
-      const _frVecA = new THREE.Vector3(), _frVecB = new THREE.Vector3(), _frRight = new THREE.Vector3();
-      function updateSchoolFriends(dt, elapsed) {
-        if (!dt) return;
-        // Guests do not spawn or simulate local school friends; they see Master's synced friends
-        if (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()) {
-          for (let i = 0; i < schoolFriends.length; i++) {
-            const f = schoolFriends[i];
-            f.sp.visible = false;
-            f.tag.sp.visible = false;
-            if (f.carriedLog) {
-              f.carriedLog.state = 'ground';
-              f.carriedLog.claimedBy = null;
-              settleLog(f.carriedLog);
-              f.carriedLog = null;
+      const lastHeroPlacedUnit = { isBlock: true, gx: 0, gz: 0, dir: new THREE.Vector3(), fwd: new THREE.Vector3(1, 0, 0), mode: 0, ts: 0 };
+      function recordHeroPlacedUnit(l) {
+        if (!l || l.isCustomCraft) return;
+        lastHeroPlacedUnit.isBlock = !!l.isBlock;
+        lastHeroPlacedUnit.gx = l.gx || 0;
+        lastHeroPlacedUnit.gz = l.gz || 0;
+        lastHeroPlacedUnit.dir.copy(l.dir);
+        if (l.fwd) lastHeroPlacedUnit.fwd.copy(l.fwd);
+        lastHeroPlacedUnit.mode = l.mode || 0;
+        lastHeroPlacedUnit.ts = performance.now();
+      }
+      function getPlacedUnitStackCount() {
+        if (!lastHeroPlacedUnit.ts) return 99;
+        let count = 0;
+        if (lastHeroPlacedUnit.isBlock) {
+          for (let i = 0; i < logs.length; i++) {
+            const x = logs[i];
+            if (x.state === 'ground' && x.isBlock && !x.isCustomCraft && x.gx === lastHeroPlacedUnit.gx && x.gz === lastHeroPlacedUnit.gz) count++;
+          }
+        } else {
+          for (let i = 0; i < logs.length; i++) {
+            const x = logs[i];
+            if (x.state === 'ground' && !x.isBlock && !x.isCustomCraft && surfDist(x.dir, lastHeroPlacedUnit.dir) < 0.7) count++;
+          }
+        }
+        return count;
+      }
+      function ensureAllSchoolFriendsNearHero() {
+        for (let i = 0; i < SCHOOL_FRIEND_DEFS.length; i++) {
+          const def = SCHOOL_FRIEND_DEFS[i];
+          if (!schoolFriends.some((f) => f.id === def.id)) {
+            const nf = spawnSchoolFriend(def);
+            if (nf) {
+              nf.pos.copy(hero.pos);
+              nf.state = 'follow';
             }
           }
-          return;
         }
+      }
+      function notifyFriendsShakeTree(tree) {
+        if (!isMiddleStudentOutfit() || !tree) return;
+        ensureAllSchoolFriendsNearHero();
+        for (let i = 0; i < schoolFriends.length; i++) {
+          const f = schoolFriends[i];
+          if (f.state === 'tdAttack' || f.state === 'carryWood') continue;
+          f.targetTree = tree;
+          f.shakeLeft = 2;
+          f.shakeCd = 0.25 + i * 0.14;
+          f.state = 'shakeTree';
+          friendSay(f, '一起搖樹! 🌳', 1.8);
+        }
+      }
+      function commandFriendsAttack() {
+        ensureAllSchoolFriendsNearHero();
+        for (let i = 0; i < schoolFriends.length; i++) {
+          const f = schoolFriends[i];
+          if (f.carriedLog) {
+            f.carriedLog.state = 'ground';
+            f.carriedLog.claimedBy = null;
+            settleLog(f.carriedLog);
+            f.carriedLog = null;
+          }
+          if (f.targetLog && f.targetLog.claimedBy === f.id) f.targetLog.claimedBy = null;
+          f.targetLog = null;
+          f.attacksLeft = 3;
+          f.atkCd = 0;
+          f.state = 'tdAttack';
+          friendSay(f, '收到！3連擊! ⚔️', 2.0);
+        }
+      }
+
+      const _frVecA = new THREE.Vector3(), _frVecB = new THREE.Vector3(), _frRight = new THREE.Vector3();
+      const _frFollow = new THREE.Vector3(), _frSide = new THREE.Vector3();
+      function updateSchoolFriends(dt, elapsed) {
+        if (!dt) return;
         const studentOn = isMiddleStudentOutfit();
-        // Spawn the 3 school friends randomly out of the school when wearing Middle Schooler outfit!
+        // Spawn the 3 school friends right behind the player when wearing Middle Schooler outfit!
         if (studentOn) {
           schoolFriendElapsed += dt;
           for (let i = 0; i < SCHOOL_FRIEND_DEFS.length; i++) {
             const def = SCHOOL_FRIEND_DEFS[i];
-            if (schoolFriendElapsed >= def.delay && !schoolFriends.some((f) => f.id === def.id)) {
-              spawnSchoolFriend(def);
+            if (schoolFriendElapsed >= (0.4 + i * 0.5) && !schoolFriends.some((f) => f.id === def.id)) {
+              const nf = spawnSchoolFriend(def);
+              if (nf) {
+                nf.pos.copy(hero.pos);
+                nf.state = 'follow';
+              }
             }
           }
         }
+        const stackCountNow = getPlacedUnitStackCount();
         for (let i = 0; i < schoolFriends.length; i++) {
           const f = schoolFriends[i];
           f.sp.visible = studentOn;
-          f.tag.sp.visible = studentOn && (f.tagTimer > 0 || surfDist(f.pos, hero.pos) < 8.5);
+          f.tag.sp.visible = studentOn && (f.tagTimer > 0 || surfDist(f.pos, hero.pos) < 10.5);
           if (!studentOn) {
             if (f.carriedLog) {
               f.carriedLog.state = 'ground';
@@ -17623,56 +17788,111 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
 
           let moving = false;
-          const speed = f.state === 'carryWood' ? 3.35 : 3.85;
+          let speed = f.state === 'tdAttack' ? 6.8 : (f.state === 'carryWood' ? 4.2 : 4.8);
 
-          if (f.waitT > 0) {
-            f.waitT -= dt;
-          } else if (f.state === 'toMainland') {
-            moving = true;
-            if (surfDist(f.pos, f.targetDir) < 2.5) {
-              f.state = 'wander';
-              f.waitT = 0.6;
-              pickFriendLandSpot(f.targetDir);
+          if (f.state === 'tdAttack') {
+            if (f.atkCd > 0) f.atkCd = Math.max(0, f.atkCd - dt);
+            let bestC = null, bestD = 999;
+            if (typeof tdState !== 'undefined' && tdState.active) {
+              for (let ci = 0; ci < tdState.crocs.length; ci++) {
+                const c = tdState.crocs[ci];
+                if (c.phase !== 'island' || c.hp <= 0) continue;
+                const d = surfDist(f.pos, c.pos);
+                if (d < bestD) { bestD = d; bestC = c; }
+              }
+            }
+            if (!bestC || (f.attacksLeft || 0) <= 0) {
+              f.state = 'follow';
+              f.attacksLeft = 0;
+            } else {
+              f.targetDir.copy(bestC.pos);
+              const reach = bestC.isBoss ? 3.2 : 2.15;
+              if (bestD > reach) {
+                moving = true;
+              } else if (f.atkCd <= 0) {
+                f.atkCd = 0.34;
+                f.attacksLeft = (f.attacksLeft || 1) - 1;
+                const hitDmg = 26 + (typeof getPracticeAtkBonus === 'function' ? getPracticeAtkBonus() : 0);
+                if (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()) {
+                  if (typeof mpSendTdHit === 'function' && bestC.cid) mpSendTdHit(bestC.cid, hitDmg, '#fbbf24');
+                  const wp = bestC.mesh.root.position.clone().addScaledVector(bestC.pos, bestC.isBoss ? 2.4 : 1.35);
+                  if (typeof spawnDamagePop === 'function') spawnDamagePop(wp, `-${Math.round(hitDmg)}`, '#fbbf24');
+                } else if (typeof damageCrocodile === 'function') {
+                  damageCrocodile(bestC, hitDmg, '#fbbf24');
+                }
+                if (typeof spawnSkillRingFx === 'function') spawnSkillRingFx(bestC.pos, 0xfbbf24, 0.4, 1.5, 0.22);
+                if (f.attacksLeft <= 0) {
+                  f.state = 'follow';
+                  friendSay(f, '打完收工!', 1.5);
+                }
+              }
+            }
+          } else if (f.state === 'shakeTree') {
+            const tr = f.targetTree;
+            if (!tr || (tr.regenTimer || 0) > 0 || (f.shakeLeft || 0) <= 0) {
+              f.targetTree = null;
+              f.state = 'follow';
+            } else {
+              f.targetDir.copy(tr.dir);
+              const dTree = surfDist(f.pos, tr.dir);
+              if (dTree > 2.2) {
+                moving = true;
+              } else {
+                f.shakeCd = (f.shakeCd || 0) - dt;
+                if (f.shakeCd <= 0) {
+                  f.shakeCd = 0.42;
+                  f.shakeLeft--;
+                  shakeTree(tr, true);
+                  if (f.shakeLeft <= 0 || (tr.regenTimer || 0) > 0) {
+                    f.targetTree = null;
+                    f.state = 'follow';
+                  }
+                }
+              }
             }
           } else if (f.state === 'seekWood') {
             const l = f.targetLog;
-            if (!l || l.state !== 'ground' || l.organized || l.isCustomCraft) {
+            if (!l || l.state !== 'ground' || l.organized || l.isCustomCraft || stackCountNow >= 4) {
               if (l && l.claimedBy === f.id) l.claimedBy = null;
               f.targetLog = null;
-              f.state = 'wander';
-              pickFriendLandSpot(f.targetDir);
+              f.state = 'follow';
             } else {
               f.targetDir.copy(l.dir);
               moving = true;
               if (surfDist(f.pos, l.dir) < 1.35) {
-                // Pick up the shaken log/block!
                 f.carriedLog = l;
                 f.targetLog = null;
                 l.state = 'friendCarried';
-                // Choose neat organized grid cell near the clearing depot
-                const gxBase = Math.round(f.depotOff[0] / MC_SIZE) + (f.organizeIdx % 3);
-                const gzBase = Math.round(f.depotOff[1] / MC_SIZE) + Math.floor((f.organizeIdx % 9) / 3);
-                f.organizeIdx++;
-                mcGridToDir(gxBase, gzBase, f.targetDir);
-                if (groundHeight(f.targetDir) < 0.25) pickFriendLandSpot(f.targetDir);
+                if (!l.isCustomCraft && l.uid && typeof mpBroadcastWoodRemove === 'function') mpBroadcastWoodRemove(l.uid);
+                f.targetDir.copy(lastHeroPlacedUnit.dir);
                 f.state = 'carryWood';
-                friendSay(f, l.isBlock ? '幫你搬方塊!' : '幫你整理木頭!', 2.0);
+                friendSay(f, '幫你疊上去!', 1.8);
               }
             }
           } else if (f.state === 'carryWood') {
             const l = f.carriedLog;
             if (!l) {
-              f.state = 'wander';
+              f.state = 'follow';
             } else {
+              f.targetDir.copy(lastHeroPlacedUnit.dir);
               moving = true;
-              if (surfDist(f.pos, f.targetDir) < 1.25) {
-                if (l.isBlock) {
-                  const res = computeBlockPlacement(l.dir, l, f.targetDir);
-                  l.gx = res.gx; l.gz = res.gz; l.layer = res.layer; l.r0 = res.r0; l.r1 = res.r1; l.base = res.base;
+              if (surfDist(f.pos, f.targetDir) < 1.35) {
+                const curStack = getPlacedUnitStackCount();
+                if (l.isBlock && lastHeroPlacedUnit.isBlock && curStack < 4) {
+                  const res = computeBlockPlacement(l.dir, l, lastHeroPlacedUnit.dir);
+                  l.gx = lastHeroPlacedUnit.gx;
+                  l.gz = lastHeroPlacedUnit.gz;
+                  l.layer = Math.min(3, curStack);
+                  mcGridToDir(l.gx, l.gz, l.dir);
+                  const groundR = PLANET_R + Math.max(groundHeight(l.dir), 0);
+                  l.base = l.layer * MC_SIZE;
+                  l.r0 = groundR + l.base;
+                  l.r1 = l.r0 + MC_SIZE;
+                  if (res) { /* snapped directly onto hero's unit */ }
                 } else {
-                  l.dir.copy(f.targetDir);
-                  l.mode = 0;
-                  l.base = stackBase(l.dir, l, f.fwd, 0);
+                  l.dir.copy(lastHeroPlacedUnit.dir);
+                  l.mode = lastHeroPlacedUnit.mode || 0;
+                  l.base = stackBase(l.dir, l, lastHeroPlacedUnit.fwd || f.fwd, l.mode);
                 }
                 l.state = 'ground';
                 l.organized = true;
@@ -17681,44 +17901,45 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                 l.pop = 1;
                 if (!l.isCustomCraft && typeof mpBroadcastWoodUpsert === 'function') mpBroadcastWoodUpsert(l);
                 f.carriedLog = null;
-                f.state = 'wander';
-                f.waitT = 1.2;
-                pickFriendLandSpot(f.targetDir);
-                friendSay(f, '疊整齊囉!', 2.0);
+                f.state = 'follow';
+                friendSay(f, l.isBlock ? `疊好第 ${l.layer + 1} 層!` : '疊上去囉!', 2.0);
               }
-            }
-          } else if (f.state === 'plantFlower') {
-            moving = true;
-            if (surfDist(f.pos, f.targetDir) < 1.2) {
-              friendPlantRandomFlower(f);
-              f.state = 'wander';
-              f.waitT = 2.0 + Math.random() * 1.8;
-              pickFriendLandSpot(f.targetDir);
             }
           } else {
-            // 'wander': first check if any shaken wood needs organizing!
-            let loose = null;
-            for (let li = 0; li < logs.length; li++) {
-              const lg = logs[li];
-              if (lg.state === 'ground' && !lg.isCustomCraft && !lg.organized && !lg.claimedBy) {
-                loose = lg; break;
+            // Default 'follow': check if loose materials can be stacked onto player's last placed unit (up to 4 layers!)
+            let pickedWood = false;
+            if (lastHeroPlacedUnit.ts > 0 && stackCountNow < 4) {
+              let loose = null;
+              for (let li = 0; li < logs.length; li++) {
+                const lg = logs[li];
+                if (lg.state === 'ground' && !lg.isCustomCraft && !lg.organized && !lg.claimedBy && (!!lg.isBlock === !!lastHeroPlacedUnit.isBlock)) {
+                  loose = lg; break;
+                }
+              }
+              if (loose) {
+                loose.claimedBy = f.id;
+                f.targetLog = loose;
+                f.targetDir.copy(loose.dir);
+                f.state = 'seekWood';
+                pickedWood = true;
               }
             }
-            if (loose) {
-              loose.claimedBy = f.id;
-              f.targetLog = loose;
-              f.targetDir.copy(loose.dir);
-              f.state = 'seekWood';
-            } else {
-              moving = true;
-              if (surfDist(f.pos, f.targetDir) < 1.5) {
-                if (Math.random() < 0.62 && flowerSpots.length < 76) {
-                  f.state = 'plantFlower';
-                  pickFriendLandSpot(f.targetDir);
-                } else {
-                  f.waitT = 1.5 + Math.random() * 2.0;
-                  pickFriendLandSpot(f.targetDir);
-                }
+            if (!pickedWood) {
+              // Follow right behind hero in neat 3-person formation!
+              _frSide.crossVectors(hero.pos, hero.fwd);
+              if (_frSide.lengthSq() < 1e-6) _frSide.set(1, 0, 0);
+              else _frSide.normalize();
+              const backDist = (i === 1 ? 2.4 : 2.15) / PLANET_R;
+              const sideOff = (i - 1) * (1.35 / PLANET_R);
+              _frFollow.copy(hero.pos)
+                .addScaledVector(hero.fwd, -backDist)
+                .addScaledVector(_frSide, sideOff)
+                .normalize();
+              f.targetDir.copy(_frFollow);
+              const dFollow = surfDist(f.pos, _frFollow);
+              if (dFollow > 0.75) {
+                moving = true;
+                if (dFollow > 7.5) speed = 7.4; // catch up briskly if hero ran far ahead
               }
             }
           }
@@ -17919,7 +18140,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         <div class="mp-status" id="mp-status-txt">目前為單人體驗；可隨時進入 24hr 官方唯一空間，或建立全新個人房間！</div>
       `;
       document.body.appendChild(mpPanel);
-      mpPanel.querySelector('#mp-name-in').value = mpState.myName;
+      const mpNameInput = mpPanel.querySelector('#mp-name-in');
+      mpNameInput.value = mpState.myName;
+      mpNameInput.addEventListener('input', () => {
+        mpState.myName = (mpNameInput.value || '旅人').trim() || '旅人';
+        try { localStorage.setItem('jc_mp_name', mpState.myName); } catch (_) {}
+        if (typeof renderPracticeLeaderboard === 'function') renderPracticeLeaderboard();
+      });
       mpPanel.querySelector('#mp-ws-url-in').value = mpState.wsUrl;
 
       const mpChatWrap = document.createElement('div');
@@ -18008,10 +18235,40 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return found && found.img ? found.img : document.getElementById('img-hero');
       }
 
+      // Deterministic individual color & shade variation for pet squirrels in multiplayer
+      const PET_MP_TINTS = [
+        0xfff2d6, // light cream gold
+        0xffd2a6, // warm apricot
+        0xf5b982, // honey caramel
+        0xe89b6c, // cinnamon amber
+        0xd97d54, // russet orange-brown
+        0xc48b63, // medium chestnut
+        0xa86f4c, // deep walnut
+        0x8c5b3e, // dark espresso
+        0xe5d0c0, // silver-beige light
+        0xc9b4a8, // misty taupe
+        0xf7c6d0, // soft sakura-cream
+        0xd4e2c8  // pale sage-cream
+      ];
+      function getPetTintForId(playerId, isOnline) {
+        if (!isOnline) return 0xffffff;
+        const s = String(playerId || 'p');
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return PET_MP_TINTS[(h >>> 0) % PET_MP_TINTS.length];
+      }
+
       function ensureRemotePlayer(peerId, name, outfitId) {
         let r = mpState.remotes.get(peerId);
         if (r) {
-          if (name && r.name !== name) { r.name = name; if (r.tagTimer <= 0) r.tag.draw(r.name); }
+          if (name && r.name !== name) {
+            r.name = name;
+            if (r.tagTimer <= 0) r.tag.draw(r.name);
+            if (r.petTag) r.petTag.draw(`${r.name}的松鼠`);
+          }
           if (outfitId && r.outfitId !== outfitId) {
             r.outfitId = outfitId;
             const img = getOutfitImgById(outfitId);
@@ -18039,6 +18296,31 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const tag = makeFriendNameSprite(name || '朋友');
         planetScene.add(tag.sp);
 
+        // Remote player's personal pet squirrel with individual color & shade variation + "xxx的松鼠" tag
+        const petTint = getPetTintForId(peerId, true);
+        const pTex = new THREE.Texture(petImg);
+        pTex.magFilter = THREE.NearestFilter;
+        pTex.minFilter = THREE.LinearFilter;
+        pTex.generateMipmaps = false;
+        pTex.repeat.set(1 / PET_FRAMES, 1);
+        pTex.offset.set(0, 0);
+        if (petImg && petImg.complete && petImg.naturalWidth > 0) pTex.needsUpdate = true;
+        else if (petImg) petImg.addEventListener('load', () => { pTex.needsUpdate = true; }, { once: true });
+        const petSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: pTex, color: petTint, alphaTest: 0.5, transparent: false, fog: false }));
+        petSp.center.set(0.5, 0.02);
+        petSp.scale.set(PET_HEIGHT, PET_HEIGHT, 1);
+        petSp.renderOrder = 3;
+        planetScene.add(petSp);
+        const rPetShadow = new THREE.Mesh(
+          new THREE.CircleGeometry(0.42, 16),
+          new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false, fog: false })
+        );
+        rPetShadow.renderOrder = 2;
+        planetScene.add(rPetShadow);
+        const petTag = makeFriendNameSprite(`${name || '朋友'}的松鼠`);
+        petTag.sp.scale.set(2.0, 0.48, 1);
+        planetScene.add(petTag.sp);
+
         r = {
           id: peerId,
           name: name || '朋友',
@@ -18053,7 +18335,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           sp,
           tex,
           tag,
-          tagTimer: 0
+          tagTimer: 0,
+          petPos: CONTINENT_DIR.clone(),
+          petTargetPos: CONTINENT_DIR.clone(),
+          petFrame: 0,
+          petFlip: false,
+          petColor: petTint,
+          petSp,
+          petTex: pTex,
+          petShadow: rPetShadow,
+          petTag
         };
         mpState.remotes.set(peerId, r);
         syncMpUI();
@@ -18065,6 +18356,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!r) return;
         planetScene.remove(r.sp);
         planetScene.remove(r.tag.sp);
+        if (r.petSp) planetScene.remove(r.petSp);
+        if (r.petShadow) planetScene.remove(r.petShadow);
+        if (r.petTag) planetScene.remove(r.petTag.sp);
         mpState.remotes.delete(peerId);
         syncMpUI();
       }
@@ -18174,13 +18468,29 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         mpFlushStateNow(true);
       }
 
-      function mpSendTdHit(cid, dmg, popColor) {
-        if (!mpState.connected || !cid) return;
-        mpSendRaw({ type: 'tdHit', from: mpState.myId, cid, dmg, popColor });
+      function mpSendTdHit(cid, dmg, popColor, opts) {
+        if (!mpState || !mpState.connected || !cid) return;
+        const o = opts || {};
+        mpSendRaw({
+          type: 'tdHit',
+          from: mpState.myId,
+          cid,
+          dmg: dmg || 0,
+          slow: o.slow || 0,
+          blind: o.blind || 0,
+          push: o.push || 0,
+          p: o.p || [hero.pos.x, hero.pos.y, hero.pos.z],
+          popColor
+        });
+      }
+
+      function mpBroadcastSkillFx(payload) {
+        if (!mpState || !mpState.connected || !payload) return;
+        mpSendRaw({ type: 'skillFx', from: mpState.myId, ...payload });
       }
 
       function mpBroadcastTdSync(forceInactive) {
-        if (!mpState.connected || !isWorldMaster()) return;
+        if (!mpState || !mpState.connected || !isWorldMaster()) return;
         if (forceInactive || !tdState.active) {
           mpSendRaw({ type: 'tdSync', from: mpState.myId, active: false, wave: 0, rem: 0, crocs: [] });
           return;
@@ -18208,7 +18518,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       function mpFlushStateNow(isSlashing) {
-        if (!mpState.connected) return;
+        if (!mpState || !mpState.connected) return;
         const outfit = (HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id) || 'photographer';
         mpSendRaw({
           type: 'state',
@@ -18218,7 +18528,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           p: [hero.pos.x, hero.pos.y, hero.pos.z],
           f: [hero.fwd.x, hero.fwd.y, hero.fwd.z],
           mv: hero.animT > 0 && heldKeys.size > 0,
-          sl: !!(isSlashing || (typeof tdState !== 'undefined' && tdState.slashAnimT > 0))
+          sl: !!(isSlashing || (typeof tdState !== 'undefined' && tdState.slashAnimT > 0)),
+          pp: [pet.pos.x, pet.pos.y, pet.pos.z],
+          pf: pet.frame || 0,
+          pfl: pet.flip ? 1 : 0,
+          pc: getPetTintForId(mpState.myId, true)
         });
       }
 
@@ -18496,11 +18810,20 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (Array.isArray(msg.f) && msg.f.length === 3) r.targetFwd.set(msg.f[0], msg.f[1], msg.f[2]).normalize();
           r.moving = !!msg.mv;
           if (msg.sl) r.slashT = 0.28;
+          if (Array.isArray(msg.pp) && msg.pp.length === 3) r.petTargetPos.set(msg.pp[0], msg.pp[1], msg.pp[2]).normalize();
+          if (typeof msg.pf === 'number') r.petFrame = msg.pf | 0;
+          if (msg.pfl != null) r.petFlip = !!msg.pfl;
+          if (typeof msg.pc === 'number' && msg.pc !== r.petColor && r.petSp) {
+            r.petColor = msg.pc;
+            r.petSp.material.color.setHex(msg.pc);
+          }
         } else if (msg.type === 'chat') {
           const r = ensureRemotePlayer(pid, msg.name, msg.outfit);
           r.tag.draw(`${r.name}: ${msg.text}`);
           r.tagTimer = 3.6;
           appendMpChat(r.name, msg.text);
+        } else if (msg.type === 'leaderboard' && Array.isArray(msg.list)) {
+          if (typeof applyPracticeLeaderboard === 'function') applyPracticeLeaderboard(msg.list);
         } else if (msg.type === 'woodUpsert' || msg.type === 'block') {
           applyRemoteWoodUpsert(msg);
         } else if (msg.type === 'woodRemove') {
@@ -18523,12 +18846,33 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } else if (msg.type === 'tdHit' && typeof msg.cid === 'string') {
           if (isWorldMaster() && tdState.active) {
             const c = tdState.crocs.find((x) => x.cid === msg.cid);
-            if (c) damageCrocodile(c, Math.min(250, Math.max(1, Number(msg.dmg) || 28)), msg.popColor || '#38bdf8');
+            if (c) {
+              const dmg = Math.min(250, Math.max(0, Number(msg.dmg) || 0));
+              if (dmg > 0) damageCrocodile(c, dmg, msg.popColor || '#38bdf8');
+              if (msg.slow > 0) c.slowT = Math.max(c.slowT || 0, Math.min(5, Number(msg.slow)));
+              if (msg.blind > 0) {
+                c.blindT = Math.max(c.blindT || 0, Math.min(5, Number(msg.blind)));
+                spawnDamagePop(c.mesh.root.position.clone().addScaledVector(c.pos, c.isBoss ? 2.5 : 1.5), '🎨 失明!', '#ec4899');
+              }
+              if (msg.push > 0 && Array.isArray(msg.p) && msg.p.length === 3 && c.phase === 'island') {
+                const src = new THREE.Vector3(msg.p[0], msg.p[1], msg.p[2]).normalize();
+                const away = c.pos.clone().sub(src);
+                away.addScaledVector(c.pos, -away.dot(c.pos));
+                if (away.lengthSq() > 1e-6) {
+                  away.normalize();
+                  const pushA = Math.min(3.5, Number(msg.push)) / PLANET_R;
+                  const pushed = c.pos.clone().multiplyScalar(Math.cos(pushA)).addScaledVector(away, Math.sin(pushA)).normalize();
+                  if (groundHeight(pushed) > 0.05) c.pos.copy(pushed);
+                }
+              }
+            }
           }
         } else if (msg.type === 'slashFx' && Array.isArray(msg.p) && msg.p.length === 3) {
           spawnRemoteSlashRing(new THREE.Vector3(msg.p[0], msg.p[1], msg.p[2]).normalize());
           const r = mpState.remotes.get(pid);
           if (r) r.slashT = 0.28;
+        } else if (msg.type === 'skillFx' && typeof msg.sk === 'string') {
+          if (typeof applyRemoteSkillFx === 'function') applyRemoteSkillFx(msg);
         } else if (msg.type === 'friendsSync') {
           applyRemoteFriendsSync(msg);
         } else if (msg.type === 'leader') {
@@ -18557,7 +18901,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                 r.pos.set(pl.p[0], pl.p[1], pl.p[2]).normalize();
                 r.targetPos.copy(r.pos);
               }
+              if (Array.isArray(pl.pp) && pl.pp.length === 3) {
+                r.petPos.set(pl.pp[0], pl.pp[1], pl.pp[2]).normalize();
+                r.petTargetPos.copy(r.petPos);
+              }
+              if (typeof pl.pc === 'number' && r.petSp) {
+                r.petColor = pl.pc;
+                r.petSp.material.color.setHex(pl.pc);
+              }
             });
+          }
+          if (Array.isArray(msg.leaderboard) && typeof applyPracticeLeaderboard === 'function') {
+            applyPracticeLeaderboard(msg.leaderboard);
           }
           if (Array.isArray(msg.woods)) msg.woods.forEach(applyRemoteWoodUpsert);
           if (Array.isArray(msg.blocks)) msg.blocks.forEach((b) => applyRemoteWoodUpsert({ ...b, isBlock: true }));
@@ -19023,6 +19378,30 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             r.tex.repeat.x = flipX ? -1 / HERO_FRAMES : 1 / HERO_FRAMES;
             r.tex.offset.x = flipX ? (frame + 1) / HERO_FRAMES : frame / HERO_FRAMES;
           }
+
+          // Smoothly interpolate & render remote player's personal pet squirrel!
+          if (r.petSp && r.petTex) {
+            r.petPos.lerp(r.petTargetPos, smoothK).normalize();
+            const rph = Math.max(groundHeight(r.petPos), 0.04);
+            const pFrame = r.petFrame || 0;
+            const pBob = (pFrame >= 1 && pFrame <= 6) ? Math.abs(Math.sin(elapsed * 12)) * 0.10 : 0;
+            r.petSp.position.copy(r.petPos).multiplyScalar(PLANET_R + rph + 0.02 + pBob);
+            if (r.petShadow) {
+              r.petShadow.position.copy(r.petPos).multiplyScalar(PLANET_R + rph + 0.05);
+              r.petShadow.quaternion.setFromUnitVectors(UP, r.petPos);
+              r.petShadow.rotateX(-Math.PI / 2);
+            }
+            if (r.petTag) {
+              r.petTag.sp.position.copy(r.petPos).multiplyScalar(PLANET_R + rph + PET_HEIGHT + 0.28 + pBob);
+            }
+            if (r.petFlip) {
+              r.petTex.repeat.x = -1 / PET_FRAMES;
+              r.petTex.offset.x = (pFrame + 1) / PET_FRAMES;
+            } else {
+              r.petTex.repeat.x = 1 / PET_FRAMES;
+              r.petTex.offset.x = pFrame / PET_FRAMES;
+            }
+          }
         });
 
         // Smoothly interpolate Master's synced School Friends for Guests
@@ -19277,6 +19656,139 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       try { practiceBestWave = parseInt(localStorage.getItem('jc_practice_best_wave') || '0', 10) || 0; } catch (_) {}
       function getPracticeAtkBonus() { return Math.floor(practiceBestWave / 10); }
       function getWarriorAttackPower() { return 28 + getPracticeAtkBonus(); }
+
+      // ---- Practice Range Leaderboard (練習場最高成績天梯榜) ----
+      let practiceLeaderboard = [];
+      try {
+        const savedLb = JSON.parse(localStorage.getItem('jc_practice_lb_v1') || '[]');
+        if (Array.isArray(savedLb)) practiceLeaderboard = savedLb;
+      } catch (_) {}
+
+      const practiceLbWrap = document.createElement('div');
+      practiceLbWrap.id = 'practice-lb-wrap';
+      practiceLbWrap.innerHTML = `
+        <button id="practice-lb-btn" type="button">🏆 練習場天梯榜</button>
+        <div id="practice-lb-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:13px;font-weight:800;color:#fde68a;">🏆 練習場天梯榜</span>
+            <button id="practice-lb-close" type="button" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer;">✕</button>
+          </div>
+          <div id="practice-lb-me" style="font-size:11px;color:#7dd3fc;">你的最高紀錄：Wave 0（+0 攻擊力）</div>
+          <div id="practice-lb-list" style="display:flex;flex-direction:column;gap:5px;"></div>
+        </div>
+      `;
+      document.body.appendChild(practiceLbWrap);
+
+      function getPracticeHttpBase() {
+        const wsBase = (typeof mpState !== 'undefined' && mpState && mpState.wsUrl) ? mpState.wsUrl : 'wss://jc-io1.fatfudo.workers.dev';
+        return wsBase.replace(/\/+$/, '').replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:');
+      }
+      function renderPracticeLeaderboard() {
+        const myName = (typeof mpState !== 'undefined' && mpState && mpState.myName) ? mpState.myName : '旅人';
+        const meEl = practiceLbWrap.querySelector('#practice-lb-me');
+        if (meEl) meEl.textContent = `${myName} 最高紀錄：Wave ${practiceBestWave}（+${getPracticeAtkBonus()} 攻擊力）`;
+        const listEl = practiceLbWrap.querySelector('#practice-lb-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        if (!practiceLeaderboard.length) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'font-size:11.5px;color:#94a3b8;padding:8px 4px;text-align:center;';
+          empty.textContent = '尚無上榜紀錄，快去練習場挑戰吧！';
+          listEl.appendChild(empty);
+          return;
+        }
+        const medals = ['🥇', '🥈', '🥉'];
+        practiceLeaderboard.slice(0, 20).forEach((entry, idx) => {
+          const row = document.createElement('div');
+          const isMe = (entry.name || '').toLowerCase() === myName.toLowerCase();
+          row.className = 'lb-row' + (isMe ? ' is-me' : '');
+          const rk = document.createElement('span');
+          rk.className = 'lb-rank';
+          rk.textContent = medals[idx] || String(idx + 1);
+          const nm = document.createElement('span');
+          nm.className = 'lb-name';
+          nm.textContent = entry.name || '旅人';
+          const sc = document.createElement('span');
+          sc.className = 'lb-score';
+          sc.textContent = `Wave ${entry.score || 0}`;
+          row.append(rk, nm, sc);
+          listEl.appendChild(row);
+        });
+      }
+      function applyPracticeLeaderboard(list) {
+        if (!Array.isArray(list)) return;
+        practiceLeaderboard = list.slice(0, 30).sort((a, b) => (b.score - a.score) || ((a.ts || 0) - (b.ts || 0)));
+        try { localStorage.setItem('jc_practice_lb_v1', JSON.stringify(practiceLeaderboard)); } catch (_) {}
+        renderPracticeLeaderboard();
+      }
+      function fetchPracticeLeaderboard() {
+        fetch(getPracticeHttpBase() + '/leaderboard')
+          .then((r) => r.ok ? r.json() : null)
+          .then((d) => { if (d && Array.isArray(d.list)) applyPracticeLeaderboard(d.list); })
+          .catch(() => renderPracticeLeaderboard());
+      }
+      function submitPracticeScore(score) {
+        const s = Math.floor(Number(score) || 0);
+        if (s <= 0) return;
+        const myName = (typeof mpState !== 'undefined' && mpState && mpState.myName) ? mpState.myName : '旅人';
+        // Optimistically merge locally
+        const merged = practiceLeaderboard.slice();
+        const key = myName.toLowerCase();
+        const idx = merged.findIndex((e) => (e.name || '').toLowerCase() === key);
+        if (idx >= 0) {
+          if (s > (merged[idx].score || 0)) merged[idx] = { name: myName, score: s, ts: Date.now() };
+        } else {
+          merged.push({ name: myName, score: s, ts: Date.now() });
+        }
+        applyPracticeLeaderboard(merged);
+        if (typeof mpSendRaw === 'function' && typeof mpState !== 'undefined' && mpState && mpState.connected) {
+          mpSendRaw({ type: 'practiceScore', from: mpState.myId, name: myName, score: s });
+        }
+        fetch(getPracticeHttpBase() + '/leaderboard', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: myName, score: s })
+        }).then((r) => r.ok ? r.json() : null).then((d) => {
+          if (d && Array.isArray(d.list)) applyPracticeLeaderboard(d.list);
+        }).catch(() => {});
+      }
+      function setPracticeLbVisible(on) {
+        practiceLbWrap.classList.toggle('is-on', !!on);
+        const panel = practiceLbWrap.querySelector('#practice-lb-panel');
+        if (on) {
+          if (practiceBestWave > 0) submitPracticeScore(practiceBestWave);
+          fetchPracticeLeaderboard();
+          if (panel) panel.classList.add('is-open');
+        } else if (panel) {
+          panel.classList.remove('is-open');
+        }
+      }
+      practiceLbWrap.querySelector('#practice-lb-btn').onclick = () => {
+        const p = practiceLbWrap.querySelector('#practice-lb-panel');
+        const opening = !p.classList.contains('is-open');
+        p.classList.toggle('is-open');
+        if (opening) fetchPracticeLeaderboard();
+      };
+      practiceLbWrap.querySelector('#practice-lb-close').onclick = () => {
+        practiceLbWrap.querySelector('#practice-lb-panel').classList.remove('is-open');
+      };
+      renderPracticeLeaderboard();
+      // Add a shortcut button inside Multiplayer panel to open the Practice Leaderboard anytime
+      if (typeof mpPanel !== 'undefined' && mpPanel) {
+        const lbBtn = document.createElement('button');
+        lbBtn.type = 'button';
+        lbBtn.className = 'mp-btn';
+        lbBtn.style.cssText = 'border-color:rgba(251,191,36,0.4);color:#fde68a;';
+        lbBtn.textContent = '🏆 查看練習場天梯榜';
+        lbBtn.onclick = () => {
+          practiceLbWrap.classList.add('is-on');
+          practiceLbWrap.querySelector('#practice-lb-panel').classList.add('is-open');
+          if (practiceBestWave > 0) submitPracticeScore(practiceBestWave);
+          fetchPracticeLeaderboard();
+        };
+        mpPanel.appendChild(lbBtn);
+      }
+
       window.addEventListener('message', (e) => {
         if (e.data && e.data.type === 'practice-best-wave') {
           const bw = parseInt(e.data.bestWave, 10) || 0;
@@ -19285,6 +19797,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             try { localStorage.setItem('jc_practice_best_wave', String(practiceBestWave)); } catch (_) {}
             if (typeof syncTdHud === 'function') syncTdHud();
           }
+          if (bw > 0) submitPracticeScore(bw);
         }
       });
       const tdState = {
@@ -19303,13 +19816,20 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         lilyBlasts: [],
         pops: [],
         slashFx: [],
+        skillFx: [],
+        remoteShields: [],
         heroHitCooldown: 0,
         heroHitFlash: 0,
         petAtkCooldown: 0,
         petLungeT: 0,
         slashCooldown: 0,
         slashAnimT: 0,
-        slashImgActive: false
+        slashImgActive: false,
+        specialCooldown: 0,
+        shieldT: 0,
+        shieldMesh: null,
+        slashComboCount: 0,
+        slashLastT: 0
       };
 
       // Tower Defense HUD + Wave Banner + Grayscale YOU LOST Overlay
@@ -19320,6 +19840,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         <span id="td-croc-count">🐊 剩餘 0</span>
         <span id="td-hp-hud">❤️ 100 / 100</span>
         <span id="td-atk-hud" title="練習最高波次每 10 次 +1 攻擊力">⚔️ 攻 28</span>
+        <span class="td-skill-pill" id="td-skill-hud">Space 主技 · F 副技</span>
         <span class="td-safe-badge">🛡️ 燈塔安全區</span>
       `;
       document.body.appendChild(tdHudEl);
@@ -19680,6 +20201,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const total = getWarriorAttackPower();
           atkEl.textContent = bonus > 0 ? `⚔️ 攻 ${total} (+${bonus})` : `⚔️ 攻 ${total}`;
         }
+        const skEl = tdHudEl.querySelector('#td-skill-hud');
+        if (skEl && typeof getOutfitSkillHudText === 'function') {
+          skEl.textContent = getOutfitSkillHudText();
+          skEl.classList.toggle('is-cd', tdState.specialCooldown > 0.05);
+        }
         const inSafe = surfDist(hero.pos, HILL_DIR) < SAFE_ZONE_R;
         tdHudEl.classList.toggle('is-safe', inSafe);
       }
@@ -19697,6 +20223,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         tdState.pops.length = 0;
         tdState.slashFx.forEach((s) => planetScene.remove(s.mesh));
         tdState.slashFx.length = 0;
+        tdState.skillFx.forEach((fx) => { if (fx.mesh) planetScene.remove(fx.mesh); });
+        tdState.skillFx.length = 0;
+        tdState.remoteShields.forEach((sh) => { if (sh.mesh) planetScene.remove(sh.mesh); });
+        tdState.remoteShields.length = 0;
+        tdState.shieldT = 0;
+        if (tdState.shieldMesh) tdState.shieldMesh.visible = false;
         tdState.spawnQueue.length = 0;
       }
 
@@ -19776,18 +20308,289 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
       }
 
-      // Warrior sword slash attack (plays pixel sword-slash sprite frame + crescent arc + damages nearby crocs!)
+      const TD_SKILL_INFO = {
+        student: { p: '📢 聲波罵人', s: '👥 指揮3朋友攻擊' },
+        design: { p: '✏️ 射出筆攻擊', s: '🎨 彩色油墨失明(3s)' },
+        graduate: { p: '🌪️ 魔法風圈', s: '💚 治療聖光(+30HP)' },
+        warrior: { p: '⚔️ 揮劍／連按劍氣', s: '🛡️ 防禦聖光' }
+      };
+      function getCurrentOutfitId() {
+        return (HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id) || 'photographer';
+      }
+      function hasOutfitTdSkill() {
+        return !!TD_SKILL_INFO[getCurrentOutfitId()];
+      }
+      function getOutfitSkillPrompt() {
+        const info = TD_SKILL_INFO[getCurrentOutfitId()];
+        if (!info) return '空白鍵 攻擊';
+        const fCd = tdState.specialCooldown > 0.05 ? ` (${Math.ceil(tdState.specialCooldown)}s)` : '';
+        return `Space ${info.p} · F ${info.s}${fCd}`;
+      }
+      function getOutfitSkillHudText() {
+        const info = TD_SKILL_INFO[getCurrentOutfitId()];
+        if (!info) return '📷 攝影模式';
+        const fCd = tdState.specialCooldown > 0.05 ? ` (${tdState.specialCooldown.toFixed(1)}s)` : ' (就緒)';
+        return `Space ${info.p} | F ${info.s}${fCd}`;
+      }
+
+      function getHeroAttackForward() {
+        const faceDir = new THREE.Vector3();
+        const rightDir = new THREE.Vector3().crossVectors(hero.fwd, hero.pos).normalize();
+        if (hero.facing === 'back') faceDir.copy(hero.fwd);
+        else if (hero.facing === 'front') faceDir.copy(hero.fwd).negate();
+        else if (hero.facing === 'right') faceDir.copy(rightDir);
+        else faceDir.copy(rightDir).negate();
+        if (faceDir.lengthSq() < 1e-6) faceDir.copy(hero.fwd);
+        return faceDir.normalize();
+      }
+
+      function applySkillHitToCroc(c, dmg, popColor, opts) {
+        if (!c || c.hp <= 0) return;
+        const o = opts || {};
+        const guestMode = typeof isMultiplayerGuest === 'function' && isMultiplayerGuest();
+        if (guestMode) {
+          if (typeof mpSendTdHit === 'function' && c.cid) {
+            mpSendTdHit(c.cid, dmg, popColor, { slow: o.slow, blind: o.blind, push: o.push, p: [hero.pos.x, hero.pos.y, hero.pos.z] });
+          }
+          const wp = c.mesh.root.position.clone().addScaledVector(c.pos, c.isBoss ? 2.4 : 1.35);
+          if (dmg > 0) spawnDamagePop(wp, `-${Math.round(dmg)}`, popColor || '#38bdf8');
+          if (o.blind > 0) spawnDamagePop(wp.clone().addScaledVector(c.pos, 0.5), '🎨 失明!', '#ec4899');
+        } else {
+          if (dmg > 0) damageCrocodile(c, dmg, popColor || '#38bdf8');
+          if (o.slow > 0) c.slowT = Math.max(c.slowT || 0, o.slow);
+          if (o.blind > 0) {
+            c.blindT = Math.max(c.blindT || 0, o.blind);
+            spawnDamagePop(c.mesh.root.position.clone().addScaledVector(c.pos, c.isBoss ? 2.5 : 1.5), '🎨 失明!', '#ec4899');
+          }
+          if (o.push > 0 && c.phase === 'island') {
+            const away = c.pos.clone().sub(hero.pos);
+            away.addScaledVector(c.pos, -away.dot(c.pos));
+            if (away.lengthSq() > 1e-6) {
+              away.normalize();
+              const pushA = o.push / PLANET_R;
+              const pushed = c.pos.clone().multiplyScalar(Math.cos(pushA)).addScaledVector(away, Math.sin(pushA)).normalize();
+              if (groundHeight(pushed) > 0.05) c.pos.copy(pushed);
+            }
+          }
+        }
+      }
+
+      function spawnSkillRingFx(dirVec, hexColor, rStart, rEnd, life) {
+        const h = Math.max(groundHeight(dirVec), 0.12);
+        const mesh = new THREE.Mesh(
+          new THREE.RingGeometry(0.65, 1.0, 28),
+          new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, fog: false })
+        );
+        mesh.position.copy(dirVec).multiplyScalar(PLANET_R + h + 0.14);
+        mesh.quaternion.setFromUnitVectors(UP, dirVec);
+        mesh.rotateX(-Math.PI / 2);
+        mesh.scale.setScalar(rStart);
+        planetScene.add(mesh);
+        tdState.skillFx.push({ kind: 'ring', mesh, life, maxLife: life, r0: rStart, r1: rEnd, spin: 4.5 });
+      }
+
+      function spawnShoutWaveFx(dirVec, fwdVec) {
+        const f = fwdVec.clone().addScaledVector(dirVec, -fwdVec.dot(dirVec)).normalize();
+        for (let i = 0; i < 3; i++) {
+          const grp = new THREE.Mesh(
+            new THREE.RingGeometry(0.55, 0.95, 22, 1, -0.7, 1.4),
+            new THREE.MeshBasicMaterial({ color: i === 1 ? 0x38bdf8 : 0xfacc15, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false, fog: false })
+          );
+          planetScene.add(grp);
+          tdState.skillFx.push({
+            kind: 'wave', mesh: grp, pos: dirVec.clone(), fwd: f.clone(),
+            speed: 14.0 + i * 2.2, dist: 0, maxDist: 7.5,
+            life: 0.48 + i * 0.07, maxLife: 0.48 + i * 0.07,
+            scale0: 0.7 + i * 0.25, scale1: 2.8 + i * 0.5, isLocal: false
+          });
+        }
+      }
+
+      function spawnPenProjectile(dirVec, fwdVec, isLocal) {
+        const f = fwdVec.clone().addScaledVector(dirVec, -fwdVec.dot(dirVec)).normalize();
+        const grp = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, 1.25, 8),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, fog: false })
+        );
+        body.rotation.x = Math.PI / 2;
+        const tip = new THREE.Mesh(
+          new THREE.ConeGeometry(0.12, 0.36, 8),
+          new THREE.MeshBasicMaterial({ color: 0x1e293b, fog: false })
+        );
+        tip.rotation.x = Math.PI / 2;
+        tip.position.z = 0.78;
+        const eraser = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.115, 0.115, 0.2, 8),
+          new THREE.MeshBasicMaterial({ color: 0xf472b6, fog: false })
+        );
+        eraser.rotation.x = Math.PI / 2;
+        eraser.position.z = -0.68;
+        grp.add(body, tip, eraser);
+        planetScene.add(grp);
+        tdState.skillFx.push({
+          kind: 'pen', mesh: grp, pos: dirVec.clone(), fwd: f,
+          speed: 23.0, dist: 0, maxDist: 17.0,
+          life: 0.85, maxLife: 0.85, isLocal: !!isLocal,
+          dmg: 28 + getPracticeAtkBonus(), hitSet: new Set()
+        });
+      }
+
+      function spawnRainbowInkFx(dirVec, fwdVec) {
+        const f = fwdVec.clone().addScaledVector(dirVec, -fwdVec.dot(dirVec)).normalize();
+        const side = new THREE.Vector3().crossVectors(dirVec, f).normalize();
+        const palette = [0x06b6d4, 0xec4899, 0xfacc15, 0x84cc16, 0xa855f7, 0xf97316];
+        for (let i = 0; i < 18; i++) {
+          const ang = (i / 17 - 0.5) * 1.15 + (Math.random() - 0.5) * 0.12;
+          const dirF = f.clone().multiplyScalar(Math.cos(ang)).addScaledVector(side, Math.sin(ang)).normalize();
+          const mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.24 + Math.random() * 0.16, 8, 6),
+            new THREE.MeshBasicMaterial({ color: palette[i % palette.length], transparent: true, opacity: 0.95, fog: false })
+          );
+          planetScene.add(mesh);
+          tdState.skillFx.push({
+            kind: 'ink', mesh, pos: dirVec.clone(), fwd: dirF,
+            speed: 14.0 + Math.random() * 7.5, dist: 0, maxDist: 9.8,
+            life: 0.55 + Math.random() * 0.25, maxLife: 0.75,
+            scale0: 0.75, scale1: 1.9, isLocal: false
+          });
+        }
+      }
+
+      function spawnMagicWindFx(dirVec) {
+        spawnSkillRingFx(dirVec, 0x67e8f9, 1.0, 4.9, 0.42);
+        spawnSkillRingFx(dirVec, 0xa7f3d0, 0.6, 4.1, 0.35);
+      }
+
+      function spawnHealAuraFx(dirVec, radius) {
+        spawnSkillRingFx(dirVec, 0x34d399, 1.0, radius || 7.5, 0.75);
+        spawnSkillRingFx(dirVec, 0x6ee7b7, 0.6, (radius || 7.5) * 0.72, 0.58);
+        const h = Math.max(groundHeight(dirVec), 0.12);
+        const a1 = new THREE.Vector3(), a2 = new THREE.Vector3();
+        tangentBasis(dirVec, a1, a2);
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          const r = (1.5 + Math.random() * 4.5) / PLANET_R;
+          const pDir = dirVec.clone().multiplyScalar(Math.cos(r))
+            .addScaledVector(a1, Math.sin(r) * Math.cos(ang))
+            .addScaledVector(a2, Math.sin(r) * Math.sin(ang)).normalize();
+          const sp = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.22, 0),
+            new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.95, fog: false })
+          );
+          sp.position.copy(pDir).multiplyScalar(PLANET_R + h + 0.4);
+          planetScene.add(sp);
+          tdState.skillFx.push({ kind: 'spark', mesh: sp, dir: pDir, life: 0.75, maxLife: 0.75 });
+        }
+      }
+
+      function spawnSwordQiWave(dirVec, fwdVec, maxDist, isLocal) {
+        const f = fwdVec.clone().addScaledVector(dirVec, -fwdVec.dot(dirVec)).normalize();
+        const mesh = new THREE.Mesh(
+          new THREE.RingGeometry(0.95, 1.95, 24, 1, -0.85, 1.7),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, fog: false })
+        );
+        planetScene.add(mesh);
+        tdState.skillFx.push({
+          kind: 'swordQi', mesh, pos: dirVec.clone(), fwd: f,
+          speed: 24.0 + Math.min(10, (maxDist - 8) * 0.55),
+          dist: 0, maxDist: maxDist || 10,
+          life: 1.15, maxLife: 1.15,
+          scale0: 1.0, scale1: 1.65,
+          isLocal: !!isLocal, dmg: Math.round(getWarriorAttackPower() * 0.88), hitSet: new Set()
+        });
+      }
+
+      function isHeroShielded() {
+        if (tdState.shieldT > 0) return true;
+        for (let i = 0; i < tdState.remoteShields.length; i++) {
+          const sh = tdState.remoteShields[i];
+          if (sh.life > 0 && surfDist(hero.pos, sh.pos) < 3.6) return true;
+        }
+        return false;
+      }
+
+      function ensureHeroShieldMesh() {
+        if (tdState.shieldMesh) return tdState.shieldMesh;
+        const grp = new THREE.Group();
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(2.35, 22, 16),
+          new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.22, wireframe: false, depthWrite: false, side: THREE.DoubleSide, fog: false })
+        );
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(2.1, 2.45, 32),
+          new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false, fog: false })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        grp.add(dome, ring);
+        grp.visible = false;
+        grp.renderOrder = 10;
+        planetScene.add(grp);
+        tdState.shieldMesh = grp;
+        return grp;
+      }
+
+      function applyRemoteSkillFx(msg) {
+        if (!msg || !Array.isArray(msg.p) || msg.p.length !== 3) return;
+        const p = new THREE.Vector3(msg.p[0], msg.p[1], msg.p[2]).normalize();
+        const f = (Array.isArray(msg.f) && msg.f.length === 3)
+          ? new THREE.Vector3(msg.f[0], msg.f[1], msg.f[2]).normalize()
+          : new THREE.Vector3(0, 0, 1);
+        if (msg.sk === 'shout') {
+          spawnShoutWaveFx(p, f);
+        } else if (msg.sk === 'command') {
+          spawnSkillRingFx(p, 0xfbbf24, 0.8, 4.5, 0.45);
+        } else if (msg.sk === 'pen') {
+          spawnPenProjectile(p, f, false);
+        } else if (msg.sk === 'ink') {
+          spawnRainbowInkFx(p, f);
+        } else if (msg.sk === 'wind') {
+          spawnMagicWindFx(p);
+        } else if (msg.sk === 'heal') {
+          const rad = msg.r || 7.5;
+          spawnHealAuraFx(p, rad);
+          // Graduate green healing aura heals any player inside radius by +30 HP!
+          if (tdState.active && !tdState.lost && surfDist(hero.pos, p) <= rad) {
+            const healAmt = Math.min(50, Math.max(10, Number(msg.heal) || 30));
+            tdState.hp = Math.min(tdState.maxHp, tdState.hp + healAmt);
+            drawHeroHpBar(tdState.hp, tdState.maxHp);
+            syncTdHud();
+            spawnDamagePop(heroSprite.position.clone().addScaledVector(hero.pos, 1.3), `+${healAmt} HP 💚`, '#34d399');
+          }
+        } else if (msg.sk === 'swordQi') {
+          spawnSwordQiWave(p, f, msg.range || 11, false);
+        } else if (msg.sk === 'shield') {
+          const dur = Math.min(5, Math.max(1, Number(msg.dur) || 3.5));
+          const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(2.35, 18, 14),
+            new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false })
+          );
+          const h = Math.max(groundHeight(p), 0.12);
+          dome.position.copy(p).multiplyScalar(PLANET_R + h + 0.9);
+          planetScene.add(dome);
+          tdState.remoteShields.push({ pos: p, mesh: dome, life: dur, maxLife: dur });
+        }
+      }
+
+      // Warrior sword slash attack: single press = melee, rapid-tap = ranged Sword Qi (faster tap = farther range!)
       function performWarriorSlash() {
         const guestMode = typeof isMultiplayerGuest === 'function' && isMultiplayerGuest();
         if (!isWarriorOutfit() || tdState.lost || tdState.slashCooldown > 0) return false;
         if (!tdState.active && !guestMode) return false;
-        tdState.slashCooldown = 0.38;
-        tdState.slashAnimT = 0.34;
+        const now = performance.now() * 0.001;
+        const dtTap = now - (tdState.slashLastT || 0);
+        tdState.slashLastT = now;
+        if (dtTap < 0.65) {
+          tdState.slashComboCount = Math.min(10, (tdState.slashComboCount || 0) + 1);
+        } else {
+          tdState.slashComboCount = 0;
+        }
+        tdState.slashCooldown = 0.26;
+        tdState.slashAnimT = 0.28;
         if (warriorSlashImg) {
           tdState.slashImgActive = true;
           heroTex.image = warriorSlashImg;
           const SLASH_FRAMES = 3;
-          // Choose slash frame by facing: front -> frame 0 (crescent slash), left/right -> frame 1 (side glowing slash), back -> frame 2
           let sf = 0, sFlip = false;
           if (hero.facing === 'left') { sf = 1; sFlip = false; }
           else if (hero.facing === 'right') { sf = 1; sFlip = true; }
@@ -19797,7 +20600,6 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           else { heroTex.repeat.x = 1 / SLASH_FRAMES; heroTex.offset.x = sf / SLASH_FRAMES; }
           heroTex.needsUpdate = true;
         }
-        // Bright cyan-white crescent slash ring around warrior
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(1.05, 2.25, 24, 1, 0, Math.PI * 1.15),
           new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, fog: false })
@@ -19809,23 +20611,249 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         tdState.slashFx.push({ mesh: ring, life: 0.24, maxLife: 0.24 });
         if (typeof mpBroadcastSlashFx === 'function') mpBroadcastSlashFx(hero.pos);
 
+        // Melee hit
         if (tdState.active) {
           const dmg = getWarriorAttackPower();
           for (let i = tdState.crocs.length - 1; i >= 0; i--) {
             const c = tdState.crocs[i];
             const reach = c.isBoss ? 4.5 : 3.5;
             if (surfDist(hero.pos, c.pos) < reach) {
-              if (guestMode) {
-                if (typeof mpSendTdHit === 'function' && c.cid) mpSendTdHit(c.cid, dmg, '#38bdf8');
-                const wp = c.mesh.root.position.clone().addScaledVector(c.pos, c.isBoss ? 2.4 : 1.35);
-                spawnDamagePop(wp, `-${Math.round(dmg)}`, '#38bdf8');
-              } else {
-                damageCrocodile(c, dmg, '#38bdf8');
-              }
+              applySkillHitToCroc(c, dmg, '#38bdf8');
             }
           }
         }
+
+        // Rapid-tap triggers ranged Sword Qi! Faster tap -> longer range!
+        if (tdState.slashComboCount >= 1) {
+          const speedFactor = clamp((0.65 - dtTap) / 0.39, 0, 1);
+          const qiRange = 8.0 + speedFactor * 11.0 + tdState.slashComboCount * 1.15;
+          let aim = getHeroAttackForward();
+          if (tdState.active && tdState.crocs.length > 0) {
+            let bestC = null, bestD = qiRange + 2;
+            for (let i = 0; i < tdState.crocs.length; i++) {
+              const c = tdState.crocs[i];
+              if (c.phase !== 'island') continue;
+              const d = surfDist(hero.pos, c.pos);
+              if (d < bestD) { bestD = d; bestC = c; }
+            }
+            if (bestC) {
+              aim = bestC.pos.clone().sub(hero.pos);
+              aim.addScaledVector(hero.pos, -aim.dot(hero.pos)).normalize();
+            }
+          }
+          spawnSwordQiWave(hero.pos, aim, qiRange, true);
+          if (typeof mpBroadcastSkillFx === 'function') {
+            mpBroadcastSkillFx({ sk: 'swordQi', p: [hero.pos.x, hero.pos.y, hero.pos.z], f: [aim.x, aim.y, aim.z], range: qiRange });
+          }
+        }
         return true;
+      }
+
+      // Space Primary Skill dispatcher for all outfits during Tower Defense
+      function performOutfitPrimarySkill() {
+        const oid = getCurrentOutfitId();
+        if (oid === 'warrior') return performWarriorSlash();
+        if (!tdState.active || tdState.lost || tdState.slashCooldown > 0) return false;
+        const aim = getHeroAttackForward();
+        if (oid === 'student') {
+          // 中學生主技：只會出張咀，聲波罵人，傷害低但阻礙怪前進（擊退 + 減速）
+          tdState.slashCooldown = 0.42;
+          spawnShoutWaveFx(hero.pos, aim);
+          const shouts = ['喂！唔准過嚟！💢', '走開呀！📢', '唔好行埋嚟！🗣️'];
+          heroBubble.show(shouts[Math.floor(Math.random() * shouts.length)], 1.2);
+          if (typeof mpBroadcastSkillFx === 'function') {
+            mpBroadcastSkillFx({ sk: 'shout', p: [hero.pos.x, hero.pos.y, hero.pos.z], f: [aim.x, aim.y, aim.z] });
+          }
+          for (let i = tdState.crocs.length - 1; i >= 0; i--) {
+            const c = tdState.crocs[i];
+            if (c.phase !== 'island') continue;
+            const d = surfDist(hero.pos, c.pos);
+            if (d < 7.8) {
+              const toC = c.pos.clone().sub(hero.pos).addScaledVector(hero.pos, -c.pos.dot(hero.pos)).normalize();
+              if (d < 3.0 || toC.dot(aim) > 0.25) {
+                applySkillHitToCroc(c, 9, '#facc15', { slow: 2.2, push: 1.5 });
+              }
+            }
+          }
+          return true;
+        }
+        if (oid === 'design') {
+          // 設計學生主技：射出筆攻擊
+          tdState.slashCooldown = 0.36;
+          let penAim = aim;
+          let bestC = null, bestD = 16.5;
+          for (let i = 0; i < tdState.crocs.length; i++) {
+            const c = tdState.crocs[i];
+            if (c.phase !== 'island') continue;
+            const d = surfDist(hero.pos, c.pos);
+            if (d < bestD) { bestD = d; bestC = c; }
+          }
+          if (bestC) {
+            penAim = bestC.pos.clone().sub(hero.pos);
+            penAim.addScaledVector(hero.pos, -penAim.dot(hero.pos)).normalize();
+          }
+          spawnPenProjectile(hero.pos, penAim, true);
+          if (typeof mpBroadcastSkillFx === 'function') {
+            mpBroadcastSkillFx({ sk: 'pen', p: [hero.pos.x, hero.pos.y, hero.pos.z], f: [penAim.x, penAim.y, penAim.z] });
+          }
+          return true;
+        }
+        if (oid === 'graduate') {
+          // 畢業生主技：圍著身邊的魔法風圈
+          tdState.slashCooldown = 0.45;
+          spawnMagicWindFx(hero.pos);
+          if (typeof mpBroadcastSkillFx === 'function') {
+            mpBroadcastSkillFx({ sk: 'wind', p: [hero.pos.x, hero.pos.y, hero.pos.z] });
+          }
+          const dmg = 22 + getPracticeAtkBonus();
+          for (let i = tdState.crocs.length - 1; i >= 0; i--) {
+            const c = tdState.crocs[i];
+            if (c.phase === 'island' && surfDist(hero.pos, c.pos) < 5.0) {
+              applySkillHitToCroc(c, dmg, '#67e8f9', { push: 1.6 });
+            }
+          }
+          return true;
+        }
+        return false;
+      }
+
+      // Key F Special Skill (5s cooldown) for all 4 outfits in Tower Defense
+      function performOutfitSpecialSkill() {
+        const oid = getCurrentOutfitId();
+        if (!TD_SKILL_INFO[oid]) return false;
+        if (!tdState.active || tdState.lost) return false;
+        if (tdState.specialCooldown > 0) {
+          heroBubble.show(`特殊技能冷卻中（${tdState.specialCooldown.toFixed(1)}s）`, 1.0);
+          return true;
+        }
+        tdState.specialCooldown = 5.0;
+        const aim = getHeroAttackForward();
+        if (oid === 'student') {
+          // 中學生副技：指揮 3 個朋友攻擊（每人 3 下普攻）
+          spawnSkillRingFx(hero.pos, 0xfbbf24, 0.8, 4.6, 0.45);
+          heroBubble.show('兄弟們上呀！每人3連擊！👥', 2.0);
+          if (typeof commandFriendsAttack === 'function') commandFriendsAttack();
+          if (typeof mpBroadcastSkillFx === 'function') {
+            mpBroadcastSkillFx({ sk: 'command', p: [hero.pos.x, hero.pos.y, hero.pos.z] });
+          }
+        } else if (oid === 'design') {
+          // 設計學生副技：向前方噴出不同彩色油墨，怪失明並互相攻擊 3 秒（無其他怪則不攻擊玩家）
+          spawnRainbowInkFx(hero.pos, aim);
+          heroBubble.show('彩色油墨噴射！🎨', 1.8);
+          if (typeof mpBroadcastSkillFx === 'function') {
+            mpBroadcastSkillFx({ sk: 'ink', p: [hero.pos.x, hero.pos.y, hero.pos.z], f: [aim.x, aim.y, aim.z] });
+          }
+          for (let i = tdState.crocs.length - 1; i >= 0; i--) {
+            const c = tdState.crocs[i];
+            if (c.phase !== 'island') continue;
+            const d = surfDist(hero.pos, c.pos);
+            if (d < 10.2) {
+              const toC = c.pos.clone().sub(hero.pos).addScaledVector(hero.pos, -c.pos.dot(hero.pos)).normalize();
+              if (d < 3.2 || toC.dot(aim) > 0.15) {
+                applySkillHitToCroc(c, 12, '#ec4899', { blind: 3.0 });
+              }
+            }
+          }
+        } else if (oid === 'graduate') {
+          // 畢業生副技：治療聖光，一圈綠光，範圍內玩家 HP +30
+          const healR = 7.5;
+          spawnHealAuraFx(hero.pos, healR);
+          tdState.hp = Math.min(tdState.maxHp, tdState.hp + 30);
+          drawHeroHpBar(tdState.hp, tdState.maxHp);
+          spawnDamagePop(heroSprite.position.clone().addScaledVector(hero.pos, 1.3), '+30 HP 💚', '#34d399');
+          heroBubble.show('治療聖光！💚 +30 HP', 1.8);
+          if (typeof mpBroadcastSkillFx === 'function') {
+            mpBroadcastSkillFx({ sk: 'heal', p: [hero.pos.x, hero.pos.y, hero.pos.z], r: healR, heal: 30 });
+          }
+        } else if (oid === 'warrior') {
+          // 戰士副技：防禦聖光，一圈光團保護周圍，免受攻擊
+          tdState.shieldT = 3.5;
+          ensureHeroShieldMesh();
+          spawnSkillRingFx(hero.pos, 0xfde047, 0.8, 3.2, 0.45);
+          heroBubble.show('防禦聖光展開！🛡️', 1.8);
+          if (typeof mpBroadcastSkillFx === 'function') {
+            mpBroadcastSkillFx({ sk: 'shield', p: [hero.pos.x, hero.pos.y, hero.pos.z], dur: 3.5 });
+          }
+        }
+        syncTdHud();
+        return true;
+      }
+
+      function updateTdSkillFx(dt, elapsed) {
+        if (tdState.specialCooldown > 0) tdState.specialCooldown = Math.max(0, tdState.specialCooldown - dt);
+        if (tdState.shieldT > 0) {
+          tdState.shieldT = Math.max(0, tdState.shieldT - dt);
+          const sm = ensureHeroShieldMesh();
+          sm.visible = true;
+          const h = Math.max(groundHeight(hero.pos), 0.12);
+          sm.position.copy(hero.pos).multiplyScalar(PLANET_R + h + 0.95);
+          sm.quaternion.setFromUnitVectors(UP, hero.pos);
+          sm.rotateY(elapsed * 2.2);
+          const pulse = 1.0 + Math.sin(elapsed * 8) * 0.05;
+          sm.scale.setScalar(pulse);
+        } else if (tdState.shieldMesh) {
+          tdState.shieldMesh.visible = false;
+        }
+        for (let i = tdState.remoteShields.length - 1; i >= 0; i--) {
+          const sh = tdState.remoteShields[i];
+          sh.life -= dt;
+          sh.mesh.rotation.y += dt * 2.0;
+          sh.mesh.material.opacity = 0.24 * clamp(sh.life / sh.maxLife, 0, 1);
+          if (sh.life <= 0) { planetScene.remove(sh.mesh); tdState.remoteShields.splice(i, 1); }
+        }
+        for (let i = tdState.skillFx.length - 1; i >= 0; i--) {
+          const fx = tdState.skillFx[i];
+          fx.life -= dt;
+          if (fx.life <= 0) { planetScene.remove(fx.mesh); tdState.skillFx.splice(i, 1); continue; }
+          const u = 1 - clamp(fx.life / fx.maxLife, 0, 1);
+          if (fx.kind === 'ring') {
+            const sc = fx.r0 + (fx.r1 - fx.r0) * u;
+            fx.mesh.scale.setScalar(sc);
+            fx.mesh.rotateZ(dt * (fx.spin || 4));
+            fx.mesh.material.opacity = 0.92 * (1 - u);
+          } else if (fx.kind === 'spark') {
+            fx.mesh.position.addScaledVector(fx.dir, dt * 3.2);
+            fx.mesh.rotation.y += dt * 6;
+            fx.mesh.material.opacity = 0.95 * (1 - u);
+          } else if (fx.kind === 'wave' || fx.kind === 'ink' || fx.kind === 'pen' || fx.kind === 'swordQi') {
+            const stepD = fx.speed * dt;
+            fx.dist += stepD;
+            if (fx.dist >= fx.maxDist) { planetScene.remove(fx.mesh); tdState.skillFx.splice(i, 1); continue; }
+            const stepA = stepD / PLANET_R;
+            const nextP = fx.pos.clone().multiplyScalar(Math.cos(stepA)).addScaledVector(fx.fwd, Math.sin(stepA)).normalize();
+            fx.fwd.addScaledVector(nextP, -fx.fwd.dot(nextP)).normalize();
+            fx.pos.copy(nextP);
+            const h = Math.max(groundHeight(fx.pos), 0.12);
+            fx.mesh.position.copy(fx.pos).multiplyScalar(PLANET_R + h + (fx.kind === 'pen' ? 0.95 : 0.45));
+            _tdX.crossVectors(fx.pos, fx.fwd).normalize();
+            _tdMat.makeBasis(_tdX, fx.pos, fx.fwd);
+            fx.mesh.quaternion.setFromRotationMatrix(_tdMat);
+            if (fx.kind === 'wave' || fx.kind === 'swordQi') {
+              fx.mesh.rotateX(-Math.PI / 2);
+              const sc = fx.scale0 + (fx.scale1 - fx.scale0) * (fx.dist / fx.maxDist);
+              fx.mesh.scale.setScalar(sc);
+              fx.mesh.material.opacity = 0.95 * (1 - fx.dist / fx.maxDist);
+            } else if (fx.kind === 'ink') {
+              const sc = fx.scale0 + (fx.scale1 - fx.scale0) * u;
+              fx.mesh.scale.setScalar(sc);
+              fx.mesh.material.opacity = 0.92 * (1 - u);
+            }
+            if (fx.isLocal && tdState.active && (fx.kind === 'pen' || fx.kind === 'swordQi')) {
+              const hitR = fx.kind === 'swordQi' ? 2.4 : 1.55;
+              let consumed = false;
+              for (let ci = tdState.crocs.length - 1; ci >= 0; ci--) {
+                const c = tdState.crocs[ci];
+                if (c.phase !== 'island' || c.hp <= 0 || fx.hitSet.has(c)) continue;
+                if (surfDist(fx.pos, c.pos) < (c.isBoss ? hitR + 1.0 : hitR)) {
+                  fx.hitSet.add(c);
+                  applySkillHitToCroc(c, fx.dmg, fx.kind === 'pen' ? '#f59e0b' : '#38bdf8');
+                  if (fx.kind === 'pen') { consumed = true; break; }
+                }
+              }
+              if (consumed) { planetScene.remove(fx.mesh); tdState.skillFx.splice(i, 1); continue; }
+            }
+          }
+        }
       }
 
       const _tdVecA = new THREE.Vector3(), _tdVecB = new THREE.Vector3(), _tdMat = new THREE.Matrix4();
@@ -19834,12 +20862,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       function updateTowerDefense(dt, elapsed) {
         if (!dt) return;
-        // Always tick slash animation, slash FX & damage pops (supports Guest warrior slashes even outside TD)
+        // Always tick slash animation, skill FX, shield & damage pops (works for both Master & Guest!)
         if (tdState.slashCooldown > 0) tdState.slashCooldown = Math.max(0, tdState.slashCooldown - dt);
         if (tdState.slashAnimT > 0) {
           tdState.slashAnimT = Math.max(0, tdState.slashAnimT - dt);
           if (tdState.slashAnimT <= 0) restoreWarriorBaseSheet();
         }
+        updateTdSkillFx(dt, elapsed);
         if (!tdState.active) {
           for (let si = tdState.slashFx.length - 1; si >= 0; si--) {
             const s = tdState.slashFx[si];
@@ -19860,7 +20889,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
         // Guest client: smoothly interpolate Master's synced crocodiles & FX without running local wave AI
         if (typeof isMultiplayerGuest === 'function' && isMultiplayerGuest()) {
-          heroHpSprite.visible = false;
+          heroHpSprite.visible = !coffeeBarOpen && !workshopOpen && !lifePage.open;
+          heroHpSprite.position.copy(heroSprite.position).addScaledVector(hero.pos, 1.55);
+          drawHeroHpBar(tdState.hp, tdState.maxHp);
           const k = 1 - Math.exp(-16 * dt);
           for (let i = 0; i < tdState.crocs.length; i++) {
             const c = tdState.crocs[i];
@@ -19957,6 +20988,41 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               c.phase = 'island';
             }
           } else {
+            // Tick skill status timers: slow (Student shout) & 3s blind (Design rainbow ink)
+            if (c.slowT > 0) c.slowT = Math.max(0, c.slowT - dt);
+            if (c.blindT > 0) {
+              c.blindT = Math.max(0, c.blindT - dt);
+              // Blinded crocodile attacks nearest OTHER crocodile; if none exist, wanders harmlessly and does NOT attack player!
+              let otherC = null, otherD = 18.0;
+              for (let oi = 0; oi < tdState.crocs.length; oi++) {
+                const oc = tdState.crocs[oi];
+                if (oc === c || oc.phase !== 'island' || oc.hp <= 0) continue;
+                const d = surfDist(c.pos, oc.pos);
+                if (d < otherD) { otherD = d; otherC = oc; }
+              }
+              if (otherC) {
+                _tdVecA.copy(otherC.pos).sub(c.pos).addScaledVector(c.pos, -otherC.pos.dot(c.pos));
+                if (_tdVecA.lengthSq() > 1e-6) _tdVecA.normalize();
+                const biteOtherR = (c.isBoss || otherC.isBoss) ? 2.8 : 1.95;
+                if (otherD > biteOtherR) {
+                  const stepA = (c.speed * 0.85 * dt) / PLANET_R;
+                  _tdVecB.copy(c.pos).multiplyScalar(Math.cos(stepA)).addScaledVector(_tdVecA, Math.sin(stepA)).normalize();
+                  if (groundHeight(_tdVecB) > -0.15) c.pos.copy(_tdVecB);
+                } else {
+                  c.biteT = 0.35;
+                  c.blindBiteCd = (c.blindBiteCd || 0) - dt;
+                  if (c.blindBiteCd <= 0) {
+                    c.blindBiteCd = 0.85;
+                    damageCrocodile(otherC, c.biteDmg || 12, '#ec4899');
+                  }
+                }
+                c.fwd.lerp(_tdVecA, Math.min(1, dt * 6)).addScaledVector(c.pos, -c.fwd.dot(c.pos)).normalize();
+              } else {
+                // No other monsters nearby -> spin/wander harmlessly, never attack player
+                c.fwd.applyAxisAngle(c.pos, dt * 2.6).normalize();
+              }
+              hSurf = Math.max(groundHeight(c.pos), 0.05);
+            } else {
             // Island pursuit toward hero (respecting Lighthouse Safe Zone & Placed Log Barricades!)
             _tdVecA.copy(hero.pos).sub(c.pos);
             _tdVecA.addScaledVector(c.pos, -_tdVecA.dot(c.pos));
@@ -19965,7 +21031,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
             // If hero is inside Lighthouse Safe Zone, prowl outside the wall instead of entering
             const distToHill = surfDist(c.pos, HILL_DIR);
-            let stepSpeed = c.speed;
+            let stepSpeed = c.speed * (c.slowT > 0 ? 0.32 : 1.0);
             if (distToHill < SAFE_ZONE_R + 0.65) {
               // Push outward from lighthouse wall
               _tdVecB.copy(c.pos).sub(HILL_DIR).addScaledVector(c.pos, -_tdVecB.dot(c.pos)).normalize();
@@ -20006,11 +21072,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             c.fwd.lerp(_tdVecA, Math.min(1, dt * 6)).addScaledVector(c.pos, -c.fwd.dot(c.pos)).normalize();
             hSurf = Math.max(groundHeight(c.pos), 0.05);
 
-            // Bite hero when in range and hero is NOT in the lighthouse safe zone!
+            // Bite hero when in range and hero is NOT in safe zone / NOT protected by Warrior Shield!
             const biteRange = c.isBoss ? 2.75 : 1.85;
             if (!heroInSafeZone && distToHero < biteRange) {
               c.biteT = 0.35;
-              if (tdState.heroHitCooldown <= 0) {
+              if (isHeroShielded()) {
+                if (tdState.heroHitCooldown <= 0) {
+                  tdState.heroHitCooldown = 0.7;
+                  spawnDamagePop(heroSprite.position.clone().addScaledVector(hero.pos, 1.2), '🛡️ 格擋!', '#fde047');
+                }
+              } else if (tdState.heroHitCooldown <= 0) {
                 tdState.heroHitCooldown = 1.05;
                 const dmg = c.biteDmg || 10;
                 tdState.hp = Math.max(0, tdState.hp - dmg);
@@ -20024,6 +21095,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                   return;
                 }
               }
+            }
             }
 
             // Walking over flowers damages crocs; Glowing Mushrooms put nearby crocs to SLEEP!
@@ -20264,6 +21336,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
           // Check hero hit (outside Lighthouse Safe Zone)
           if (!heroInSafeZone && surfDist(wDir, hero.pos) < (w.isBoss ? 1.55 : 1.15)) {
+            if (isHeroShielded()) {
+              spawnDamagePop(heroSprite.position.clone().addScaledVector(hero.pos, 1.2), '🛡️ 格擋水彈!', '#fde047');
+              planetScene.remove(w.mesh);
+              tdState.waterBolts.splice(wi, 1);
+              continue;
+            }
             if (tdState.heroHitCooldown <= 0) {
               tdState.heroHitCooldown = 0.85;
               tdState.hp = Math.max(0, tdState.hp - w.dmg);
