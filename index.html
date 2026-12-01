@@ -10258,6 +10258,7 @@ return {
       }
       // Reserved 8x8 Block (12.0 x 12.0 world units) House Plot right in front of the Sakura trees on the flat Fuji meadow!
       const FUJI_HOUSE_SIZE = 12.0; // 8 * MC_SIZE (1.5)
+      const FUJI_HOUSE_PLOT_H = 1.24; // Level terrace surface height above PLANET_R at plot center
       const FUJI_HOUSE_ANG = 23.6 / PLANET_R;
       const FUJI_HOUSE_AZ = 3.92; // SW flat plain directly in front of the Sakura ring & Mt. Fuji backdrop
       const FUJI_HOUSE_DIR = FUJI_DIR.clone().multiplyScalar(Math.cos(FUJI_HOUSE_ANG))
@@ -11100,6 +11101,21 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const along = Math.atan2(d.dot(fujiBridge.t), d.dot(fujiBridge.s)) * PLANET_R;
           if (along > -0.35 && along < fujiBridge.length + 0.35 && Math.abs(d.dot(fujiBridge.w)) * PLANET_R < fujiBridge.halfWidth) {
             return Math.max(h, fujiBridge.deckAt(along));
+          }
+        }
+        // Walkable level 8x8 Sakura House Terrace Platform (exact flat tangent plane + smooth perimeter ramp!)
+        if (inFujiHousePlot(d, 1.35)) {
+          const rx = Math.abs(d.dot(FUJI_HOUSE_RIGHT) * PLANET_R);
+          const rz = Math.abs(d.dot(FUJI_HOUSE_FWD) * PLANET_R);
+          const half = FUJI_HOUSE_SIZE * 0.5 + 0.28;
+          const edgeDist = Math.max(rx - half, rz - half);
+          const cosA = Math.max(0.85, d.dot(FUJI_HOUSE_DIR));
+          const terraceH = (PLANET_R + FUJI_HOUSE_PLOT_H) / cosA - PLANET_R;
+          if (edgeDist <= 0) {
+            return Math.max(h, terraceH);
+          } else if (edgeDist < 1.05) {
+            const blend = 1 - smooth01(0, 1.05, edgeDist);
+            return Math.max(h, h + (terraceH - h) * blend);
           }
         }
         return h;
@@ -22663,34 +22679,53 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } catch (_) {}
       }
 
-      // ---- Build the 8x8 Sakura House Plot on Mt. Fuji Island ----
+      // ---- Build the 8x8 Sakura House Plot (Level Stone-Retained Terrace Platform) on Mt. Fuji Island ----
       (function buildSakuraHousePlot() {
         loadHouseConfigFromStorage();
         housePlotGroup = new THREE.Group();
-        const plotH = Math.max(groundHeight(FUJI_HOUSE_DIR), 1.12);
+        const plotH = FUJI_HOUSE_PLOT_H;
         housePlotGroup.position.copy(FUJI_HOUSE_DIR).multiplyScalar(PLANET_R + plotH);
         // Basis: +X = FUJI_HOUSE_RIGHT, +Y = FUJI_HOUSE_DIR (radial up), +Z = FUJI_HOUSE_FWD (front yard)
         const basisM = new THREE.Matrix4().makeBasis(FUJI_HOUSE_RIGHT, FUJI_HOUSE_DIR, FUJI_HOUSE_FWD);
         housePlotGroup.quaternion.setFromRotationMatrix(basisM);
         planetScene.add(housePlotGroup);
 
-        // 1. Clean 8x8 Block (12.0 x 12.0) manicured plot pad + golden boundary outline & corner stakes
+        // 1. Solid Level Terrace Platform (12.0 x 12.0 = 8x8 Blocks) with deep stone-masonry retaining wall embedded into curved planet!
         const S = FUJI_HOUSE_SIZE; // 12.0
         const H = S * 0.5;         // 6.0
         const padMat = new THREE.MeshLambertMaterial({ color: 0x62be5b });
-        const pad = new THREE.Mesh(new THREE.BoxGeometry(S, 0.08, S), padMat);
-        pad.position.set(0, -0.02, 0);
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(S, 0.10, S), padMat);
+        pad.position.set(0, -0.05, 0);
         housePlotGroup.add(pad);
+
+        // Stone-block retaining wall skirt extending 2.65 units down into the curved Mt. Fuji terrain (zero floating corners!)
+        const retainTex = getHousePatternTex('brick', '#8c949c');
+        retainTex.repeat.set(6, 2);
+        const retainMat = new THREE.MeshLambertMaterial({ map: retainTex });
+        const copingMat = new THREE.MeshLambertMaterial({ color: 0xb8bec4 });
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(S + 0.44, 2.65, S + 0.44), retainMat);
+        skirt.position.set(0, -1.40, 0);
+        const coping = new THREE.Mesh(new THREE.BoxGeometry(S + 0.60, 0.14, S + 0.60), copingMat);
+        coping.position.set(0, -0.09, 0);
+        housePlotGroup.add(skirt, coping);
+
+        // Wide 3-tier front stone entrance steps connecting the curved meadow smoothly up onto the level 8x8 terrace!
+        for (let st = 0; st < 3; st++) {
+          const stepH = 0.24;
+          const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(3.2 + st * 0.24, stepH + 1.4, 0.46), st === 0 ? copingMat : retainMat);
+          stepMesh.position.set(0, -0.18 - st * stepH - 0.70, H + 0.42 + st * 0.40);
+          housePlotGroup.add(stepMesh);
+        }
 
         housePlotFrameGroup = new THREE.Group();
         const borderMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
         const gridMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28, depthWrite: false });
         const barThick = 0.09;
         [
-          [S, 0.04, barThick, 0, 0.04, -H],
-          [S, 0.04, barThick, 0, 0.04, H],
-          [barThick, 0.04, S, -H, 0.04, 0],
-          [barThick, 0.04, S, H, 0.04, 0]
+          [S, 0.04, barThick, 0, 0.03, -H],
+          [S, 0.04, barThick, 0, 0.03, H],
+          [barThick, 0.04, S, -H, 0.03, 0],
+          [barThick, 0.04, S, H, 0.03, 0]
         ].forEach(([w, h, d, x, y, z]) => {
           const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), borderMat);
           b.position.set(x, y, z);
@@ -22700,9 +22735,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         for (let i = -3; i <= 3; i++) {
           const off = i * MC_SIZE;
           const gx = new THREE.Mesh(new THREE.BoxGeometry(S - 0.16, 0.015, 0.03), gridMat);
-          gx.position.set(0, 0.032, off);
+          gx.position.set(0, 0.022, off);
           const gz = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.015, S - 0.16), gridMat);
-          gz.position.set(off, 0.032, 0);
+          gz.position.set(off, 0.022, 0);
           housePlotFrameGroup.add(gx, gz);
         }
         // 4 Wooden corner stakes with rope caps
@@ -22717,9 +22752,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         });
         housePlotGroup.add(housePlotFrameGroup);
 
-        // 2. Wooden Signboard at front-right corner of the 8x8 plot
+        // 2. Wooden Signboard seated solidly on the front-right edge of the level 8x8 terrace
         const signGroup = new THREE.Group();
-        signGroup.position.set(3.2, 0, H + 0.55);
+        signGroup.position.set(3.2, 0, H - 0.45);
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.35, 8), stakeMat);
         post.position.y = 0.68;
         const boardCv = document.createElement('canvas');
@@ -22751,13 +22786,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         signGroup.add(post, boardMesh);
         housePlotGroup.add(signGroup);
 
-        // Interaction glow ring in front of signboard
+        // Interaction glow ring seated cleanly on the level front entrance of the terrace
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(0.85, 1.05, 32),
           new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false })
         );
         ring.rotation.x = -Math.PI / 2;
-        ring.position.set(3.2, 0.06, H + 1.35);
+        ring.position.set(3.2, 0.05, H - 1.25);
         housePlotGroup.add(ring);
 
         // Floating landmark label
