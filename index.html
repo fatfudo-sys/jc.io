@@ -22359,6 +22359,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         mailboxColor: '#94a3b8',
         fenceStyle: 'picket',
         pathStyle: 'stepping',
+        yardFloor: 'grass',
+        gardenTheme: 'sakura_garden',
+        shrubStyle: 'sakura_mix',
+        yardLight: 'garden_lamps',
+        yardSign: 'welcome',
         yardScale: 1.0,
         customParts: []
       };
@@ -22434,6 +22439,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       ];
       const HB_FENCE_STYLES = [
         { id: 'picket', name: '白色木柵', ico: '🤍' },
+        { id: 'dark_fence', name: '黑曜木柵', ico: '🖤' },
         { id: 'bamboo', name: '日式竹籬', ico: '🎋' },
         { id: 'stone', name: '石砌矮牆', ico: '🪨' },
         { id: 'hedge', name: '櫻花綠籬', ico: '🌸' },
@@ -22445,6 +22451,70 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         { id: 'wood', name: '原木棧道', ico: '🪵' },
         { id: 'brick', name: '紅磚小徑', ico: '🧱' }
       ];
+      const HB_YARD_FLOORS = [
+        { id: 'grass', name: '修剪草坪', ico: '🌿' },
+        { id: 'wood_deck', name: '3D原木棧板', ico: '🪵' },
+        { id: 'dark_deck', name: '深黑木棧板', ico: '🖤' },
+        { id: 'white_tile', name: '淺白歐風磚', ico: '⬜' },
+        { id: 'gravel', name: '枯山水白砂', ico: '🪨' },
+        { id: 'pool_deck', name: '泳池磁磚', ico: '💎' }
+      ];
+      const HB_GARDEN_THEMES = [
+        { id: 'sakura_garden', name: '櫻花花圃', ico: '🌸' },
+        { id: 'cafe_patio', name: '戶外咖啡座', ico: '☕' },
+        { id: 'zen_bamboo', name: '竹林禪庭', ico: '🎋' },
+        { id: 'picnic_meadow', name: '野餐草地', ico: '🧺' },
+        { id: 'pool_villa', name: '私人泳池', ico: '🏊' },
+        { id: 'mini_library', name: '露天圖書館', ico: '📚' },
+        { id: 'photo_studio', name: '戶外攝影棚', ico: '📸' },
+        { id: 'none', name: '淨空留白', ico: '✖️' }
+      ];
+      const HB_SHRUB_STYLES = [
+        { id: 'sakura_mix', name: '櫻花風信子', ico: '🌸' },
+        { id: 'rose_garden', name: '彩玫瑰花圃', ico: '🌹' },
+        { id: 'shrub_border', name: '綠意灌木', ico: '🌿' },
+        { id: 'sunflower', name: '向日葵田', ico: '🌻' },
+        { id: 'none', name: '無花叢', ico: '✖️' }
+      ];
+      const HB_YARD_LIGHTS = [
+        { id: 'garden_lamps', name: '歐風路燈', ico: '💡' },
+        { id: 'stone_lantern', name: '日式石燈籠', ico: '🏮' },
+        { id: 'string_lights', name: '溫馨暖串燈', ico: '✨' },
+        { id: 'none', name: '無庭院燈', ico: '✖️' }
+      ];
+      const HB_YARD_SIGNS = [
+        { id: 'welcome', name: '歡迎光臨牌', ico: '🪧' },
+        { id: 'cafe', name: '咖啡菜單牌', ico: '☕' },
+        { id: 'sakura', name: '櫻花庭園牌', ico: '🌸' },
+        { id: 'none', name: '無招牌', ico: '✖️' }
+      ];
+      // Complete House + Garden curated presets (inspired by Animal Crossing 25 yard designs!)
+      const HB_STYLE_PRESETS = [
+        {
+          id: 'zen_sakura', name: '櫻花和風禪宅', ico: '🌸',
+          cfg: { archetype: 'machiya', roofStyle: 'irimoya', roofColor: '#2d3748', wallStyle: 'shikkui', wallColor: '#f5f0e6', doorStyle: 'shoji', doorColor: '#6b4423', windowStyle: 'shoji', lampStyle: 'lantern', flowerBox: 'sakura', fenceStyle: 'bamboo', pathStyle: 'stepping', yardFloor: 'gravel', gardenTheme: 'zen_bamboo', shrubStyle: 'sakura_mix', yardLight: 'stone_lantern', yardSign: 'sakura' }
+        },
+        {
+          id: 'noir_deck', name: '黑曜木棧極簡宅', ico: '🖤',
+          cfg: { archetype: 'modern_loft', roofStyle: 'flat', roofColor: '#1e293b', wallStyle: 'concrete', wallColor: '#37393a', doorStyle: 'glass', doorColor: '#2b211a', windowStyle: 'panoramic', lampStyle: 'iron', flowerBox: 'ivy', fenceStyle: 'dark_fence', pathStyle: 'slate', yardFloor: 'dark_deck', gardenTheme: 'cafe_patio', shrubStyle: 'shrub_border', yardLight: 'garden_lamps', yardSign: 'cafe' }
+        },
+        {
+          id: 'pool_white', name: '白磚泳池別墅', ico: '🏊',
+          cfg: { archetype: 'villa', roofStyle: 'shingle', roofColor: '#3b5998', wallStyle: 'stucco', wallColor: '#f5f0e6', doorStyle: 'glass', doorColor: '#3a5a8c', windowStyle: 'arch', lampStyle: 'globe', flowerBox: 'sakura', fenceStyle: 'stone', pathStyle: 'slate', yardFloor: 'pool_deck', gardenTheme: 'pool_villa', shrubStyle: 'rose_garden', yardLight: 'string_lights', yardSign: 'welcome' }
+        },
+        {
+          id: 'forest_lib', name: '書香童話木屋', ico: '📚',
+          cfg: { archetype: 'cottage', roofStyle: 'timber', roofColor: '#4a3728', wallStyle: 'wood', wallColor: '#d4a373', doorStyle: 'iron', doorColor: '#6b4423', windowStyle: 'grid', lampStyle: 'globe', flowerBox: 'sunflower', fenceStyle: 'picket', pathStyle: 'wood', yardFloor: 'wood_deck', gardenTheme: 'mini_library', shrubStyle: 'shrub_border', yardLight: 'garden_lamps', yardSign: 'welcome' }
+        },
+        {
+          id: 'picnic_flower', name: '野餐花海精靈屋', ico: '🧺',
+          cfg: { archetype: 'round_dome', roofStyle: 'dome', roofColor: '#b84a39', wallStyle: 'stucco', wallColor: '#f5f0e6', doorStyle: 'arch', doorColor: '#c96f32', windowStyle: 'round', lampStyle: 'globe', flowerBox: 'sakura', fenceStyle: 'hedge', pathStyle: 'stepping', yardFloor: 'grass', gardenTheme: 'picnic_meadow', shrubStyle: 'sakura_mix', yardLight: 'string_lights', yardSign: 'sakura' }
+        },
+        {
+          id: 'studio_deck', name: '戶外攝影棚宅', ico: '📸',
+          cfg: { archetype: 'cottage', roofStyle: 'shingle', roofColor: '#2f6f5e', wallStyle: 'brick', wallColor: '#e8a598', doorStyle: 'plank', doorColor: '#475569', windowStyle: 'grid', lampStyle: 'iron', flowerBox: 'ivy', fenceStyle: 'picket', pathStyle: 'wood', yardFloor: 'wood_deck', gardenTheme: 'photo_studio', shrubStyle: 'sunflower', yardLight: 'garden_lamps', yardSign: 'cafe' }
+        }
+      ];
       const HB_COLORS_ROOF = ['#2d3748', '#4a3728', '#b84a39', '#2f6f5e', '#3b5998', '#c97b84', '#d4a373', '#64748b', '#7c2d12', '#1e293b'];
       const HB_COLORS_WALL = ['#f5f0e6', '#e8a598', '#b8a99a', '#8ea4a3', '#a63a3a', '#d9a441', '#3b5b92', '#37393a', '#d7e8d4', '#f8d7da'];
       const HB_COLORS_DOOR = ['#2b211a', '#6b4423', '#b9382c', '#2f6f4e', '#d4a024', '#dcd3c1', '#3a5a8c', '#c96f32', '#475569', '#8c3b56'];
@@ -22455,7 +22525,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         { id: 'wall', label: '🧱 牆壁' },
         { id: 'door', label: '🚪 大門' },
         { id: 'window', label: '🪟 窗燈' },
-        { id: 'yard', label: '📮 庭院' },
+        { id: 'garden', label: '🌺 花園' },
+        { id: 'yard', label: '📮 圍籬' },
         { id: 'poly', label: '🧊 多邊形' }
       ];
 
@@ -23143,12 +23214,44 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
         houseArchGroup.add(root);
 
-        // ---- 8x8 Yard Features: Mailbox, Path & Perimeter Fence ----
+        // ---- 8x8 Yard Features: 3D Floor Decking, Mailbox, Path, Fence, Themed Gardens, Shrubs, Lights & Signs ----
         const S = FUJI_HOUSE_SIZE, H = S * 0.5;
+
+        // 0. 3D Yard Floor Decking / Plaza (wood_deck / dark_deck / white_tile / gravel / pool_deck)
+        const yf = cfg.yardFloor || 'grass';
+        if (yf !== 'grass') {
+          if (yf === 'wood_deck' || yf === 'dark_deck') {
+            const dkCol = yf === 'dark_deck' ? 0x262930 : 0x9c6e44;
+            const dkAlt = yf === 'dark_deck' ? 0x1e2128 : 0x8b5e36;
+            const mA = new THREE.MeshLambertMaterial({ color: dkCol });
+            const mB = new THREE.MeshLambertMaterial({ color: dkAlt });
+            for (let row = 0; row < 16; row++) {
+              const rz = -H + 0.42 + row * 0.72;
+              addBox(houseArchGroup, S - 0.36, 0.06, 0.66, 0, 0.03, rz, row % 2 === 0 ? mA : mB);
+            }
+          } else if (yf === 'white_tile' || yf === 'pool_deck') {
+            const tCol = yf === 'pool_deck' ? 0xdbeafe : 0xf1f5f9;
+            const tMat = new THREE.MeshLambertMaterial({ color: tCol });
+            addBox(houseArchGroup, S - 0.32, 0.05, S - 0.32, 0, 0.025, 0, tMat);
+            const lineMat = new THREE.MeshLambertMaterial({ color: yf === 'pool_deck' ? 0x93c5fd : 0xcbd5e1 });
+            for (let i = -3; i <= 3; i++) {
+              addBox(houseArchGroup, S - 0.34, 0.056, 0.04, 0, 0.028, i * 1.5, lineMat);
+              addBox(houseArchGroup, 0.04, 0.056, S - 0.34, i * 1.5, 0.028, 0, lineMat);
+            }
+          } else if (yf === 'gravel') {
+            // Zen raked white gravel (枯山水白砂)
+            addBox(houseArchGroup, S - 0.32, 0.045, S - 0.32, 0, 0.022, 0, new THREE.MeshLambertMaterial({ color: 0xe5e0d5 }));
+            const rakeMat = new THREE.MeshLambertMaterial({ color: 0xd6cfc0 });
+            for (let rz = -H + 0.6; rz <= H - 0.6; rz += 0.55) {
+              addBox(houseArchGroup, S - 0.7, 0.052, 0.08, 0, 0.026, rz, rakeMat);
+            }
+          }
+        }
+
         // 1. Mailbox (front-left of house, matching image_5.png!)
         if (cfg.mailboxStyle && cfg.mailboxStyle !== 'none') {
           const mg = new THREE.Group();
-          mg.position.set(-2.55, 0, 2.15);
+          mg.position.set(-2.55, 0, 2.05);
           const mCol = cfg.mailboxColor || '#94a3b8';
           const mMat = new THREE.MeshLambertMaterial({ color: mCol });
           addBox(mg, 0.12, 1.05, 0.12, 0, 0.52, 0, new THREE.MeshLambertMaterial({ color: 0x64748b }));
@@ -23170,16 +23273,19 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         for (let z = 1.45; z <= H - 0.35; z += 0.92) {
           if (cfg.pathStyle === 'stepping') {
             const st = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.60, 0.08, 10), pMat);
-            st.position.set(Math.sin(z * 1.4) * 0.14, 0.04, z);
+            st.position.set(Math.sin(z * 1.4) * 0.14, 0.06, z);
             houseArchGroup.add(st);
           } else {
-            addBox(houseArchGroup, 1.38, 0.07, 0.78, 0, 0.04, z, pMat);
+            addBox(houseArchGroup, 1.38, 0.07, 0.78, 0, 0.06, z, pMat);
           }
         }
 
-        // 3. 8x8 Perimeter Yard Fence (leaving front gate opening at x = -1.1..1.1 on z = +H)
+        // 3. 8x8 Perimeter Yard Fence (leaving front gate opening at x = -1.35..1.35 on z = +H)
         if (cfg.fenceStyle && cfg.fenceStyle !== 'none') {
-          const fCol = cfg.fenceStyle === 'picket' ? 0xf8fafc : (cfg.fenceStyle === 'bamboo' ? 0xb59c5c : (cfg.fenceStyle === 'stone' ? 0x8b929a : 0x3b8c52));
+          const fCol = cfg.fenceStyle === 'picket' ? 0xf8fafc
+            : (cfg.fenceStyle === 'dark_fence' ? 0x22262e
+            : (cfg.fenceStyle === 'bamboo' ? 0xb59c5c
+            : (cfg.fenceStyle === 'stone' ? 0x8b929a : 0x3b8c52)));
           const fMat = new THREE.MeshLambertMaterial({ color: fCol });
           const addFenceRun = (x0, z0, x1, z1) => {
             const len = Math.hypot(x1 - x0, z1 - z0);
@@ -23202,7 +23308,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                 addBox(houseArchGroup, 0.14, 0.78, 0.14, fx, 0.39, fz, fMat);
               }
             }
-            if (cfg.fenceStyle === 'picket' || cfg.fenceStyle === 'bamboo') {
+            if (cfg.fenceStyle === 'picket' || cfg.fenceStyle === 'dark_fence' || cfg.fenceStyle === 'bamboo') {
               const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, len), fMat);
               rail.position.set((x0 + x1) * 0.5, 0.52, (z0 + z1) * 0.5);
               rail.rotation.y = Math.atan2(x1 - x0, z1 - z0);
@@ -23215,6 +23321,202 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           addFenceRun(fEdge, -fEdge, fEdge, fEdge);
           addFenceRun(-fEdge, fEdge, -1.35, fEdge);
           addFenceRun(1.35, fEdge, fEdge, fEdge);
+        }
+
+        // 4. Themed 3D Garden & Yard Furniture Layouts (inspired by Animal Crossing 25 yard designs!)
+        const gt = cfg.gardenTheme || 'none';
+        const woodFurMat = new THREE.MeshLambertMaterial({ color: 0xa47148 });
+        const darkFurMat = new THREE.MeshLambertMaterial({ color: 0x2c3038 });
+        const whiteFurMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+        const leafPotMat = new THREE.MeshLambertMaterial({ color: 0x34a853 });
+        if (gt === 'cafe_patio') {
+          // Outdoor Cafe Table + 2 Chairs + Parasol Umbrella on right yard!
+          const cg = new THREE.Group(); cg.position.set(3.45, 0.05, 3.25);
+          const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 16), whiteFurMat); tbl.position.y = 0.72;
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.72, 10), darkFurMat); leg.position.y = 0.36;
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.35, 8), darkFurMat); pole.position.y = 1.25;
+          const umb = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.58, 8), new THREE.MeshLambertMaterial({ color: 0xe11d48 })); umb.position.y = 2.38;
+          cg.add(tbl, leg, pole, umb);
+          [-1.08, 1.08].forEach((cx) => {
+            addBox(cg, 0.48, 0.08, 0.48, cx, 0.46, 0, woodFurMat);
+            addBox(cg, 0.08, 0.46, 0.48, cx + (cx > 0 ? 0.20 : -0.20), 0.70, 0, woodFurMat);
+            addBox(cg, 0.42, 0.44, 0.42, cx, 0.22, 0, darkFurMat);
+          });
+          houseArchGroup.add(cg);
+        } else if (gt === 'pool_villa') {
+          // Recessed Glowing 3D Backyard Swimming Pool + Lounger Chair + Palm Pot!
+          const pg = new THREE.Group(); pg.position.set(3.25, 0.06, 3.15);
+          addBox(pg, 3.3, 0.22, 2.5, 0, 0.11, 0, whiteFurMat);
+          const waterMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.38, roughness: 0.15, metalness: 0.1 });
+          houseNightGlowMats.push(waterMat);
+          addBox(pg, 2.86, 0.18, 2.06, 0, 0.16, 0, waterMat);
+          // Lounger chair on left yard
+          const lg = new THREE.Group(); lg.position.set(-3.35, 0.06, 3.45); lg.rotation.y = 0.25;
+          addBox(lg, 0.85, 0.18, 1.75, 0, 0.26, 0, whiteFurMat);
+          addBox(lg, 0.78, 0.08, 1.65, 0, 0.38, 0, new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+          const back = addBox(lg, 0.82, 0.62, 0.12, 0, 0.56, -0.72, whiteFurMat); back.rotation.x = -0.45;
+          houseArchGroup.add(pg, lg);
+        } else if (gt === 'picnic_meadow') {
+          // Checkered Picnic Blanket + Wicker Basket + White Hyacinth Patch + Stump!
+          const pm = new THREE.Group(); pm.position.set(-3.25, 0.06, 3.35);
+          addBox(pm, 2.5, 0.04, 2.1, 0, 0.02, 0, new THREE.MeshLambertMaterial({ color: 0xfef2f2 }));
+          addBox(pm, 2.35, 0.048, 0.45, 0, 0.024, -0.55, new THREE.MeshLambertMaterial({ color: 0xfb7185 }));
+          addBox(pm, 2.35, 0.048, 0.45, 0, 0.024, 0.55, new THREE.MeshLambertMaterial({ color: 0xfb7185 }));
+          addBox(pm, 0.55, 0.36, 0.40, 0.45, 0.20, -0.25, woodFurMat); // picnic basket
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.08, 0.16, 8), whiteFurMat); cup.position.set(-0.35, 0.12, 0.25);
+          pm.add(cup);
+          // Right side log stump & white hyacinth cluster
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.42, 10), woodFurMat); st.position.set(3.25, 0.24, 3.35);
+          houseArchGroup.add(pm, st);
+        } else if (gt === 'zen_bamboo') {
+          // Japanese Bamboo Bench + Shishi-odoshi Bamboo Fountain + Zen Rock Cluster!
+          const bamMat = new THREE.MeshLambertMaterial({ color: 0x65a30d });
+          const stoneZenMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+          const zg = new THREE.Group(); zg.position.set(3.35, 0.06, 3.25);
+          addBox(zg, 1.75, 0.12, 0.62, 0, 0.46, 0, bamMat);
+          addBox(zg, 0.14, 0.44, 0.54, -0.72, 0.22, 0, bamMat);
+          addBox(zg, 0.14, 0.44, 0.54, 0.72, 0.22, 0, bamMat);
+          // Bamboo stalks behind bench
+          [-0.9, -0.4, 0.5, 0.95].forEach((bx, bi) => {
+            const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 2.4 + (bi % 2) * 0.5, 8), bamMat);
+            stalk.position.set(bx, 1.2, -0.65);
+            zg.add(stalk);
+          });
+          // Left side Zen rock garden & water basin
+          const rg = new THREE.Group(); rg.position.set(-3.35, 0.06, 3.45);
+          const rock1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), stoneZenMat); rock1.position.set(-0.35, 0.35, -0.15);
+          const rock2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35, 0), stoneZenMat); rock2.position.set(0.35, 0.22, 0.25);
+          const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.48, 12), stoneZenMat); basin.position.set(0.65, 0.26, -0.45);
+          const bWater = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 12), new THREE.MeshLambertMaterial({ color: 0x38bdf8 })); bWater.position.set(0.65, 0.49, -0.45);
+          rg.add(rock1, rock2, basin, bWater);
+          houseArchGroup.add(zg, rg);
+        } else if (gt === 'mini_library') {
+          // Outdoor Mini-Library: Bookshelf + Stacked Books + Globe + Reading Chair!
+          const lg = new THREE.Group(); lg.position.set(3.45, 0.06, 3.15); lg.rotation.y = -0.35;
+          addBox(lg, 1.65, 1.85, 0.48, 0, 0.92, 0, woodFurMat);
+          const bkCols = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0x8b5cf6];
+          for (let sh = 0; sh < 3; sh++) {
+            for (let b = 0; b < 5; b++) {
+              addBox(lg, 0.22, 0.38, 0.36, -0.52 + b * 0.26, 0.38 + sh * 0.54, 0.08, new THREE.MeshLambertMaterial({ color: bkCols[(b + sh) % 5] }));
+            }
+          }
+          // Reading chair & small globe table on left yard
+          const rg = new THREE.Group(); rg.position.set(-3.25, 0.06, 3.45);
+          addBox(rg, 0.72, 0.56, 0.72, 0, 0.28, 0, woodFurMat);
+          const globe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshLambertMaterial({ color: 0x38bdf8 })); globe.position.set(0, 0.84, 0);
+          rg.add(globe);
+          houseArchGroup.add(lg, rg);
+        } else if (gt === 'photo_studio') {
+          // Outdoor Photo Studio: Backdrop + Softbox Lights + Tripod Camera!
+          const sg = new THREE.Group(); sg.position.set(3.45, 0.06, 3.25); sg.rotation.y = -0.35;
+          addBox(sg, 2.2, 2.0, 0.08, 0, 1.0, -0.65, whiteFurMat); // backdrop
+          addBox(sg, 2.35, 0.08, 0.10, 0, 2.02, -0.65, darkFurMat);
+          // Softbox stand
+          const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.85, 8), darkFurMat); stand.position.set(-1.05, 0.92, 0.45);
+          const softMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff8dc, emissiveIntensity: 0.65 });
+          houseNightGlowMats.push(softMat);
+          const sbox = addBox(sg, 0.55, 0.55, 0.22, -1.05, 1.82, 0.45, softMat, 0.5);
+          // Tripod camera on left
+          const camG = new THREE.Group(); camG.position.set(-3.15, 0.06, 3.55); camG.rotation.y = 0.55;
+          const tri = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.35, 1.25, 3), darkFurMat); tri.position.y = 0.62;
+          addBox(camG, 0.42, 0.30, 0.32, 0, 1.35, 0, darkFurMat);
+          const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.26, 12), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+          lens.rotation.x = Math.PI / 2; lens.position.set(0, 1.35, 0.24);
+          camG.add(tri, lens);
+          sg.add(stand, sbox);
+          houseArchGroup.add(sg, camG);
+        } else if (gt === 'sakura_garden') {
+          // Raised Wooden Flower Beds on both sides of front yard
+          [-3.45, 3.45].forEach((bx) => {
+            addBox(houseArchGroup, 2.4, 0.22, 1.5, bx, 0.14, 3.45, woodFurMat);
+            addBox(houseArchGroup, 2.15, 0.24, 1.25, bx, 0.15, 3.45, new THREE.MeshLambertMaterial({ color: 0x5c4033 }));
+            const flCols = [0xf9a8d4, 0xfef08a, 0xf472b6, 0xffffff];
+            for (let i = 0; i < 6; i++) {
+              const fx = bx - 0.82 + (i % 3) * 0.82, fz = 3.15 + Math.floor(i / 3) * 0.6;
+              const lf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), leafPotMat); lf.position.set(fx, 0.34, fz);
+              const fl = new THREE.Mesh(new THREE.SphereGeometry(0.15, 7, 7), new THREE.MeshLambertMaterial({ color: flCols[i % 4] })); fl.position.set(fx, 0.52, fz);
+              houseArchGroup.add(lf, fl);
+            }
+          });
+        }
+
+        // 5. Shrubs & Flower Beds along yard edges
+        const ss = cfg.shrubStyle || 'none';
+        if (ss !== 'none') {
+          const flCol = ss === 'sakura_mix' ? 0xf9a8d4 : (ss === 'rose_garden' ? 0xf43f5e : (ss === 'sunflower' ? 0xfacc15 : 0x4ade80));
+          const flMat = new THREE.MeshLambertMaterial({ color: flCol });
+          const bushPositions = [[-4.7, 1.2], [-4.7, 2.5], [-4.7, 4.6], [4.7, 1.2], [4.7, 2.5], [4.7, 4.6], [-2.1, 5.1], [2.1, 5.1]];
+          bushPositions.forEach(([bx, bz], idx) => {
+            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), leafPotMat);
+            bush.position.set(bx, 0.36, bz);
+            houseArchGroup.add(bush);
+            if (ss !== 'shrub_border') {
+              const bl = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 6), flMat);
+              bl.position.set(bx + ((idx % 2) ? 0.12 : -0.12), 0.70, bz);
+              houseArchGroup.add(bl);
+            }
+          });
+        }
+
+        // 6. Yard Lights (European Garden Lamps / Japanese Stone Lanterns / Warm String Lights)
+        const yl = cfg.yardLight || 'none';
+        if (yl !== 'none') {
+          const yGlowMat = new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffc857, emissiveIntensity: 0.45, roughness: 0.2 });
+          houseNightGlowMats.push(yGlowMat);
+          if (yl === 'garden_lamps') {
+            [[-1.65, 5.15], [1.65, 5.15]].forEach(([lx, lz]) => {
+              const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.15, 8), darkFurMat); p.position.set(lx, 1.08, lz);
+              const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 10), yGlowMat); bulb.position.set(lx, 2.25, lz);
+              houseArchGroup.add(p, bulb);
+            });
+          } else if (yl === 'stone_lantern') {
+            const stMat = new THREE.MeshLambertMaterial({ color: 0x8a929a });
+            [[-1.75, 5.05], [1.75, 5.05]].forEach(([lx, lz]) => {
+              addBox(houseArchGroup, 0.44, 0.22, 0.44, lx, 0.11, lz, stMat);
+              addBox(houseArchGroup, 0.24, 0.85, 0.24, lx, 0.62, lz, stMat);
+              addBox(houseArchGroup, 0.34, 0.34, 0.34, lx, 1.20, lz, yGlowMat);
+              const cap = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.32, 4), stMat); cap.rotation.y = Math.PI / 4; cap.position.set(lx, 1.52, lz);
+              houseArchGroup.add(cap);
+            });
+          } else if (yl === 'string_lights') {
+            for (let k = -4; k <= 4; k++) {
+              const lx = k * 1.15;
+              const sag = -Math.cos((k / 4) * Math.PI * 0.5) * 0.35;
+              const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), yGlowMat);
+              bulb.position.set(lx, 2.45 + sag, 4.95);
+              houseArchGroup.add(bulb);
+            }
+            [-4.6, 4.6].forEach((px) => {
+              const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.55, 8), darkFurMat); pole.position.set(px, 1.28, 4.95);
+              houseArchGroup.add(pole);
+            });
+          }
+          const yLight = new THREE.PointLight(0xffcf70, 0.25, 14.0, 1.6);
+          yLight.position.set(0, 2.6, 4.5);
+          houseArchGroup.add(yLight);
+          houseLampLights.push(yLight);
+        }
+
+        // 7. Small Wooden Yard Signboard (like the article's cozy menu/welcome wooden signs!)
+        const ys = cfg.yardSign || 'none';
+        if (ys !== 'none') {
+          const sg = new THREE.Group(); sg.position.set(1.85, 0.04, 4.35); sg.rotation.y = -0.22;
+          addBox(sg, 0.09, 0.92, 0.09, 0, 0.46, 0, woodFurMat);
+          const scv = document.createElement('canvas'); scv.width = 160; scv.height = 96;
+          const sctx = scv.getContext('2d');
+          sctx.fillStyle = ys === 'cafe' ? '#2c2520' : '#fdf4e3';
+          sctx.fillRect(0, 0, 160, 96);
+          sctx.strokeStyle = '#8b5e34'; sctx.lineWidth = 8; sctx.strokeRect(4, 4, 152, 88);
+          sctx.fillStyle = ys === 'cafe' ? '#fef08a' : (ys === 'sakura' ? '#db2777' : '#2f855a');
+          sctx.font = 'bold 26px "Noto Sans TC", sans-serif'; sctx.textAlign = 'center';
+          sctx.fillText(ys === 'cafe' ? '☕ CAFE' : (ys === 'sakura' ? '🌸 櫻花庭' : '🏡 歡迎'), 80, 56);
+          const stex = new THREE.CanvasTexture(scv); stex.encoding = THREE.sRGBEncoding;
+          const sb = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.54, 0.08), [
+            woodFurMat, woodFurMat, woodFurMat, woodFurMat, new THREE.MeshBasicMaterial({ map: stex }), woodFurMat
+          ]);
+          sb.position.set(0, 0.92, 0);
+          sg.add(sb);
+          houseArchGroup.add(sg);
         }
       }
 
@@ -23653,6 +23955,28 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const body = hbPanel.querySelector('#hb-body');
         body.innerHTML = '';
         if (hbActiveTab === 'archetype') {
+          // 1-Click Complete House + Garden Style Presets (inspired by Animal Crossing 25 yard designs!)
+          const preSec = document.createElement('div');
+          preSec.className = 'hb-sec';
+          preSec.innerHTML = `<div class="hb-sec-title"><span>✨ 屋＋花園主題套裝（一鍵套用，仍可細改）</span></div>`;
+          const preGrid = document.createElement('div');
+          preGrid.className = 'hb-grid';
+          HB_STYLE_PRESETS.forEach((pr) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'hb-card';
+            btn.innerHTML = `<span class="hb-card-ico">${pr.ico}</span><span>${pr.name}</span>`;
+            btn.onclick = () => {
+              Object.assign(houseConfig, pr.cfg);
+              rebuildHouseMesh(houseConfig);
+              renderHouseBuilderTab();
+              if (heroBubble) heroBubble.show(`✨ 已套用「${pr.name}」主題，可繼續微調各部位或加多邊形！`, 2.0);
+            };
+            preGrid.appendChild(btn);
+          });
+          preSec.appendChild(preGrid);
+          body.appendChild(preSec);
+
           body.appendChild(_hbMakeCardSection('選擇房子基本造型（6 種建築風格）', HB_ARCHETYPES, houseConfig.archetype, (v) => { houseConfig.archetype = v; }));
           const scSec = document.createElement('div');
           scSec.className = 'hb-sec';
@@ -23686,6 +24010,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             houseConfig.mailboxColor = pick(HB_COLORS_MAIL);
             houseConfig.fenceStyle = pick(HB_FENCE_STYLES).id;
             houseConfig.pathStyle = pick(HB_PATH_STYLES).id;
+            houseConfig.yardFloor = pick(HB_YARD_FLOORS).id;
+            houseConfig.gardenTheme = pick(HB_GARDEN_THEMES).id;
+            houseConfig.shrubStyle = pick(HB_SHRUB_STYLES).id;
+            houseConfig.yardLight = pick(HB_YARD_LIGHTS).id;
+            houseConfig.yardSign = pick(HB_YARD_SIGNS).id;
             rebuildHouseMesh(houseConfig);
             renderHouseBuilderTab();
           };
@@ -23714,6 +24043,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           body.appendChild(_hbMakeCardSection('窗戶樣式', HB_WINDOW_STYLES, houseConfig.windowStyle, (v) => { houseConfig.windowStyle = v; }));
           body.appendChild(_hbMakeCardSection('門廊壁燈', HB_LAMP_STYLES, houseConfig.lampStyle, (v) => { houseConfig.lampStyle = v; }));
           body.appendChild(_hbMakeCardSection('窗台花箱', HB_FLOWER_BOXES, houseConfig.flowerBox, (v) => { houseConfig.flowerBox = v; }));
+        } else if (hbActiveTab === 'garden') {
+          body.appendChild(_hbMakeCardSection('3D 庭院地板樣式（營造層次感）', HB_YARD_FLOORS, houseConfig.yardFloor, (v) => { houseConfig.yardFloor = v; }));
+          body.appendChild(_hbMakeCardSection('主題庭院花園佈置', HB_GARDEN_THEMES, houseConfig.gardenTheme, (v) => { houseConfig.gardenTheme = v; }));
+          body.appendChild(_hbMakeCardSection('花圃與灌木點綴', HB_SHRUB_STYLES, houseConfig.shrubStyle, (v) => { houseConfig.shrubStyle = v; }));
+          body.appendChild(_hbMakeCardSection('庭院燈飾（夜間自動點亮）', HB_YARD_LIGHTS, houseConfig.yardLight, (v) => { houseConfig.yardLight = v; }));
+          body.appendChild(_hbMakeCardSection('庭院小木招牌', HB_YARD_SIGNS, houseConfig.yardSign, (v) => { houseConfig.yardSign = v; }));
         } else if (hbActiveTab === 'yard') {
           body.appendChild(_hbMakeCardSection('郵筒造型', HB_MAILBOX_STYLES, houseConfig.mailboxStyle, (v) => { houseConfig.mailboxStyle = v; }));
           body.appendChild(_hbMakeSwatchSection('郵筒配色', HB_COLORS_MAIL, houseConfig.mailboxColor, (c) => { houseConfig.mailboxColor = c; }));
