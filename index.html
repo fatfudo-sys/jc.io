@@ -26447,11 +26447,19 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function triggerRotateOrPlantAction() {
         if (carried) {
           if (carried.isBlock) {
+            const mk = carried.matKind || 'mc_block';
             if (carried.isCustomCraft) {
               carried.craftRot = ((carried.craftRot || 0) + 1) % 4;
-            } else {
+            } else if (mk === 'mc_block') {
               carried.blockStyle = ((carried.blockStyle || 0) + 1) % 3;
               carried.mesh.material = getMcBlockMaterial(carried.blockStyle);
+            } else if (mk === 'grad_cube') {
+              carried.blockStyle = ((carried.blockStyle || 0) + 1) % GRAD_MAT_DEFS.length;
+              carried.mesh.material = getGradMaterial(carried.blockStyle);
+            } else if (typeof isRot3dMatKind === 'function' && isRot3dMatKind(mk)) {
+              carried.ry = ((carried.ry || 0) + 1) % 8;
+            } else {
+              carried.rot = ((carried.rot || 0) + 1) % 4;
             }
           } else {
             carryMode = (carryMode + 1) % 3;
@@ -26467,7 +26475,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } else if (typeof nearestGroundedCraft === 'function' && typeof interactWithCraft === 'function') {
           const nearC = nearestGroundedCraft(5.2);
           if (nearC) interactWithCraft(nearC);
-          else heroBubble.show('靠近工坊功能道具再按互動使用！', 1.6);
+          else if (!carried && typeof nearestLog === 'function' && typeof pickMaterialLog === 'function') {
+            const nearMat = nearestLog(3.2);
+            if (nearMat) pickMaterialLog(nearMat);
+            else heroBubble.show('靠近工坊功能道具或材料再按互動！', 1.6);
+          } else heroBubble.show('靠近工坊功能道具再按互動使用！', 1.6);
         }
       }
 
@@ -26487,6 +26499,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (idx >= 0) logs.splice(idx, 1);
         if (dead.isCustomCraft && wsGhostGroup) wsGhostGroup.visible = false;
         ghostLog.visible = false; ghostBlock.visible = false; mcGridGroup.visible = false;
+        if (typeof matGhostGroup !== 'undefined' && matGhostGroup) matGhostGroup.visible = false;
+        if (typeof edgeSnapGroup !== 'undefined' && edgeSnapGroup) edgeSnapGroup.visible = false;
+        if (typeof rot3dBarEl !== 'undefined' && rot3dBarEl) rot3dBarEl.style.display = 'none';
         heroBubble.show('已清除手持物件', 1.4);
       }
 
@@ -26635,24 +26650,57 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
       }
 
-      // ---- Full Hardware Gamepad / Joystick Controller (Web Gamepad API) ----
+      // ---- Full Hardware Gamepad / Joystick Controller (Web Gamepad API — Xbox / PS / Generic PC) ----
       let _gpPrevBtns = [];
       let _gpConnected = false;
+      let _gpActiveIdx = -1;
+
+      function _gpReadPadState(pad) {
+        const rawBtns = pad.buttons || [];
+        const rawAxes = pad.axes || [];
+        const btns = rawBtns.map((b, i) => !!(b && (b.pressed || b.value > (i === 6 || i === 7 ? 0.30 : 0.50))));
+        let lx = _gpAxis(rawAxes[0], 0.16);
+        let ly = _gpAxis(rawAxes[1], 0.16);
+        if (btns[14]) lx = -1;
+        if (btns[15]) lx = 1;
+        if (btns[12]) ly = -1;
+        if (btns[13]) ly = 1;
+        // Support non-standard PC/Firefox/Bluetooth Xbox D-pad axes
+        if (pad.mapping !== 'standard' && rawAxes.length >= 8) {
+          if (Math.abs(rawAxes[6]) > 0.5) lx = Math.sign(rawAxes[6]);
+          if (Math.abs(rawAxes[7]) > 0.5) ly = Math.sign(rawAxes[7]);
+        }
+        // Standard Xbox right stick is axes[2], axes[3]; some non-standard PC drivers map right stick to axes[3], axes[4]
+        let rx = 0, ry = 0;
+        if (pad.mapping === 'standard' || rawAxes.length <= 4) {
+          rx = _gpAxis(rawAxes[2], 0.16);
+          ry = _gpAxis(rawAxes[3], 0.18);
+        } else {
+          const a2Idle = Math.abs(rawAxes[2]) > 0.85;
+          rx = _gpAxis(a2Idle ? rawAxes[3] : rawAxes[2], 0.16);
+          ry = _gpAxis(a2Idle ? rawAxes[4] : rawAxes[3], 0.18);
+        }
+        const active = Math.hypot(lx, ly) > 0.05 || Math.hypot(rx, ry) > 0.05 || btns.some(Boolean);
+        return { btns, lx, ly, rx, ry, active };
+      }
 
       window.addEventListener('gamepadconnected', (e) => {
         _gpConnected = true;
+        if (e.gamepad && typeof e.gamepad.index === 'number') _gpActiveIdx = e.gamepad.index;
         activeInputMode = 'gamepad';
-        const shortName = ((e.gamepad && e.gamepad.id) || '控制器').split('(')[0].trim().slice(0, 18);
+        const shortName = ((e.gamepad && e.gamepad.id) || 'Xbox 控制器').split('(')[0].trim().slice(0, 18);
         gamepadPillEl.textContent = `🎮 ${shortName || '搖桿手把'}`;
         gamepadPillEl.classList.add('is-shown');
         if (typeof heroBubble !== 'undefined' && heroBubble) {
-          heroBubble.show('🎮 已連接搖桿手把！左搖桿移動 · 右搖桿視角 · Ⓐ行動 · Ⓧ技能 · Ⓑ旋轉 · Ⓨ道具', 3.2);
+          heroBubble.show('🎮 已連接搖桿手把！左搖桿移動 · 右搖桿視角 · Ⓐ行動 · Ⓧ技能 · Ⓑ旋轉 · Ⓨ互動/拿起', 3.4);
         }
       });
-      window.addEventListener('gamepaddisconnected', () => {
-        const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+      window.addEventListener('gamepaddisconnected', (e) => {
+        const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter((p) => p && p.connected) : [];
+        if (e.gamepad && e.gamepad.index === _gpActiveIdx) _gpActiveIdx = -1;
         if (pads.length === 0) {
           _gpConnected = false;
+          _gpActiveIdx = -1;
           gamepadInput.active = false;
           gamepadInput.camYaw = 0;
           gamepadInput.sprint = false;
@@ -26668,155 +26716,178 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       function pollHardwareGamepad(dt) {
-        if (!navigator.getGamepads) return;
-        const rawPads = navigator.getGamepads();
-        let gp = null;
-        for (let i = 0; i < rawPads.length; i++) {
-          if (rawPads[i] && rawPads[i].connected) { gp = rawPads[i]; break; }
-        }
-        if (!gp) {
-          gamepadInput.active = false;
-          gamepadInput.camYaw = 0;
-          gamepadInput.sprint = false;
-          return;
-        }
-        if (!_gpConnected) {
-          _gpConnected = true;
-          gamepadPillEl.classList.add('is-shown');
-        }
+        try {
+          if (!navigator.getGamepads) return;
+          const rawPads = navigator.getGamepads();
+          let gp = null;
+          let gpState = null;
 
-        const btns = gp.buttons.map((b) => !!(b && (b.pressed || b.value > 0.55)));
-        const justPressed = (idx) => !!(btns[idx] && !_gpPrevBtns[idx]);
+          // Scan ALL connected slots: if ANY controller has live input, immediately lock onto it!
+          // (Fixes Windows PCs where slot 0 is a virtual HID/mouse joystick and the real Xbox pad is in slot 1..3)
+          let fallbackStd = null, fallbackAny = null;
+          for (let i = 0; i < rawPads.length; i++) {
+            const p = rawPads[i];
+            if (!p || !p.connected) continue;
+            const st = _gpReadPadState(p);
+            if (st.active) {
+              gp = p;
+              gpState = st;
+              if (_gpActiveIdx !== p.index) {
+                _gpActiveIdx = p.index;
+                _gpPrevBtns = [];
+                const shortName = (p.id || 'Xbox 控制器').split('(')[0].trim().slice(0, 18);
+                gamepadPillEl.textContent = `🎮 ${shortName || '搖桿手把'}`;
+              }
+              break;
+            }
+            if (p.index === _gpActiveIdx) { gp = p; gpState = st; }
+            if (!fallbackStd && (p.mapping === 'standard' || /xbox|xinput|045e|wireless controller|dualshock|dualsense/i.test(p.id || ''))) {
+              fallbackStd = { p, st };
+            }
+            if (!fallbackAny) fallbackAny = { p, st };
+          }
+          if (!gp && fallbackStd) { gp = fallbackStd.p; gpState = fallbackStd.st; _gpActiveIdx = gp.index; }
+          if (!gp && fallbackAny) { gp = fallbackAny.p; gpState = fallbackAny.st; _gpActiveIdx = gp.index; }
 
-        // Radial left stick + D-pad fallback
-        let lx = _gpAxis(gp.axes[0], 0.16);
-        let ly = _gpAxis(gp.axes[1], 0.16);
-        if (btns[14]) lx = -1;
-        if (btns[15]) lx = 1;
-        if (btns[12]) ly = -1;
-        if (btns[13]) ly = 1;
+          if (!gp || !gpState) {
+            gamepadInput.active = false;
+            gamepadInput.camYaw = 0;
+            gamepadInput.sprint = false;
+            return;
+          }
+          if (!_gpConnected) {
+            _gpConnected = true;
+            const shortName = (gp.id || 'Xbox 控制器').split('(')[0].trim().slice(0, 18);
+            gamepadPillEl.textContent = `🎮 ${shortName || '搖桿手把'}`;
+            gamepadPillEl.classList.add('is-shown');
+          }
 
-        const rx = _gpAxis(gp.axes[2], 0.16);
-        const ry = _gpAxis(gp.axes[3], 0.18);
+          const { btns, lx, ly, rx, ry, active: anyActivity } = gpState;
+          const justPressed = (idx) => !!(btns[idx] && !_gpPrevBtns[idx]);
 
-        const anyActivity = Math.hypot(lx, ly) > 0.05 || Math.hypot(rx, ry) > 0.05 || btns.some(Boolean);
-        if (anyActivity) activeInputMode = 'gamepad';
-        gamepadPillEl.classList.toggle('is-shown', activeInputMode === 'gamepad');
+          if (anyActivity) activeInputMode = 'gamepad';
+          gamepadPillEl.classList.toggle('is-shown', _gpConnected && activeInputMode === 'gamepad');
 
-        // 1. Modal & Overlay handling with Gamepad
-        if (coffeeBarOpen) {
-          if (justPressed(1) || justPressed(9)) closeCoffeeBar();
-          _gpPrevBtns = btns; return;
-        }
-        if (workshopOpen) {
-          // Workshop Gamepad Control: Right Stick orbits/zooms, Left Stick moves selected part X/Z, LB/RB moves Y, D-Pad cycles parts, A duplicates, X deletes, Start finishes, B exits!
-          wsOrbit.az = clamp(wsOrbit.az - rx * 1.45 * dt, -0.82, 0.82);
-          wsOrbit.el = clamp(wsOrbit.el + ry * 1.15 * dt, 0.14, 0.92);
-          const sel = getSelPart();
-          if (sel) {
-            const axX = _gpAxis(gp.axes[0], 0.18), axZ = _gpAxis(gp.axes[1], 0.18);
-            const dy = (btns[5] ? 1 : 0) - (btns[4] ? 1 : 0);
-            if (Math.abs(axX) > 0.01 || Math.abs(axZ) > 0.01 || dy !== 0) {
-              sel.pos[0] = clamp(sel.pos[0] + axX * 0.65 * dt, -0.85, 0.85);
-              sel.pos[2] = clamp(sel.pos[2] + axZ * 0.65 * dt, -0.55, 0.55);
-              sel.pos[1] = clamp(sel.pos[1] + dy * 0.55 * dt, 0.02, 1.15);
-              applyPartTransform(sel);
+          // 1. Modal & Overlay handling with Gamepad
+          if (coffeeBarOpen) {
+            if (justPressed(1) || justPressed(9)) closeCoffeeBar();
+            _gpPrevBtns = btns; return;
+          }
+          if (workshopOpen) {
+            wsOrbit.az = clamp(wsOrbit.az - rx * 1.45 * dt, -0.82, 0.82);
+            wsOrbit.el = clamp(wsOrbit.el + ry * 1.15 * dt, 0.14, 0.92);
+            const sel = getSelPart();
+            if (sel) {
+              const dy = (btns[5] ? 1 : 0) - (btns[4] ? 1 : 0);
+              if (Math.abs(lx) > 0.01 || Math.abs(ly) > 0.01 || dy !== 0) {
+                sel.pos[0] = clamp(sel.pos[0] + lx * 0.65 * dt, -0.85, 0.85);
+                sel.pos[2] = clamp(sel.pos[2] + ly * 0.65 * dt, -0.55, 0.55);
+                sel.pos[1] = clamp(sel.pos[1] + dy * 0.55 * dt, 0.02, 1.15);
+                applyPartTransform(sel);
+                syncWsUI();
+              }
+            }
+            if ((justPressed(14) || justPressed(15)) && wsParts.length > 0) {
+              const dir = justPressed(15) ? 1 : -1;
+              const ci = Math.max(0, wsParts.findIndex((x) => x.id === wsSelectedId));
+              wsSelectedId = wsParts[(ci + dir + wsParts.length) % wsParts.length].id;
               syncWsUI();
             }
+            if (justPressed(0)) { const d = wsPanel.querySelector('#ws-dup-btn'); if (d) d.click(); }
+            if (justPressed(2)) { const x = wsPanel.querySelector('#ws-del-btn'); if (x) x.click(); }
+            if (justPressed(9)) finishWorkshopCraft();
+            if (justPressed(1)) closeWorkshop();
+            _gpPrevBtns = btns; return;
           }
-          if ((justPressed(14) || justPressed(15)) && wsParts.length > 0) {
-            const dir = justPressed(15) ? 1 : -1;
-            const ci = Math.max(0, wsParts.findIndex((x) => x.id === wsSelectedId));
-            wsSelectedId = wsParts[(ci + dir + wsParts.length) % wsParts.length].id;
-            syncWsUI();
+          if (mirrorModalOpen) {
+            if (justPressed(14) || justPressed(4)) setHeroOutfit(currentOutfitIdx - 1);
+            if (justPressed(15) || justPressed(5)) setHeroOutfit(currentOutfitIdx + 1);
+            if (justPressed(0) || justPressed(1) || justPressed(9)) closeMirrorModal();
+            _gpPrevBtns = btns; return;
           }
-          if (justPressed(0)) { const d = wsPanel.querySelector('#ws-dup-btn'); if (d) d.click(); }
-          if (justPressed(2)) { const x = wsPanel.querySelector('#ws-del-btn'); if (x) x.click(); }
-          if (justPressed(9)) finishWorkshopCraft();
-          if (justPressed(1)) closeWorkshop();
-          _gpPrevBtns = btns; return;
-        }
-        if (mirrorModalOpen) {
-          if (justPressed(14) || justPressed(4)) setHeroOutfit(currentOutfitIdx - 1);
-          if (justPressed(15) || justPressed(5)) setHeroOutfit(currentOutfitIdx + 1);
-          if (justPressed(0) || justPressed(1) || justPressed(9)) closeMirrorModal();
-          _gpPrevBtns = btns; return;
-        }
-        if (bookReaderOpen) {
-          if (justPressed(14) || justPressed(4)) turnBookSpread(-1);
-          if (justPressed(15) || justPressed(5) || justPressed(0)) turnBookSpread(1);
-          if (justPressed(1) || justPressed(9)) closeBookToShelf();
-          _gpPrevBtns = btns; return;
-        }
-        if (bookshelfModalOpen) {
-          if (workUploadOpen) { if (justPressed(1) || justPressed(9)) closeWorkUpload(); _gpPrevBtns = btns; return; }
-          if (justPressed(0) && BOOKSHELF_BOOKS.length) openBookReader(BOOKSHELF_BOOKS[0], shelfTier0El && shelfTier0El.querySelector('.shelf-book'));
-          if (justPressed(1) || justPressed(9)) closeAllBookModals();
-          _gpPrevBtns = btns; return;
-        }
-        if (petModalOpen) {
-          if (justPressed(1) || justPressed(0) || justPressed(9)) closePetModal();
-          _gpPrevBtns = btns; return;
-        }
-        if (lifePage.open) {
-          if (justPressed(1) || justPressed(9)) exitOverlay();
-          _gpPrevBtns = btns; return;
-        }
+          if (bookReaderOpen) {
+            if (justPressed(14) || justPressed(4)) turnBookSpread(-1);
+            if (justPressed(15) || justPressed(5) || justPressed(0)) turnBookSpread(1);
+            if (justPressed(1) || justPressed(9)) closeBookToShelf();
+            _gpPrevBtns = btns; return;
+          }
+          if (bookshelfModalOpen) {
+            if (workUploadOpen) { if (justPressed(1) || justPressed(9)) closeWorkUpload(); _gpPrevBtns = btns; return; }
+            if (justPressed(0) && BOOKSHELF_BOOKS.length) openBookReader(BOOKSHELF_BOOKS[0], shelfTier0El && shelfTier0El.querySelector('.shelf-book'));
+            if (justPressed(1) || justPressed(9)) closeAllBookModals();
+            _gpPrevBtns = btns; return;
+          }
+          if (petModalOpen) {
+            if (justPressed(1) || justPressed(0) || justPressed(9)) closePetModal();
+            _gpPrevBtns = btns; return;
+          }
+          if (lifePage.open) {
+            if (justPressed(1) || justPressed(9)) exitOverlay();
+            _gpPrevBtns = btns; return;
+          }
 
-        // 2. Space Starfield World with Gamepad
-        if (!inOceanView) {
-          gamepadInput.active = false;
-          if (Math.abs(rx) > 0.01 || Math.abs(lx) > 0.01) {
-            targetSpherical.theta -= (rx || lx) * 1.65 * dt;
+          // 2. Space Starfield World with Gamepad
+          if (!inOceanView) {
+            gamepadInput.active = false;
+            if (Math.abs(rx) > 0.01 || Math.abs(lx) > 0.01) {
+              targetSpherical.theta -= (rx || lx) * 1.65 * dt;
+            }
+            if (Math.abs(ry) > 0.01) {
+              desiredRadius = clamp(desiredRadius + ry * 7.5 * dt, 1.65, 16.0);
+            }
+            if (justPressed(14) || justPressed(4)) {
+              focusOnPlanet(((focusedPlanetIdx < 0 ? 0 : focusedPlanetIdx) - 1 + STUDIO_DATA.length) % STUDIO_DATA.length);
+            }
+            if (justPressed(15) || justPressed(5)) {
+              focusOnPlanet(((focusedPlanetIdx < 0 ? -1 : focusedPlanetIdx) + 1) % STUDIO_DATA.length);
+            }
+            if (justPressed(0)) {
+              if (focusedPlanetIdx === -1) setOceanView(true);
+              else openDetailModal(STUDIO_DATA[focusedPlanetIdx]);
+            }
+            if (justPressed(1) && focusedPlanetIdx !== -1) unfocusPlanet();
+            _gpPrevBtns = btns; return;
           }
-          if (Math.abs(ry) > 0.01) {
-            desiredRadius = clamp(desiredRadius + ry * 7.5 * dt, 1.65, 16.0);
-          }
-          if (justPressed(14) || justPressed(4)) {
-            focusOnPlanet(((focusedPlanetIdx < 0 ? 0 : focusedPlanetIdx) - 1 + STUDIO_DATA.length) % STUDIO_DATA.length);
-          }
-          if (justPressed(15) || justPressed(5)) {
-            focusOnPlanet(((focusedPlanetIdx < 0 ? -1 : focusedPlanetIdx) + 1) % STUDIO_DATA.length);
-          }
-          if (justPressed(0)) {
-            if (focusedPlanetIdx === -1) setOceanView(true);
-            else openDetailModal(STUDIO_DATA[focusedPlanetIdx]);
-          }
-          if (justPressed(1) && focusedPlanetIdx !== -1) unfocusPlanet();
-          _gpPrevBtns = btns; return;
-        }
 
-        // 3. Planet World Exploration, Driving & Tower Defense with Gamepad
-        if (Math.hypot(lx, ly) > 0.04) {
-          gamepadInput.active = true;
-          gamepadInput.ix = clamp(lx, -1, 1);
-          gamepadInput.iy = clamp(-ly, -1, 1);
-        } else {
-          gamepadInput.active = false;
-          gamepadInput.ix = 0;
-          gamepadInput.iy = 0;
-        }
-        const lbYaw = (btns[4] ? -0.85 : 0) + (btns[5] ? 0.85 : 0);
-        gamepadInput.camYaw = clamp(rx + lbYaw, -1.5, 1.5);
-        gamepadInput.sprint = !!(btns[6] || btns[7] || btns[10]);
-
-        // Right Stick Y zooms planet camera (pulling back at max zoom ascends to Space!)
-        if (Math.abs(ry) > 0.05 && !wheelLocked()) {
-          if (ry > 0 && planetZoomTarget >= PLANET_ZOOM_MAX - 0.01) {
-            feedDive(ry * 0.28 * dt * 60 * 0.004);
+          // 3. Planet World Exploration, Driving & Tower Defense with Gamepad
+          if (Math.hypot(lx, ly) > 0.04) {
+            gamepadInput.active = true;
+            gamepadInput.ix = clamp(lx, -1, 1);
+            gamepadInput.iy = clamp(-ly, -1, 1);
           } else {
-            planetZoomTarget = clamp(planetZoomTarget * Math.exp(ry * 1.35 * dt), PLANET_ZOOM_MIN, PLANET_ZOOM_MAX);
+            gamepadInput.active = false;
+            gamepadInput.ix = 0;
+            gamepadInput.iy = 0;
           }
-        }
+          const lbYaw = (btns[4] ? -0.85 : 0) + (btns[5] ? 0.85 : 0);
+          gamepadInput.camYaw = clamp(rx + lbYaw, -1.5, 1.5);
+          gamepadInput.sprint = !!(btns[6] || btns[7] || btns[10]);
 
-        if (justPressed(0)) doAction(); // A / Cross -> Space
-        if (justPressed(2) && typeof performOutfitSpecialSkill === 'function') performOutfitSpecialSkill(); // X / Square -> F Skill
-        if (justPressed(1)) triggerRotateOrPlantAction(); // B / Circle -> R Rotate / Plant
-        if (justPressed(3)) triggerCraftOrVehicleAction(); // Y / Triangle -> G Craft / Vehicle
-        if (justPressed(8)) triggerDeleteCarriedAction(); // Select / Back -> Delete carried
-        if (justPressed(9) && typeof mpToggleBtn !== 'undefined' && mpToggleBtn) mpToggleBtn.click(); // Start -> Toggle MP Panel
+          // Right Stick Y zooms planet camera (pulling back at max zoom ascends to Space!)
+          if (Math.abs(ry) > 0.05 && !wheelLocked()) {
+            if (ry > 0 && planetZoomTarget >= PLANET_ZOOM_MAX - 0.01) {
+              feedDive(ry * 0.28 * dt * 60 * 0.004);
+            } else {
+              planetZoomTarget = clamp(planetZoomTarget * Math.exp(ry * 1.35 * dt), PLANET_ZOOM_MIN, PLANET_ZOOM_MAX);
+            }
+          }
 
-        _gpPrevBtns = btns;
+          if (justPressed(0)) {
+            const act = currentAction();
+            if (act) doAction();
+            else if (!carried && typeof nearestLog === 'function' && typeof pickMaterialLog === 'function') {
+              const nearMat = nearestLog(2.6);
+              if (nearMat) pickMaterialLog(nearMat);
+            }
+          }
+          if (justPressed(2) && typeof performOutfitSpecialSkill === 'function') performOutfitSpecialSkill(); // X / Square -> F Skill
+          if (justPressed(1)) triggerRotateOrPlantAction(); // B / Circle -> R Rotate / Material / Plant
+          if (justPressed(3)) triggerCraftOrVehicleAction(); // Y / Triangle -> G Craft / Vehicle / Pick
+          if (justPressed(8)) triggerDeleteCarriedAction(); // View / Back -> Delete carried
+          if (justPressed(9) && typeof mpToggleBtn !== 'undefined' && mpToggleBtn) mpToggleBtn.click(); // Menu / Start -> Toggle MP Panel
+
+          _gpPrevBtns = btns;
+        } catch (_) {}
       }
 
       applyQuality();
