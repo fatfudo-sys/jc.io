@@ -22664,30 +22664,56 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } catch (_) {}
       }
 
-      // Spherical-frustum conformal warp: ground (y=0) hugs the curved planet terrain exactly,
+      // Compute exact terrain surface normal & tangent basis at the 8x8 plot center point!
+      const HB_CENTER_H = terrainHeight(FUJI_HOUSE_DIR);
+      const HB_SPHERE_R = PLANET_R + HB_CENTER_H;
+      const { normal: HB_CENTER_NORMAL, right: HB_PLOT_RIGHT, fwd: HB_PLOT_FWD } = (() => {
+        const eps = 1.6 / PLANET_R;
+        const surfPt = (dir) => dir.clone().multiplyScalar(PLANET_R + terrainHeight(dir));
+        const dPx = FUJI_HOUSE_DIR.clone().addScaledVector(FUJI_HOUSE_RIGHT, eps).normalize();
+        const dMx = FUJI_HOUSE_DIR.clone().addScaledVector(FUJI_HOUSE_RIGHT, -eps).normalize();
+        const dPz = FUJI_HOUSE_DIR.clone().addScaledVector(FUJI_HOUSE_FWD, eps).normalize();
+        const dMz = FUJI_HOUSE_DIR.clone().addScaledVector(FUJI_HOUSE_FWD, -eps).normalize();
+        const tanX = surfPt(dPx).sub(surfPt(dMx)).normalize();
+        const tanZ = surfPt(dPz).sub(surfPt(dMz)).normalize();
+        const normal = new THREE.Vector3().crossVectors(tanZ, tanX).normalize();
+        if (normal.dot(FUJI_HOUSE_DIR) < 0) normal.negate();
+        const right = new THREE.Vector3().crossVectors(normal, FUJI_HOUSE_FWD).normalize();
+        const fwd = new THREE.Vector3().crossVectors(right, normal).normalize();
+        return { normal, right, fwd };
+      })();
+
+      // Spherical-frustum conformal warp: ground (y=0) hugs exact terrainHeight(wDir) oriented by center normal,
       // while vertical structures (y>0) flare radially outward ("上大下小" tiny-planet architecture!)
-      const HB_SPHERE_R = PLANET_R + FUJI_HOUSE_PLOT_H;
       function hbWarpTreeToPlanetCurve(container) {
         if (!container || !housePlotGroup) return;
         housePlotGroup.updateMatrixWorld(true);
         const invPlot = housePlotGroup.matrixWorld.clone().invert();
         const toPlot = new THREE.Matrix4();
-        const fromPlot = new THREE.Matrix4();
+        const invObj = new THREE.Matrix4();
         const v = new THREE.Vector3();
+        const wDir = new THREE.Vector3();
         const R = HB_SPHERE_R;
         container.traverse((obj) => {
           if (!obj.isMesh || !obj.geometry || !obj.geometry.attributes || !obj.geometry.attributes.position) return;
           toPlot.multiplyMatrices(invPlot, obj.matrixWorld);
-          fromPlot.copy(toPlot).invert();
+          invObj.copy(obj.matrixWorld).invert();
           const posAttr = obj.geometry.attributes.position;
           for (let i = 0; i < posAttr.count; i++) {
             v.fromBufferAttribute(posAttr, i).applyMatrix4(toPlot);
             const s = Math.hypot(v.x, v.z);
             const theta = s / R;
-            const r = R + v.y;
-            const k = s > 1e-5 ? (r * Math.sin(theta)) / s : 1;
-            v.set(v.x * k, r * Math.cos(theta) - R, v.z * k);
-            v.applyMatrix4(fromPlot);
+            if (s > 1e-5) {
+              const sinT = Math.sin(theta) / s;
+              wDir.copy(FUJI_HOUSE_DIR).multiplyScalar(Math.cos(theta))
+                .addScaledVector(HB_PLOT_RIGHT, v.x * sinT)
+                .addScaledVector(HB_PLOT_FWD, v.z * sinT).normalize();
+            } else {
+              wDir.copy(FUJI_HOUSE_DIR);
+            }
+            const hSurf = terrainHeight(wDir);
+            const r = PLANET_R + hSurf + 0.02 + v.y;
+            v.copy(wDir).multiplyScalar(r).applyMatrix4(invObj);
             posAttr.setXYZ(i, v.x, v.y, v.z);
           }
           posAttr.needsUpdate = true;
@@ -22696,13 +22722,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         });
       }
 
-      // ---- Build the 8x8 Sakura House Plot (Curved Planet-Following Foundation) on Mt. Fuji Island ----
+      // ---- Build the 8x8 Sakura House Plot (Center-Normal Oriented & Curved Terrain-Following) on Mt. Fuji Island ----
       (function buildSakuraHousePlot() {
         loadHouseConfigFromStorage();
         housePlotGroup = new THREE.Group();
-        housePlotGroup.position.copy(FUJI_HOUSE_DIR).multiplyScalar(HB_SPHERE_R);
-        // Basis: +X = FUJI_HOUSE_RIGHT, +Y = FUJI_HOUSE_DIR (radial up), +Z = FUJI_HOUSE_FWD (front yard)
-        const basisM = new THREE.Matrix4().makeBasis(FUJI_HOUSE_RIGHT, FUJI_HOUSE_DIR, FUJI_HOUSE_FWD);
+        housePlotGroup.position.copy(FUJI_HOUSE_DIR).multiplyScalar(PLANET_R + HB_CENTER_H + 0.02);
+        // Oriented by exact terrain surface normal at the plot center!
+        const basisM = new THREE.Matrix4().makeBasis(HB_PLOT_RIGHT, HB_CENTER_NORMAL, HB_PLOT_FWD);
         housePlotGroup.quaternion.setFromRotationMatrix(basisM);
         planetScene.add(housePlotGroup);
 
@@ -23649,12 +23675,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
       }
       function hbArcToSpherePos(x, y, z, out) {
+        const res = out || new THREE.Vector3();
+        if (!housePlotGroup) return res.set(x, y, z);
+        housePlotGroup.updateMatrixWorld(true);
         const R = HB_SPHERE_R;
         const s = Math.hypot(x, z);
         const theta = s / R;
-        const r = R + y;
-        const k = s > 1e-5 ? (r * Math.sin(theta)) / s : 1;
-        return (out || new THREE.Vector3()).set(x * k, r * Math.cos(theta) - R, z * k);
+        const wDir = new THREE.Vector3();
+        if (s > 1e-5) {
+          const sinT = Math.sin(theta) / s;
+          wDir.copy(FUJI_HOUSE_DIR).multiplyScalar(Math.cos(theta))
+            .addScaledVector(HB_PLOT_RIGHT, x * sinT)
+            .addScaledVector(HB_PLOT_FWD, z * sinT).normalize();
+        } else {
+          wDir.copy(FUJI_HOUSE_DIR);
+        }
+        const hSurf = terrainHeight(wDir);
+        const r = PLANET_R + hSurf + 0.02 + y;
+        const invPlot = housePlotGroup.matrixWorld.clone().invert();
+        return res.copy(wDir).multiplyScalar(r).applyMatrix4(invPlot);
       }
       function hbApplyPartTransform(p) {
         if (!p) return;
