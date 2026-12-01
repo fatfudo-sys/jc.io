@@ -2749,6 +2749,252 @@
       #mp-panel { width: 324px; }
     }
 
+    /* ---- Sakura 8x8 House Builder Mode (Animal Crossing-inspired UI + 3D Polygon Studio) ---- */
+    #house-builder-topbar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      z-index: 44;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #4cc38a, #2fa876);
+      color: #fffef7;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(17, 52, 36, 0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+      pointer-events: auto;
+    }
+    #house-builder-topbar.is-open { display: flex; }
+    #hb-action-bar {
+      position: fixed;
+      left: 22px;
+      bottom: 22px;
+      z-index: 44;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    #hb-action-bar.is-open { display: flex; }
+    .hb-confirm-btn {
+      padding: 11px 26px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #2dd4bf, #14b8a6);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      border: 2px solid rgba(255,255,255,0.75);
+      box-shadow: 0 8px 22px rgba(13, 148, 136, 0.45);
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .hb-confirm-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .hb-pill-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 251, 240, 0.92);
+      color: #4b3d2a;
+      font-weight: 700;
+      font-size: 12.5px;
+      border: 1.5px solid rgba(117, 94, 64, 0.25);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .hb-pill-btn:hover { background: #fffef8; transform: translateY(-1px); }
+    .hb-pill-btn.is-active { background: #2d3748; color: #fef08a; border-color: #fde047; }
+    #house-builder-panel {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      bottom: 16px;
+      width: min(364px, 40vw);
+      z-index: 44;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 24px;
+      background: rgba(252, 248, 236, 0.95);
+      border: 2.5px solid rgba(224, 212, 184, 0.95);
+      box-shadow: 0 18px 46px rgba(18, 26, 36, 0.42), inset 0 1px 0 rgba(255,255,255,0.9);
+      color: #4b3d2a;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      pointer-events: auto;
+    }
+    #house-builder-panel.is-open { display: flex; }
+    .hb-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      background: rgba(180, 224, 178, 0.55);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .hb-tabs::-webkit-scrollbar { display: none; }
+    .hb-tab {
+      flex: 1 0 auto;
+      padding: 6px 9px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #46664c;
+      font-weight: 700;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .hb-tab.is-active {
+      background: #43b581;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(45, 138, 94, 0.35);
+    }
+    .hb-body {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .hb-sec {
+      background: rgba(255, 253, 245, 0.85);
+      border: 1.5px solid rgba(214, 200, 170, 0.65);
+      border-radius: 16px;
+      padding: 10px;
+    }
+    .hb-sec-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #6b563c;
+      margin-bottom: 8px;
+    }
+    .hb-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .hb-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 4px;
+      border-radius: 14px;
+      background: #f7f1df;
+      border: 2px solid transparent;
+      color: #4b3d2a;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .hb-card:hover { background: #fff9e8; transform: translateY(-1px); }
+    .hb-card.is-sel {
+      background: #e4f8ec;
+      border-color: #2eb89a;
+      color: #16654f;
+      box-shadow: 0 4px 12px rgba(46, 184, 154, 0.25);
+    }
+    .hb-card-ico { font-size: 20px; line-height: 1.1; }
+    .hb-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .hb-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(75, 61, 42, 0.22);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .hb-swatch:hover { transform: scale(1.12); }
+    .hb-swatch.is-sel { border: 3px solid #14b8a6; transform: scale(1.16); box-shadow: 0 0 0 2px #fff; }
+    .hb-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .hb-row label { width: 18px; color: #7a6347; }
+    .hb-row input[type="range"] { flex: 1; accent-color: #2eb89a; }
+    .hb-row span { width: 38px; text-align: right; font-family: ui-monospace, monospace; font-size: 11px; }
+    .hb-mini-btn {
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(117, 94, 64, 0.24);
+      background: #f4ecd7;
+      color: #4b3d2a;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hb-mini-btn:hover { background: #fff8e6; }
+    .hb-mini-btn.is-active { background: #2eb89a; color: #fff; border-color: #14b8a6; }
+    .hb-parts-list { display: flex; flex-wrap: wrap; gap: 5px; max-height: 86px; overflow-y: auto; }
+    .hb-part-chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(117, 94, 64, 0.24);
+      background: #f5eedc;
+      color: #4b3d2a;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hb-part-chip.is-sel { background: #2eb89a; color: #ffffff; border-color: #0d9488; }
+    #hb-hint-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      z-index: 43;
+      display: none;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(34, 42, 38, 0.84);
+      color: #f4f7f2;
+      font-size: 11.5px;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 96vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #hb-hint-bar.is-open { display: block; }
+    @media (max-width: 820px) {
+      #house-builder-panel {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+        height: 46dvh;
+      }
+      #hb-action-bar { left: 12px; bottom: calc(46dvh + 18px); }
+      #hb-hint-bar { display: none !important; }
+    }
+
   </style>
   <!-- Tailwind utilities precompiled (v3.4.17) from the classes used in this file: replaces the runtime CDN compiler -->
   <style id="tw-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width:640px){.container{max-width:640px}}@media (min-width:768px){.container{max-width:768px}}@media (min-width:1024px){.container{max-width:1024px}}@media (min-width:1280px){.container{max-width:1280px}}@media (min-width:1536px){.container{max-width:1536px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.visible{visibility:visible}.invisible{visibility:hidden}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.bottom-4{bottom:1rem}.bottom-\[calc\(100\%-18px\)\]{bottom:calc(100% - 18px)}.left-0{left:0}.left-1\/2{left:50%}.left-2{left:.5rem}.left-6{left:1.5rem}.right-2{right:.5rem}.right-3{right:.75rem}.right-6{right:1.5rem}.top-1\/2{top:50%}.top-3{top:.75rem}.top-5{top:1.25rem}.top-full{top:100%}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.col-span-2{grid-column:span 2/span 2}.my-0\.5{margin-top:.125rem;margin-bottom:.125rem}.-ml-2{margin-left:-.5rem}.ml-1{margin-left:.25rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-6{margin-top:1.5rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-1\.5{height:.375rem}.h-11{height:2.75rem}.h-14{height:3.5rem}.h-2{height:.5rem}.h-3\.5{height:.875rem}.h-5{height:1.25rem}.h-7{height:1.75rem}.h-72{height:18rem}.h-9{height:2.25rem}.h-\[340px\]{height:340px}.h-\[350px\]{height:350px}.h-\[420px\]{height:420px}.h-full{height:100%}.h-px{height:1px}.max-h-\[92vh\]{max-height:92vh}.w-1\.5{width:.375rem}.w-11{width:2.75rem}.w-12{width:3rem}.w-2{width:.5rem}.w-3\.5{width:.875rem}.w-48{width:12rem}.w-5{width:1.25rem}.w-72{width:18rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\[330px\]{width:330px}.w-\[340px\]{width:340px}.w-\[350px\]{width:350px}.w-\[420px\]{width:420px}.w-full{width:100%}.max-w-5xl{max-width:64rem}.max-w-\[calc\(100vw-48px\)\]{max-width:calc(100vw - 48px)}.flex-1{flex:1 1 0%}.grow{flex-grow:1}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.-translate-y-1\/2{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-y-1\/2{--tw-translate-y:-50%}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes ping{75%,to{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0,0,.2,1) infinite}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.resize{resize:both}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-md{border-radius:.375rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400\/30{border-color:rgba(251,191,36,.3)}.border-amber-400\/40{border-color:rgba(251,191,36,.4)}.border-amber-500\/20{border-color:rgba(245,158,11,.2)}.border-sky-400\/40{border-color:rgba(56,189,248,.4)}.border-sky-400\/60{border-color:rgba(56,189,248,.6)}.border-sky-500\/30{border-color:rgba(14,165,233,.3)}.border-transparent{border-color:transparent}.border-violet-500\/30{border-color:rgba(139,92,246,.3)}.border-white\/10{border-color:hsla(0,0%,100%,.1)}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.border-white\/20{border-color:hsla(0,0%,100%,.2)}.border-white\/25{border-color:hsla(0,0%,100%,.25)}.border-white\/30{border-color:hsla(0,0%,100%,.3)}.bg-\[\#1a1c22\]\/90{background-color:rgba(26,28,34,.9)}.bg-\[\#1e2026\]{--tw-bg-opacity:1;background-color:rgb(30 32 38/var(--tw-bg-opacity,1))}.bg-\[\#262932\]{--tw-bg-opacity:1;background-color:rgb(38 41 50/var(--tw-bg-opacity,1))}.bg-amber-300{--tw-bg-opacity:1;background-color:rgb(252 211 77/var(--tw-bg-opacity,1))}.bg-amber-500\/10{background-color:rgba(245,158,11,.1)}.bg-amber-500\/20{background-color:rgba(245,158,11,.2)}.bg-black{--tw-bg-opacity:1;background-color:rgb(0 0 0/var(--tw-bg-opacity,1))}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-black\/70{background-color:rgba(0,0,0,.7)}.bg-black\/85{background-color:rgba(0,0,0,.85)}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153/var(--tw-bg-opacity,1))}.bg-emerald-500\/20{background-color:rgba(16,185,129,.2)}.bg-orange-400{--tw-bg-opacity:1;background-color:rgb(251 146 60/var(--tw-bg-opacity,1))}.bg-rose-400{--tw-bg-opacity:1;background-color:rgb(251 113 133/var(--tw-bg-opacity,1))}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248/var(--tw-bg-opacity,1))}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-sky-500\/20{background-color:rgba(14,165,233,.2)}.bg-sky-500\/25{background-color:rgba(14,165,233,.25)}.bg-sky-500\/35{background-color:rgba(14,165,233,.35)}.bg-violet-400{--tw-bg-opacity:1;background-color:rgb(167 139 250/var(--tw-bg-opacity,1))}.bg-violet-500\/15{background-color:rgba(139,92,246,.15)}.bg-violet-500\/20{background-color:rgba(139,92,246,.2)}.bg-violet-600{--tw-bg-opacity:1;background-color:rgb(124 58 237/var(--tw-bg-opacity,1))}.bg-white\/10{background-color:hsla(0,0%,100%,.1)}.bg-white\/5{background-color:hsla(0,0%,100%,.05)}.bg-zinc-900{--tw-bg-opacity:1;background-color:rgb(24 24 27/var(--tw-bg-opacity,1))}.bg-zinc-900\/85{background-color:rgba(24,24,27,.85)}.bg-zinc-900\/95{background-color:rgba(24,24,27,.95)}.bg-zinc-950\/80{background-color:rgba(9,9,11,.8)}.bg-zinc-950\/85{background-color:rgba(9,9,11,.85)}.bg-zinc-950\/95{background-color:rgba(9,9,11,.95)}.bg-gradient-to-b{background-image:linear-gradient(to bottom,var(--tw-gradient-stops))}.from-violet-950\/35{--tw-gradient-from:rgba(46,16,101,.35) var(--tw-gradient-from-position);--tw-gradient-to:rgba(46,16,101,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-zinc-950{--tw-gradient-to:rgba(9,9,11,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#09090b var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-black{--tw-gradient-to:#000 var(--tw-gradient-to-position)}.object-contain{-o-object-fit:contain;object-fit:contain}.object-cover{-o-object-fit:cover;object-fit:cover}.p-0\.5{padding:.125rem}.p-1{padding:.25rem}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.pt-1\.5{padding-top:.375rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10\.5px\]{font-size:10.5px}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-light{font-weight:300}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-\[0\.18em\]{letter-spacing:.18em}.tracking-wide{letter-spacing:.025em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-sky-200\/90{color:rgba(186,230,253,.9)}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248/var(--tw-text-opacity,1))}.text-violet-200{--tw-text-opacity:1;color:rgb(221 214 254/var(--tw-text-opacity,1))}.text-violet-300{--tw-text-opacity:1;color:rgb(196 181 253/var(--tw-text-opacity,1))}.text-violet-400{--tw-text-opacity:1;color:rgb(167 139 250/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-white\/30{color:hsla(0,0%,100%,.3)}.text-white\/75{color:hsla(0,0%,100%,.75)}.text-white\/80{color:hsla(0,0%,100%,.8)}.text-zinc-200{--tw-text-opacity:1;color:rgb(228 228 231/var(--tw-text-opacity,1))}.text-zinc-300{--tw-text-opacity:1;color:rgb(212 212 216/var(--tw-text-opacity,1))}.text-zinc-300\/85{color:hsla(240,5%,84%,.85)}.text-zinc-400{--tw-text-opacity:1;color:rgb(161 161 170/var(--tw-text-opacity,1))}.text-zinc-500{--tw-text-opacity:1;color:rgb(113 113 122/var(--tw-text-opacity,1))}.text-zinc-600{--tw-text-opacity:1;color:rgb(82 82 91/var(--tw-text-opacity,1))}.accent-sky-400{accent-color:#38bdf8}.opacity-0{opacity:0}.opacity-100{opacity:1}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-\[0_0_24px_rgba\(56\2c 189\2c 248\2c 0\.25\)\]{--tw-shadow:0 0 24px rgba(56,189,248,.25);--tw-shadow-colored:0 0 24px var(--tw-shadow-color)}.shadow-\[0_0_24px_rgba\(56\2c 189\2c 248\2c 0\.25\)\],.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-violet-600\/30{--tw-shadow-color:rgba(124,58,237,.3);--tw-shadow:var(--tw-shadow-colored)}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.\!ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color)!important;--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color)!important;box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)!important}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.blur{--tw-blur:blur(8px)}.blur,.drop-shadow-\[0_0_8px_rgba\(255\2c 255\2c 255\2c 0\.35\)\]{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow-\[0_0_8px_rgba\(255\2c 255\2c 255\2c 0\.35\)\]{--tw-drop-shadow:drop-shadow(0 0 8px hsla(0,0%,100%,.35))}.drop-shadow-\[0_0_8px_rgba\(255\2c 255\2c 255\2c 0\.4\)\]{--tw-drop-shadow:drop-shadow(0 0 8px hsla(0,0%,100%,.4))}.drop-shadow-\[0_0_8px_rgba\(255\2c 255\2c 255\2c 0\.4\)\],.invert{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.invert{--tw-invert:invert(100%)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-blur-md,.backdrop-blur-xl{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-xl{--tw-backdrop-blur:blur(24px)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}.duration-500{transition-duration:.5s}.duration-700{transition-duration:.7s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:scale-110:hover{--tw-scale-x:1.1;--tw-scale-y:1.1;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:border-sky-400\/50:hover{border-color:rgba(56,189,248,.5)}.hover\:bg-\[\#323642\]:hover{--tw-bg-opacity:1;background-color:rgb(50 54 66/var(--tw-bg-opacity,1))}.hover\:bg-amber-500\/30:hover{background-color:rgba(245,158,11,.3)}.hover\:bg-black:hover{--tw-bg-opacity:1;background-color:rgb(0 0 0/var(--tw-bg-opacity,1))}.hover\:bg-sky-500\/25:hover{background-color:rgba(14,165,233,.25)}.hover\:bg-violet-500:hover{--tw-bg-opacity:1;background-color:rgb(139 92 246/var(--tw-bg-opacity,1))}.hover\:bg-violet-500\/25:hover{background-color:rgba(139,92,246,.25)}.hover\:bg-violet-500\/30:hover{background-color:rgba(139,92,246,.3)}.hover\:bg-white\/10:hover{background-color:hsla(0,0%,100%,.1)}.hover\:bg-white\/15:hover{background-color:hsla(0,0%,100%,.15)}.hover\:bg-white\/20:hover{background-color:hsla(0,0%,100%,.2)}.hover\:bg-white\/5:hover{background-color:hsla(0,0%,100%,.05)}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:text-zinc-200:hover{--tw-text-opacity:1;color:rgb(228 228 231/var(--tw-text-opacity,1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:bg-\[\#3b404e\]:active{--tw-bg-opacity:1;background-color:rgb(59 64 78/var(--tw-bg-opacity,1))}.group:hover .group-hover\:rotate-90{--tw-rotate:90deg;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.group:hover .group-hover\:text-zinc-200{--tw-text-opacity:1;color:rgb(228 228 231/var(--tw-text-opacity,1))}.group:hover .group-hover\:text-zinc-300{--tw-text-opacity:1;color:rgb(212 212 216/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:left-5{left:1.25rem}.sm\:right-5{right:1.25rem}.sm\:top-4{top:1rem}.sm\:h-16{height:4rem}.sm\:h-8{height:2rem}.sm\:h-\[420px\]{height:420px}.sm\:w-10{width:2.5rem}.sm\:w-14{width:3.5rem}.sm\:w-80{width:20rem}.sm\:w-\[410px\]{width:410px}.sm\:p-6{padding:1.5rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}}@media (min-width:768px){.md\:h-\[480px\]{height:480px}.md\:w-2\/5{width:40%}.md\:w-3\/5{width:60%}.md\:flex-row{flex-direction:row}}@media (min-width:1024px){.lg\:flex{display:flex}}</style>
@@ -10010,6 +10256,24 @@ return {
         const { dist, u, v } = fujiLocalUV(d);
         return dist > 16.0 && dist < 34.0 && u < 7.5 && v < 10.5;
       }
+      // Reserved 8x8 Block (12.0 x 12.0 world units) House Plot right in front of the Sakura trees on the flat Fuji meadow!
+      const FUJI_HOUSE_SIZE = 12.0; // 8 * MC_SIZE (1.5)
+      const FUJI_HOUSE_ANG = 23.6 / PLANET_R;
+      const FUJI_HOUSE_AZ = 3.92; // SW flat plain directly in front of the Sakura ring & Mt. Fuji backdrop
+      const FUJI_HOUSE_DIR = FUJI_DIR.clone().multiplyScalar(Math.cos(FUJI_HOUSE_ANG))
+        .addScaledVector(FUJI_A, Math.sin(FUJI_HOUSE_ANG) * Math.cos(FUJI_HOUSE_AZ))
+        .addScaledVector(FUJI_B, Math.sin(FUJI_HOUSE_ANG) * Math.sin(FUJI_HOUSE_AZ)).normalize();
+      // Outward tangent direction (away from Mt. Fuji / Sakura trees -> front of house faces front yard!)
+      const FUJI_HOUSE_FWD = FUJI_HOUSE_DIR.clone().sub(FUJI_DIR.clone().multiplyScalar(FUJI_HOUSE_DIR.dot(FUJI_DIR))).normalize();
+      const FUJI_HOUSE_RIGHT = new THREE.Vector3().crossVectors(FUJI_HOUSE_DIR, FUJI_HOUSE_FWD).normalize();
+      function inFujiHousePlot(d, margin) {
+        const pad = margin || 0;
+        const half = FUJI_HOUSE_SIZE * 0.5 + pad;
+        if (d.dot(FUJI_HOUSE_DIR) < Math.cos((half * 1.55) / PLANET_R)) return false;
+        const rx = d.dot(FUJI_HOUSE_RIGHT) * PLANET_R;
+        const rz = d.dot(FUJI_HOUSE_FWD) * PLANET_R;
+        return Math.abs(rx) <= half && Math.abs(rz) <= half;
+      }
       // Returns detailed height & feature masks for Mt. Fuji Great Island
       function fujiTerrainInfo(d) {
         if (!onFujiIsland(d)) return null;
@@ -10808,6 +11072,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       let workshopDir = null;
       let workshopOpen = false;
       let workshopCamT = 0;
+      let houseSpot = null;
+      let houseBuilderOpen = false;
+      let houseCamT = 0;
+      let houseNightPreview = false;
       let insideSchoolYard = null; // (dir) => true where the school's paved yard covers the ground
       let bridge = null; // { s, t, w, length, halfWidth, deckAt } - footbridge to the school's island
       let fujiBridge = null; // { s, t, w, length, halfWidth, deckAt } - Japanese Taikobashi arched wooden bridge from School Island to Mt. Fuji Great Island
@@ -13125,6 +13393,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             if (hb < BEACH_TOP + 0.12 || hb > (onSchoolIsland(d) ? 4.4 : 3.2)) continue;   // the school's flat lawn rises toward its rim
           }
           if (insideSchoolYard && insideSchoolYard(d)) continue;
+          if (inFujiHousePlot(d, 0.35)) continue;
           if (cliffFactor(d) > 0.02 && hillDome(d) > 0.8) continue;   // bare rock on the cliff
           if (inCaveApproach(d)) continue;                             // keep the dirt approach path clear of grass
           const gs = caveS(d), glat = Math.abs(caveLat(d));
@@ -13199,15 +13468,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
           if (typeof mobileVpadEnabled !== 'undefined' && mobileVpadEnabled) {
             // Virtual joystick is active: 1-finger drag on open canvas rotates camera!
-            if (lifePage.open || workshopOpen || coffeeBarOpen) return;
+            if (lifePage.open || workshopOpen || coffeeBarOpen || houseBuilderOpen) return;
             camDrag.active = true; camDrag.id = e.pointerId; camDrag.lastX = e.clientX;
             return;
           }
           // Fallback touch drag in any direction = virtual joystick
-          if (touchMove.active || lifePage.open || workshopOpen || coffeeBarOpen) return;
+          if (touchMove.active || lifePage.open || workshopOpen || coffeeBarOpen || houseBuilderOpen) return;
           touchMove.active = true; touchMove.id = e.pointerId;
           touchMove.sx = touchMove.x = e.clientX; touchMove.sy = touchMove.y = e.clientY;
         } else {
+          if (houseBuilderOpen || workshopOpen) return;
           activeInputMode = 'kb';
           // mouse: drag left / right = look around
           camDrag.active = true; camDrag.id = e.pointerId; camDrag.lastX = e.clientX;
@@ -13221,6 +13491,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             const curDist = _planetTouchSpread();
             if (workshopOpen && typeof wsOrbit !== 'undefined' && wsOrbit) {
               wsOrbit.dist = clamp((planetPinch.startWsDist * planetPinch.startDist) / curDist, 2.2, 4.9);
+            } else if (houseBuilderOpen && typeof hbOrbit !== 'undefined' && hbOrbit) {
+              hbOrbit.dist = clamp(hbOrbit.dist * (planetPinch.startDist / Math.max(20, curDist)), 8.0, 22.0);
             } else if (inOceanView && !wheelLocked()) {
               const ratio = planetPinch.startDist / curDist;
               const nextZoom = planetPinch.startZoom * Math.pow(ratio, 1.15);
@@ -14026,7 +14298,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return;
         }
         if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { heldKeys.clear(); return; }
-        if (mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen || (typeof tdState !== 'undefined' && tdState.lost)) return;
+        if (mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen || houseBuilderOpen || (typeof tdState !== 'undefined' && tdState.lost)) return;
         heroSprite.material.rotation = 0;
         heroShadow.visible = true;
         let ix = 0, iy = 0;
@@ -17565,7 +17837,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       // What the Space key would do right now: 'place' | 'pick' | 'pet' | 'mirror' | 'bookshelf' | 'jump' | 'shake' | null
       function currentAction() {
-        if (hero.mode !== 'walk' || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return null;
+        if (hero.mode !== 'walk' || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen || houseBuilderOpen) return null;
         if (typeof activeVehicle !== 'undefined' && activeVehicle && !carried) return { kind: 'vehicle_act' };
         if (carried) {
           if (carried.isCustomCraft && Array.isArray(carried.craftParts) && carried.craftParts.length > 0 && workshopSpot && (surfDist(hero.pos, workshopSpot.dir) < 2.6 || surfDist(hero.pos, workshopSpot.benchDir) < 3.2)) {
@@ -17582,6 +17854,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (bookshelfSpot && bookshelfSpot.near(hero.pos)) return { kind: 'bookshelf' };
         if (coffeeSpot && (surfDist(hero.pos, coffeeSpot.dir) < 3.2 || surfDist(hero.pos, coffeeSpot.shedDir) < 4.0)) return { kind: 'coffee' };
         if (workshopSpot && (surfDist(hero.pos, workshopSpot.dir) < 3.2 || surfDist(hero.pos, workshopSpot.benchDir) < 3.8)) return { kind: 'workshop' };
+        if (houseSpot && (surfDist(hero.pos, houseSpot.signDir) < 3.8 || inFujiHousePlot(hero.pos, 0.9))) return { kind: 'house_plot' };
         if (lighthouseSpot && surfDist(hero.pos, lighthouseSpot.dir) < 2.8) return { kind: 'lighthouse' };
         if (practiceSpot && (surfDist(hero.pos, practiceSpot.dir) < 2.8 || surfDist(hero.pos, practiceSpot.targetDir) < 3.1)) return { kind: 'practice' };
         if (studioSpot && surfDist(hero.pos, studioSpot.dir) < 2.7) return { kind: 'studio' };
@@ -17661,7 +17934,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return true;
       }
       function doAction() {
-        if (!inOceanView || lifePage.open || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return;
+        if (!inOceanView || lifePage.open || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen || houseBuilderOpen) return;
         const act = currentAction();
         if (!act) return;
         if (act.kind === 'vehicle_act') {
@@ -17682,6 +17955,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           openCoffeeBar();
         } else if (act.kind === 'workshop') {
           openWorkshop();
+        } else if (act.kind === 'house_plot') {
+          if (typeof openHouseBuilder === 'function') openHouseBuilder();
         } else if (act.kind === 'lighthouse') {
           if (lighthouseSpot) openLifePage(lighthouseSpot.idx);
         } else if (act.kind === 'practice') {
@@ -17705,7 +17980,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const tapStart = { x: 0, y: 0, t: 0, id: -1 };
       oceanCanvas.addEventListener('pointermove', (e) => {
         if (!inOceanView || lifePage.open || !carried || e.pointerType === 'touch') return;
-        if (mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen) return;
+        if (mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen || houseBuilderOpen) return;
         mousePlaceDir.active = true;
         mousePlaceDir.hasGround = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
       });
@@ -17717,7 +17992,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       oceanCanvas.addEventListener('pointerup', (e) => {
         if (e.pointerId !== tapStart.id || lifePage.open || !inOceanView) return;
         if (performance.now() - tapStart.t > 350 || Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 7) return;
-        const noModal = !mirrorModalOpen && !bookshelfModalOpen && !bookReaderOpen && !petModalOpen && !coffeeBarOpen && !workshopOpen && !hero.inCave && hero.mode === 'walk';
+        const noModal = !mirrorModalOpen && !bookshelfModalOpen && !bookReaderOpen && !petModalOpen && !coffeeBarOpen && !workshopOpen && !houseBuilderOpen && !hero.inCave && hero.mode === 'walk';
         // When carrying a material / block / craft: click anywhere on the planet/blocks to place it at that spot!
         if (carried && noModal) {
           const hitOk = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
@@ -17908,6 +18183,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             if (delBtn) delBtn.click();
             return;
           }
+          return;
+        }
+        if (houseBuilderOpen) {
+          if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (typeof closeHouseBuilder === 'function') closeHouseBuilder(false); return; }
+          const inInput = /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || '');
+          if (inInput) return;
+          if (typeof handleHouseBuilderKeydown === 'function') handleHouseBuilderKeydown(e);
           return;
         }
         if (bookReaderOpen) {
@@ -18289,7 +18571,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           return `🖱️ 點擊位置 ${gridLbl} ${getMatDisplayName(c)} · R 旋轉 90° · Del 清除`;
         };
         const beachNeedHint = carryingCraft && isBeachOnlyBoatRole(carried.craftRole) && !isOnBeachSpot(_pb);
-        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? (beachNeedHint ? `🏖️ 【${craftTitle(carried)}】必須在沙灘才能放下！請移至海邊沙灘 · R 旋轉 90°` : `🖱️ 點擊位置／空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : (isBeachOnlyBoatRole(carried.craftRole) ? '在沙灘放下 ' : '放置 ') + craftTitle(carried)} · R 旋轉 90° · Del 清除`) : carryingBlock ? carriedMatHint(carried) : `🖱️ 點擊位置 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `🖱️ 點擊搬動 ${getMatDisplayName(act.log)}` : '🖱️ 點擊搬動木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
+        const baseText = !act ? '' : act.kind === 'remix_craft' ? `空白鍵 🛠️ 放回工坊改造【${craftTitle(carried)}】（離遠一點可放置地面）` : act.kind === 'place' ? (carryingCraft ? (beachNeedHint ? `🏖️ 【${craftTitle(carried)}】必須在沙灘才能放下！請移至海邊沙灘 · R 旋轉 90°` : `🖱️ 點擊位置／空白鍵 ${blockPlaceSnap && blockPlaceSnap.stacked ? `自動堆疊第 ${blockPlaceSnap.layer + 1} 層` : (isBeachOnlyBoatRole(carried.craftRole) ? '在沙灘放下 ' : '放置 ') + craftTitle(carried)} · R 旋轉 90° · Del 清除`) : carryingBlock ? carriedMatHint(carried) : `🖱️ 點擊位置 ${placeLabel} · R 轉向（${MODE_NAMES[carryMode]}）· Del 清除`) : act.kind === 'pick' ? (act.log && act.log.isCustomCraft ? (act.log.craftRole && typeof WS_CRAFT_ROLES !== 'undefined' && WS_CRAFT_ROLES[act.log.craftRole] ? `點擊／G 使用【${craftTitle(act.log)}】· 空白鍵 拿起` : `空白鍵 拿起【${craftTitle(act.log)}】`) : act.log && act.log.isBlock ? `🖱️ 點擊搬動 ${getMatDisplayName(act.log)}` : '🖱️ 點擊搬動木頭') : act.kind === 'mirror' ? '空白鍵 照鏡子換造型' : act.kind === 'bookshelf' ? '空白鍵 查看書架' : act.kind === 'slash' ? skillHint : act.kind === 'coffee' ? '空白鍵 進入手沖咖啡台' : act.kind === 'workshop' ? '空白鍵 進入工坊工作檯' : act.kind === 'house_plot' ? '空白鍵 進入「🏠 建造房子模式」(8×8 櫻花建地)' : act.kind === 'lighthouse' ? '空白鍵 進入台灣燈塔' : act.kind === 'practice' ? '空白鍵 進入射擊練習' : act.kind === 'studio' ? '點擊相機 / 空白鍵 進入攝影模擬器' : act.kind === 'jump' ? '空白鍵 跳水' : treeShakeHint;
         let text = baseText;
         if (typeof activeVehicle !== 'undefined' && activeVehicle) {
           const armed = activeVehicle.craftTraits && activeVehicle.craftTraits.barrels > 0;
@@ -22052,6 +22334,1897 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           capturePlanetEnvMap(false);
         }
       }
+
+      // =========================================================================
+      // SAKURA 8x8 HOUSE PLOT & PERSONALIZED HOUSE BUILDING MODE (+ 3D POLYGON STUDIO)
+      // =========================================================================
+      const HB_STORAGE_KEY = 'jc_fuji_house_v1';
+      const DEFAULT_HOUSE_CONFIG = {
+        built: false,
+        archetype: 'cottage',
+        roofStyle: 'shingle',
+        roofColor: '#2d3748',
+        wallStyle: 'stucco',
+        wallColor: '#f5f0e6',
+        trimColor: '#dfd3be',
+        doorStyle: 'chinese',
+        doorColor: '#2b211a',
+        stepStyle: 'stone',
+        windowStyle: 'grid',
+        curtains: true,
+        lampStyle: 'globe',
+        flowerBox: 'sakura',
+        chimneyStyle: 'brick',
+        mailboxStyle: 'square',
+        mailboxColor: '#94a3b8',
+        fenceStyle: 'picket',
+        pathStyle: 'stepping',
+        yardScale: 1.0,
+        customParts: []
+      };
+
+      const HB_ARCHETYPES = [
+        { id: 'cottage', name: '童話尖頂', ico: '🏡' },
+        { id: 'machiya', name: '日式町家', ico: '🏯' },
+        { id: 'villa', name: '歐風別墅', ico: '🏛️' },
+        { id: 'round_dome', name: '森林圓屋', ico: '🍄' },
+        { id: 'modern_loft', name: '現代玻璃宅', ico: '🏢' },
+        { id: 'zen_teahouse', name: '櫻花茶室', ico: '⛩️' }
+      ];
+      const HB_ROOF_STYLES = [
+        { id: 'shingle', name: '瓦片斜頂', ico: '🔺' },
+        { id: 'irimoya', name: '日式入母屋', ico: '🏯' },
+        { id: 'dome', name: '圓頂茅草', ico: '⛺' },
+        { id: 'flat', name: '現代平頂', ico: '▭' },
+        { id: 'timber', name: '雙坡木瓦', ico: '🪵' },
+        { id: 'spire', name: '尖塔閣樓', ico: '🏰' }
+      ];
+      const HB_WALL_STYLES = [
+        { id: 'stucco', name: '灰泥粉牆', ico: '🤍' },
+        { id: 'wood', name: '原木橫板', ico: '🪵' },
+        { id: 'brick', name: '紅磚石牆', ico: '🧱' },
+        { id: 'shikkui', name: '日式漆喰', ico: '🏮' },
+        { id: 'concrete', name: '清水石材', ico: '🪨' },
+        { id: 'cobble', name: '森林圓石', ico: '⛰️' }
+      ];
+      const HB_DOOR_STYLES = [
+        { id: 'chinese', name: '中式雕花門', ico: '🏮' },
+        { id: 'iron', name: '歐風鐵件門', ico: '🚪' },
+        { id: 'shoji', name: '日式格子門', ico: '🪟' },
+        { id: 'arch', name: '圓拱童話門', ico: '⛩️' },
+        { id: 'glass', name: '雙開玻璃門', ico: '✨' },
+        { id: 'plank', name: '復古木板門', ico: '🪵' }
+      ];
+      const HB_STEP_STYLES = [
+        { id: 'stone', name: '石階', ico: '🪨' },
+        { id: 'wood', name: '原木階', ico: '🪵' },
+        { id: 'brick', name: '紅磚階', ico: '🧱' }
+      ];
+      const HB_WINDOW_STYLES = [
+        { id: 'grid', name: '四格木窗', ico: '🪟' },
+        { id: 'arch', name: '圓拱花窗', ico: '🕌' },
+        { id: 'shoji', name: '日式障子', ico: '🏮' },
+        { id: 'panoramic', name: '落地景觀窗', ico: '🖼️' },
+        { id: 'round', name: '圓形舷窗', ico: '⭕' }
+      ];
+      const HB_LAMP_STYLES = [
+        { id: 'globe', name: '圓球暖燈', ico: '💡' },
+        { id: 'lantern', name: '日式燈籠', ico: '🏮' },
+        { id: 'iron', name: '歐風鐵燈', ico: '🕯️' },
+        { id: 'none', name: '不裝燈', ico: '✖️' }
+      ];
+      const HB_FLOWER_BOXES = [
+        { id: 'sakura', name: '櫻花花箱', ico: '🌸' },
+        { id: 'sunflower', name: '向日葵', ico: '🌻' },
+        { id: 'ivy', name: '常春藤', ico: '🌿' },
+        { id: 'none', name: '無花箱', ico: '✖️' }
+      ];
+      const HB_CHIMNEY_STYLES = [
+        { id: 'brick', name: '紅磚煙囪', ico: '🧱' },
+        { id: 'stone', name: '石造煙囪', ico: '🪨' },
+        { id: 'metal', name: '現代金屬', ico: '⚙️' },
+        { id: 'none', name: '無煙囪', ico: '✖️' }
+      ];
+      const HB_MAILBOX_STYLES = [
+        { id: 'square', name: '四角郵筒', ico: '📫' },
+        { id: 'round', name: '圓頂郵筒', ico: '📮' },
+        { id: 'wood', name: '日式木箱', ico: '🪵' },
+        { id: 'vintage', name: '復古鐵箱', ico: '✉️' },
+        { id: 'none', name: '無郵筒', ico: '✖️' }
+      ];
+      const HB_FENCE_STYLES = [
+        { id: 'picket', name: '白色木柵', ico: '🤍' },
+        { id: 'bamboo', name: '日式竹籬', ico: '🎋' },
+        { id: 'stone', name: '石砌矮牆', ico: '🪨' },
+        { id: 'hedge', name: '櫻花綠籬', ico: '🌸' },
+        { id: 'none', name: '開放空地', ico: '🌿' }
+      ];
+      const HB_PATH_STYLES = [
+        { id: 'stepping', name: '踏石步道', ico: '🪨' },
+        { id: 'slate', name: '青石板路', ico: '⬜' },
+        { id: 'wood', name: '原木棧道', ico: '🪵' },
+        { id: 'brick', name: '紅磚小徑', ico: '🧱' }
+      ];
+      const HB_COLORS_ROOF = ['#2d3748', '#4a3728', '#b84a39', '#2f6f5e', '#3b5998', '#c97b84', '#d4a373', '#64748b', '#7c2d12', '#1e293b'];
+      const HB_COLORS_WALL = ['#f5f0e6', '#e8a598', '#b8a99a', '#8ea4a3', '#a63a3a', '#d9a441', '#3b5b92', '#37393a', '#d7e8d4', '#f8d7da'];
+      const HB_COLORS_DOOR = ['#2b211a', '#6b4423', '#b9382c', '#2f6f4e', '#d4a024', '#dcd3c1', '#3a5a8c', '#c96f32', '#475569', '#8c3b56'];
+      const HB_COLORS_MAIL = ['#94a3b8', '#ef6c8e', '#eab308', '#2e6f40', '#3b5998', '#334155', '#d6ccc2', '#dc2626'];
+      const HB_TABS = [
+        { id: 'archetype', label: '🏡 屋型' },
+        { id: 'roof', label: '🔺 屋頂' },
+        { id: 'wall', label: '🧱 牆壁' },
+        { id: 'door', label: '🚪 大門' },
+        { id: 'window', label: '🪟 窗燈' },
+        { id: 'yard', label: '📮 庭院' },
+        { id: 'poly', label: '🧊 多邊形' }
+      ];
+
+      let houseConfig = Object.assign({}, DEFAULT_HOUSE_CONFIG, { customParts: [] });
+      let houseSavedBackup = null;
+      let housePlotGroup = null;
+      let houseArchGroup = null;
+      let housePlotFrameGroup = null;
+      let hbPolyGroup = null;
+      let hbParts = [];
+      let hbSelectedId = null;
+      let hbSelectedIds = new Set();
+      let hbNextPartId = 1;
+      let hbNextGroupId = 1;
+      let hbClipboard = [];
+      let hbSelBox = null;
+      let hbGizmoMode = 'all';
+      let hbGizmoGroup = null;
+      let hbGizmoMove = null, hbGizmoRotate = null, hbGizmoScale = null;
+      let hbGizmoHitMeshes = [];
+      let hbGizmoDrag = null;
+      let hbActiveTab = 'archetype';
+      let houseNightGlowMats = [];
+      let houseLampLights = [];
+      let houseColliderEntry = null;
+      const hbOrbit = { az: 0.28, el: 0.34, dist: 14.2, dragging: false, lx: 0, ly: 0 };
+      const hbTap = { x: 0, y: 0, t: 0, moved: false };
+      let _hbGpCardIdx = 0;
+      let _hbGpPrimIdx = 0;
+      let _hbGpMatIdx = 0;
+      let _hbGpColIdx = 0;
+
+      function getHouseBuilderCamLocalPos() {
+        const yOff = 2.0 + Math.sin(hbOrbit.el) * hbOrbit.dist;
+        const horiz = Math.cos(hbOrbit.el) * hbOrbit.dist;
+        const xOff = 1.6 + Math.sin(hbOrbit.az) * horiz;
+        const zOff = -0.4 + Math.cos(hbOrbit.az) * horiz;
+        return new THREE.Vector3(xOff, yOff, zOff);
+      }
+
+      // Procedural subtle surface texture cache for walls & roofs
+      const _hbTexCache = new Map();
+      function getHousePatternTex(kind, hexCol) {
+        const key = kind + '|' + hexCol;
+        if (_hbTexCache.has(key)) return _hbTexCache.get(key);
+        const cv = document.createElement('canvas');
+        cv.width = 128; cv.height = 128;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = hexCol;
+        ctx.fillRect(0, 0, 128, 128);
+        if (kind === 'wood') {
+          ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+          ctx.lineWidth = 2;
+          for (let y = 0; y < 128; y += 16) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
+            ctx.fillStyle = y % 32 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+            ctx.fillRect(0, y, 128, 16);
+          }
+        } else if (kind === 'brick') {
+          ctx.strokeStyle = 'rgba(245,240,230,0.34)';
+          ctx.lineWidth = 2;
+          for (let row = 0; row < 8; row++) {
+            const y = row * 16;
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
+            const off = (row % 2) * 16;
+            for (let x = off; x < 128; x += 32) {
+              ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 16); ctx.stroke();
+            }
+          }
+        } else if (kind === 'shikkui') {
+          ctx.fillStyle = 'rgba(65,44,28,0.35)';
+          ctx.fillRect(0, 0, 128, 10);
+          ctx.fillRect(0, 118, 128, 10);
+          for (let x = 0; x < 128; x += 32) ctx.fillRect(x, 0, 5, 128);
+        } else if (kind === 'cobble' || kind === 'concrete') {
+          for (let i = 0; i < 42; i++) {
+            const x = (i * 37) % 128, y = (i * 53) % 128;
+            ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.10)';
+            ctx.beginPath();
+            ctx.arc(x, y, kind === 'cobble' ? 8 + (i % 5) : 4 + (i % 3), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (kind === 'shingle' || kind === 'irimoya' || kind === 'timber') {
+          ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+          ctx.lineWidth = 2;
+          for (let row = 0; row < 8; row++) {
+            const y = row * 16;
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
+            const off = (row % 2) * 10;
+            for (let x = off; x < 128; x += 20) {
+              ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 16); ctx.stroke();
+            }
+          }
+        } else {
+          // stucco micro grain
+          for (let i = 0; i < 90; i++) {
+            ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)';
+            ctx.fillRect((i * 29) % 128, (i * 47) % 128, 3, 3);
+          }
+        }
+        const tex = new THREE.CanvasTexture(cv);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 2);
+        tex.encoding = THREE.sRGBEncoding;
+        _hbTexCache.set(key, tex);
+        return tex;
+      }
+
+      function saveHouseConfigToStorage() {
+        try {
+          houseConfig.customParts = hbParts.slice(0, 48).map((p) => ({
+            primId: p.primId || 'cube',
+            name: p.name,
+            color: p.color,
+            matType: p.matType,
+            pos: p.pos.map((v) => Math.round(v * 1000) / 1000),
+            rot: p.rot.map((v) => Math.round(v * 10) / 10),
+            scl: p.scl.map((v) => Math.round(v * 100) / 100),
+            groupId: p.groupId != null ? p.groupId : null
+          }));
+          localStorage.setItem(HB_STORAGE_KEY, JSON.stringify(houseConfig));
+        } catch (_) {}
+      }
+      function loadHouseConfigFromStorage() {
+        try {
+          const raw = localStorage.getItem(HB_STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            houseConfig = Object.assign({}, DEFAULT_HOUSE_CONFIG, parsed);
+            if (!Array.isArray(houseConfig.customParts)) houseConfig.customParts = [];
+          }
+        } catch (_) {}
+      }
+
+      // ---- Build the 8x8 Sakura House Plot on Mt. Fuji Island ----
+      (function buildSakuraHousePlot() {
+        loadHouseConfigFromStorage();
+        housePlotGroup = new THREE.Group();
+        const plotH = Math.max(groundHeight(FUJI_HOUSE_DIR), 1.12);
+        housePlotGroup.position.copy(FUJI_HOUSE_DIR).multiplyScalar(PLANET_R + plotH);
+        // Basis: +X = FUJI_HOUSE_RIGHT, +Y = FUJI_HOUSE_DIR (radial up), +Z = FUJI_HOUSE_FWD (front yard)
+        const basisM = new THREE.Matrix4().makeBasis(FUJI_HOUSE_RIGHT, FUJI_HOUSE_DIR, FUJI_HOUSE_FWD);
+        housePlotGroup.quaternion.setFromRotationMatrix(basisM);
+        planetScene.add(housePlotGroup);
+
+        // 1. Clean 8x8 Block (12.0 x 12.0) manicured plot pad + golden boundary outline & corner stakes
+        const S = FUJI_HOUSE_SIZE; // 12.0
+        const H = S * 0.5;         // 6.0
+        const padMat = new THREE.MeshLambertMaterial({ color: 0x62be5b });
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(S, 0.08, S), padMat);
+        pad.position.set(0, -0.02, 0);
+        housePlotGroup.add(pad);
+
+        housePlotFrameGroup = new THREE.Group();
+        const borderMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+        const gridMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28, depthWrite: false });
+        const barThick = 0.09;
+        [
+          [S, 0.04, barThick, 0, 0.04, -H],
+          [S, 0.04, barThick, 0, 0.04, H],
+          [barThick, 0.04, S, -H, 0.04, 0],
+          [barThick, 0.04, S, H, 0.04, 0]
+        ].forEach(([w, h, d, x, y, z]) => {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), borderMat);
+          b.position.set(x, y, z);
+          housePlotFrameGroup.add(b);
+        });
+        // Subtle 8x8 block grid lines (every 1.5 units = 1 MC_SIZE block!)
+        for (let i = -3; i <= 3; i++) {
+          const off = i * MC_SIZE;
+          const gx = new THREE.Mesh(new THREE.BoxGeometry(S - 0.16, 0.015, 0.03), gridMat);
+          gx.position.set(0, 0.032, off);
+          const gz = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.015, S - 0.16), gridMat);
+          gz.position.set(off, 0.032, 0);
+          housePlotFrameGroup.add(gx, gz);
+        }
+        // 4 Wooden corner stakes with rope caps
+        const stakeMat = new THREE.MeshLambertMaterial({ color: 0x9c6b3b });
+        const capMat = new THREE.MeshLambertMaterial({ color: 0xfef08a });
+        [[-H, -H], [H, -H], [-H, H], [H, H]].forEach(([cx, cz]) => {
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.72, 8), stakeMat);
+          st.position.set(cx, 0.34, cz);
+          const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 8), capMat);
+          cp.position.set(cx, 0.62, cz);
+          housePlotFrameGroup.add(st, cp);
+        });
+        housePlotGroup.add(housePlotFrameGroup);
+
+        // 2. Wooden Signboard at front-right corner of the 8x8 plot
+        const signGroup = new THREE.Group();
+        signGroup.position.set(3.2, 0, H + 0.55);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.35, 8), stakeMat);
+        post.position.y = 0.68;
+        const boardCv = document.createElement('canvas');
+        boardCv.width = 256; boardCv.height = 144;
+        const bctx = boardCv.getContext('2d');
+        bctx.fillStyle = '#f5e6c8';
+        bctx.fillRect(0, 0, 256, 144);
+        bctx.strokeStyle = '#8b5e34';
+        bctx.lineWidth = 12;
+        bctx.strokeRect(6, 6, 244, 132);
+        bctx.fillStyle = '#2f855a';
+        bctx.font = 'bold 34px "Noto Sans TC", system-ui, sans-serif';
+        bctx.textAlign = 'center';
+        bctx.fillText('🏠 房屋建地', 128, 56);
+        bctx.fillStyle = '#5c4028';
+        bctx.font = 'bold 24px "Noto Sans TC", system-ui, sans-serif';
+        bctx.fillText('8×8 BLOCK 空地', 128, 94);
+        bctx.fillStyle = '#0d9488';
+        bctx.font = 'bold 20px "Noto Sans TC", system-ui, sans-serif';
+        bctx.fillText('按 Space 建房', 128, 124);
+        const boardTex = new THREE.CanvasTexture(boardCv);
+        boardTex.encoding = THREE.sRGBEncoding;
+        const boardMesh = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.82, 0.10), [
+          stakeMat, stakeMat, stakeMat, stakeMat,
+          new THREE.MeshBasicMaterial({ map: boardTex }),
+          stakeMat
+        ]);
+        boardMesh.position.set(0, 1.25, 0);
+        signGroup.add(post, boardMesh);
+        housePlotGroup.add(signGroup);
+
+        // Interaction glow ring in front of signboard
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.85, 1.05, 32),
+          new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(3.2, 0.06, H + 1.35);
+        housePlotGroup.add(ring);
+
+        // Floating landmark label
+        const lblCv = document.createElement('canvas');
+        lblCv.width = 768; lblCv.height = 144;
+        const lg = lblCv.getContext('2d');
+        lg.font = '700 60px -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", Inter, sans-serif';
+        lg.textAlign = 'center'; lg.textBaseline = 'middle';
+        lg.lineJoin = 'round'; lg.lineWidth = 10;
+        lg.strokeStyle = 'rgba(10, 20, 18, 0.9)';
+        lg.strokeText('🏠 櫻花宅邸 8×8', 384, 76);
+        lg.fillStyle = '#fef08a';
+        lg.fillText('🏠 櫻花宅邸 8×8', 384, 76);
+        const hLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lblCv), transparent: true, alphaTest: 0.45, fog: false }));
+        hLabel.renderOrder = 5;
+        hLabel.scale.set(6.4, 1.2, 1);
+        hLabel.position.set(0, 5.8, -1.0);
+        housePlotGroup.add(hLabel);
+
+        // Containers for parametric house & custom 3D polygon parts
+        houseArchGroup = new THREE.Group();
+        hbPolyGroup = new THREE.Group();
+        housePlotGroup.add(houseArchGroup, hbPolyGroup);
+
+        // Build 3D Transform Gizmo for the House Builder's 3D Polygon Mode
+        hbGizmoGroup = new THREE.Group();
+        hbGizmoGroup.visible = false;
+        hbGizmoGroup.renderOrder = 20;
+        const AXES = [
+          { axis: 'x', col: 0xef4444, rotShaft: [0, 0, -Math.PI / 2], rotRing: [0, Math.PI / 2, 0] },
+          { axis: 'y', col: 0x22c55e, rotShaft: [0, 0, 0], rotRing: [Math.PI / 2, 0, 0] },
+          { axis: 'z', col: 0x3b82f6, rotShaft: [Math.PI / 2, 0, 0], rotRing: [0, 0, 0] }
+        ];
+        const mkGMat = (col, op) => new THREE.MeshBasicMaterial({ color: col, depthTest: false, depthWrite: false, transparent: true, opacity: op || 0.94, fog: false });
+        const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+        const GS = 2.15; // scaled for the 12x12 house yard!
+
+        hbGizmoMove = new THREE.Group();
+        AXES.forEach((a) => {
+          const g = new THREE.Group();
+          const m = mkGMat(a.col);
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015 * GS, 0.015 * GS, 0.50 * GS, 8), m);
+          shaft.position.y = 0.25 * GS; shaft.renderOrder = 21;
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06 * GS, 0.15 * GS, 10), m);
+          tip.position.y = 0.56 * GS; tip.renderOrder = 22;
+          const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * GS, 0.09 * GS, 0.26 * GS, 8), hitMat);
+          hit.position.y = 0.52 * GS;
+          hit.userData = { gizmoMode: 'move', gizmoAxis: a.axis, gizmoMat: m, baseCol: a.col };
+          g.add(shaft, tip, hit);
+          g.rotation.set(a.rotShaft[0], a.rotShaft[1], a.rotShaft[2]);
+          hbGizmoMove.add(g);
+          hbGizmoHitMeshes.push(hit);
+        });
+        hbGizmoGroup.add(hbGizmoMove);
+
+        hbGizmoRotate = new THREE.Group();
+        AXES.forEach((a) => {
+          const m = mkGMat(a.col, 0.85);
+          const ringG = new THREE.Mesh(new THREE.TorusGeometry(0.46 * GS, 0.013 * GS, 8, 40), m);
+          ringG.rotation.set(a.rotRing[0], a.rotRing[1], a.rotRing[2]); ringG.renderOrder = 21;
+          const hit = new THREE.Mesh(new THREE.TorusGeometry(0.46 * GS, 0.055 * GS, 6, 24), hitMat);
+          hit.rotation.set(a.rotRing[0], a.rotRing[1], a.rotRing[2]);
+          hit.userData = { gizmoMode: 'rotate', gizmoAxis: a.axis, gizmoMat: m, baseCol: a.col };
+          hbGizmoRotate.add(ringG, hit);
+          hbGizmoHitMeshes.push(hit);
+        });
+        hbGizmoGroup.add(hbGizmoRotate);
+
+        hbGizmoScale = new THREE.Group();
+        AXES.forEach((a) => {
+          const g = new THREE.Group();
+          const m = mkGMat(a.col);
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.088 * GS, 0.088 * GS, 0.088 * GS), m);
+          box.position.y = 0.30 * GS; box.renderOrder = 23;
+          const hit = new THREE.Mesh(new THREE.BoxGeometry(0.145 * GS, 0.145 * GS, 0.145 * GS), hitMat);
+          hit.position.y = 0.30 * GS;
+          hit.userData = { gizmoMode: 'scale', gizmoAxis: a.axis, gizmoMat: m, baseCol: a.col };
+          g.add(box, hit);
+          g.rotation.set(a.rotShaft[0], a.rotShaft[1], a.rotShaft[2]);
+          hbGizmoScale.add(g);
+          hbGizmoHitMeshes.push(hit);
+        });
+        const uniMat = mkGMat(0xfacc15, 0.96);
+        const uniCube = new THREE.Mesh(new THREE.BoxGeometry(0.11 * GS, 0.11 * GS, 0.11 * GS), uniMat);
+        uniCube.renderOrder = 24;
+        uniCube.userData = { gizmoMode: 'scale', gizmoAxis: 'xyz', gizmoMat: uniMat, baseCol: 0xfacc15 };
+        const uniHit = new THREE.Mesh(new THREE.BoxGeometry(0.16 * GS, 0.16 * GS, 0.16 * GS), hitMat);
+        uniHit.userData = uniCube.userData;
+        hbGizmoScale.add(uniCube, uniHit);
+        hbGizmoHitMeshes.push(uniHit);
+        hbGizmoGroup.add(hbGizmoScale);
+        housePlotGroup.add(hbGizmoGroup);
+
+        housePlotGroup.updateMatrixWorld(true);
+        const signDir = housePlotGroup.localToWorld(new THREE.Vector3(3.2, 0, H + 1.1)).normalize();
+        const houseCenterDir = housePlotGroup.localToWorld(new THREE.Vector3(0, 0, -1.6)).normalize();
+        houseSpot = { dir: FUJI_HOUSE_DIR.clone(), signDir, houseCenterDir, group: housePlotGroup, ring, label: hLabel };
+      })();
+
+      // ---- Parametric 3D House Generator (6 Archetypes × Deep Part Customization) ----
+      function rebuildHouseMesh(cfg) {
+        if (!houseArchGroup) return;
+        while (houseArchGroup.children.length > 0) houseArchGroup.remove(houseArchGroup.children[0]);
+        houseNightGlowMats = [];
+        houseLampLights = [];
+
+        const showHouse = !!(cfg.built || houseBuilderOpen);
+        if (housePlotFrameGroup) {
+          // Always show golden 8x8 plot border when unbuilt or inside builder; hide grid lines once built with fence
+          housePlotFrameGroup.visible = !cfg.built || houseBuilderOpen || cfg.fenceStyle === 'none';
+        }
+        // Update physical collision around the house body (leaving the 8x8 front yard walkable!)
+        if (houseSpot && typeof treeColliders !== 'undefined') {
+          if (houseColliderEntry) {
+            const idx = treeColliders.indexOf(houseColliderEntry);
+            if (idx >= 0) treeColliders.splice(idx, 1);
+            houseColliderEntry = null;
+          }
+          if (cfg.built) {
+            const rad = 2.65 * clamp(cfg.yardScale || 1.0, 0.8, 1.25);
+            houseColliderEntry = { dir: houseSpot.houseCenterDir.clone(), cos: Math.cos(rad / PLANET_R) };
+            treeColliders.push(houseColliderEntry);
+          }
+        }
+        if (!showHouse) return;
+
+        const root = new THREE.Group();
+        const hs = clamp(cfg.yardScale || 1.0, 0.8, 1.25);
+        root.position.set(0, 0.02, -1.55); // House sits in back-center of 8x8 plot -> spacious front yard!
+        root.scale.set(hs, hs, hs);
+
+        const wallTex = getHousePatternTex(cfg.wallStyle || 'stucco', cfg.wallColor || '#f5f0e6');
+        const roofTex = getHousePatternTex(cfg.roofStyle || 'shingle', cfg.roofColor || '#2d3748');
+        const wallMat = new THREE.MeshLambertMaterial({ map: wallTex });
+        const roofMat = new THREE.MeshLambertMaterial({ map: roofTex });
+        const trimMat = new THREE.MeshLambertMaterial({ color: cfg.trimColor || '#dfd3be' });
+        const doorMat = new THREE.MeshLambertMaterial({ color: cfg.doorColor || '#2b211a' });
+        const darkTrimMat = new THREE.MeshLambertMaterial({ color: 0x3b2f26 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.35, metalness: 0.55 });
+        const plinthMat = new THREE.MeshLambertMaterial({ color: cfg.stepStyle === 'wood' ? 0x8b6239 : (cfg.stepStyle === 'brick' ? 0x9b4638 : 0x8a929a) });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0xaad4ec, emissive: 0xffc864, emissiveIntensity: 0.15, roughness: 0.18, metalness: 0.12 });
+        houseNightGlowMats.push(glassMat);
+
+        const addBox = (parent, w, h, d, x, y, z, mat, ry) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          m.position.set(x, y, z);
+          if (ry) m.rotation.y = ry;
+          parent.add(m);
+          return m;
+        };
+
+        // Helper: Stylized 3D Window with optional curtains & flower box
+        const addWindow = (parent, x, y, z, ry, w, h) => {
+          const wg = new THREE.Group();
+          wg.position.set(x, y, z);
+          wg.rotation.y = ry || 0;
+          const W = w || 0.92, H = h || 0.96;
+          if (cfg.windowStyle === 'round') {
+            const frame = new THREE.Mesh(new THREE.TorusGeometry(W * 0.44, 0.06, 8, 20), trimMat);
+            const pane = new THREE.Mesh(new THREE.CircleGeometry(W * 0.41, 20), glassMat);
+            pane.position.z = 0.02;
+            wg.add(frame, pane);
+          } else {
+            addBox(wg, W + 0.14, H + 0.14, 0.10, 0, 0, 0, trimMat);
+            addBox(wg, W, H, 0.06, 0, 0, 0.03, glassMat);
+            if (cfg.windowStyle === 'arch') {
+              const archTop = new THREE.Mesh(new THREE.CylinderGeometry(W * 0.5, W * 0.5, 0.10, 16, 1, false, 0, Math.PI), trimMat);
+              archTop.rotation.z = Math.PI / 2; archTop.rotation.y = Math.PI / 2;
+              archTop.position.set(0, H * 0.5, 0);
+              wg.add(archTop);
+            }
+            if (cfg.windowStyle === 'grid' || cfg.windowStyle === 'shoji') {
+              const bars = cfg.windowStyle === 'shoji' ? 3 : 1;
+              for (let i = 1; i <= bars; i++) {
+                const bx = -W * 0.5 + (W * i) / (bars + 1);
+                addBox(wg, 0.05, H, 0.08, bx, 0, 0.04, darkTrimMat);
+              }
+              addBox(wg, W, 0.05, 0.08, 0, 0, 0.04, darkTrimMat);
+            }
+            if (cfg.curtains) {
+              const curtMat = new THREE.MeshLambertMaterial({ color: 0xfff3d6 });
+              addBox(wg, W * 0.24, H * 0.92, 0.07, -W * 0.36, 0, 0.055, curtMat);
+              addBox(wg, W * 0.24, H * 0.92, 0.07, W * 0.36, 0, 0.055, curtMat);
+            }
+          }
+          // Window sill & optional flower box
+          addBox(wg, W + 0.22, 0.09, 0.22, 0, -H * 0.52, 0.08, trimMat);
+          if (cfg.flowerBox && cfg.flowerBox !== 'none' && y < 2.2) {
+            addBox(wg, W + 0.12, 0.22, 0.26, 0, -H * 0.52 - 0.14, 0.16, new THREE.MeshLambertMaterial({ color: 0x8b5e34 }));
+            const flCol = cfg.flowerBox === 'sakura' ? 0xf9a8d4 : (cfg.flowerBox === 'sunflower' ? 0xfacc15 : 0x4ade80);
+            const flMat = new THREE.MeshLambertMaterial({ color: flCol });
+            const lfMat = new THREE.MeshLambertMaterial({ color: 0x22c55e });
+            for (let k = -2; k <= 2; k++) {
+              const b = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), k % 2 === 0 ? flMat : lfMat);
+              b.position.set(k * (W * 0.19), -H * 0.52 + 0.02, 0.22);
+              wg.add(b);
+            }
+          }
+          parent.add(wg);
+        };
+
+        // Helper: Stylized Front Door + Porch Steps + Twin Porch Lamps
+        const addDoorAssembly = (parent, zFront, archW) => {
+          const dg = new THREE.Group();
+          dg.position.set(0, 0, zFront);
+          const dw = 1.24, dh = 1.92;
+          // Door frame
+          addBox(dg, dw + 0.26, dh + 0.18, 0.18, 0, dh * 0.5 + 0.24, 0.02, darkTrimMat);
+          addBox(dg, dw, dh, 0.14, 0, dh * 0.5 + 0.24, 0.06, doorMat);
+          if (cfg.doorStyle === 'arch' || cfg.doorStyle === 'chinese' || cfg.doorStyle === 'iron') {
+            const topCap = new THREE.Mesh(new THREE.CylinderGeometry(dw * 0.5 + 0.12, dw * 0.5 + 0.12, 0.18, 18), darkTrimMat);
+            topCap.rotation.x = Math.PI / 2;
+            topCap.position.set(0, dh + 0.18, 0.02);
+            dg.add(topCap);
+          }
+          if (cfg.doorStyle === 'chinese') {
+            // Ornate glowing lattice center panel (like image_3.png!)
+            addBox(dg, 0.72, 0.88, 0.06, 0, 1.46, 0.13, glassMat);
+            addBox(dg, 0.05, 0.88, 0.08, 0, 1.46, 0.15, goldMat);
+            addBox(dg, 0.72, 0.05, 0.08, 0, 1.46, 0.15, goldMat);
+            addBox(dg, 0.48, 0.48, 0.07, 0, 1.46, 0.145, doorMat);
+            addBox(dg, 0.36, 0.36, 0.08, 0, 1.46, 0.155, glassMat);
+          } else if (cfg.doorStyle === 'iron') {
+            const ironMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+            addBox(dg, 0.96, 0.09, 0.07, -0.04, 1.65, 0.14, ironMat);
+            addBox(dg, 0.96, 0.09, 0.07, -0.04, 0.78, 0.14, ironMat);
+          } else if (cfg.doorStyle === 'shoji') {
+            addBox(dg, 0.96, 1.56, 0.06, 0, 1.22, 0.13, glassMat);
+            for (let r = -2; r <= 2; r++) addBox(dg, 0.98, 0.04, 0.08, 0, 1.22 + r * 0.30, 0.15, darkTrimMat);
+            addBox(dg, 0.05, 1.58, 0.08, 0, 1.22, 0.15, darkTrimMat);
+          } else if (cfg.doorStyle === 'glass') {
+            addBox(dg, 0.44, 1.52, 0.06, -0.28, 1.22, 0.13, glassMat);
+            addBox(dg, 0.44, 1.52, 0.06, 0.28, 1.22, 0.13, glassMat);
+          }
+          // Brass doorknob
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), goldMat);
+          knob.position.set(cfg.doorStyle === 'iron' ? -0.44 : 0.44, 1.12, 0.17);
+          dg.add(knob);
+          // Porch steps
+          addBox(dg, dw + 0.72, 0.24, 0.65, 0, 0.12, 0.34, plinthMat);
+          addBox(dg, dw + 0.92, 0.13, 0.92, 0, 0.065, 0.48, plinthMat);
+
+          // Twin Porch Lamps
+          if (cfg.lampStyle && cfg.lampStyle !== 'none') {
+            const lampGlowMat = new THREE.MeshStandardMaterial({ color: 0xfff6d6, emissive: 0xffc252, emissiveIntensity: 0.45, roughness: 0.2 });
+            houseNightGlowMats.push(lampGlowMat);
+            [-0.86, 0.86].forEach((lx) => {
+              if (cfg.lampStyle === 'lantern') {
+                const lan = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.34, 10), lampGlowMat);
+                lan.position.set(lx, 1.88, 0.22);
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.10, 10), darkTrimMat);
+                cap.position.set(lx, 2.08, 0.22);
+                dg.add(lan, cap);
+              } else if (cfg.lampStyle === 'iron') {
+                addBox(dg, 0.22, 0.32, 0.22, lx, 1.88, 0.22, lampGlowMat);
+                addBox(dg, 0.26, 0.06, 0.26, lx, 2.06, 0.22, darkTrimMat);
+              } else {
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), lampGlowMat);
+                bulb.position.set(lx, 1.88, 0.22);
+                dg.add(bulb);
+              }
+            });
+            const pLight = new THREE.PointLight(0xffcf70, 0.35, 11.5, 1.6);
+            pLight.position.set(0, 2.2, 0.85);
+            dg.add(pLight);
+            houseLampLights.push(pLight);
+          }
+          parent.add(dg);
+        };
+
+        // Helper: Roof Builder (supports 6 roof styles)
+        const addRoof = (parent, w, d, baseY) => {
+          const rs = cfg.roofStyle || 'shingle';
+          if (rs === 'flat') {
+            addBox(parent, w + 0.55, 0.32, d + 0.55, 0, baseY + 0.16, 0, roofMat);
+            addBox(parent, w + 0.62, 0.12, d + 0.62, 0, baseY + 0.34, 0, trimMat);
+          } else if (rs === 'dome') {
+            const dome = new THREE.Mesh(new THREE.SphereGeometry(Math.max(w, d) * 0.58, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.54), roofMat);
+            dome.scale.set(1, 0.82, 1);
+            dome.position.set(0, baseY - 0.12, 0);
+            parent.add(dome);
+          } else if (rs === 'spire') {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 3.05, 4), roofMat);
+            cone.rotation.y = Math.PI / 4;
+            cone.position.set(0, baseY + 1.48, 0);
+            parent.add(cone);
+          } else if (rs === 'irimoya') {
+            // Layered Japanese upturned hip-and-gable roof
+            const lower = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.82, 1.55, 4), roofMat);
+            lower.rotation.y = Math.PI / 4;
+            lower.scale.set(1.06, 0.72, 0.92);
+            lower.position.set(0, baseY + 0.52, 0);
+            const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.18, Math.max(w, d) * 0.55, 1.25, 4), roofMat);
+            upper.rotation.y = Math.PI / 4;
+            upper.position.set(0, baseY + 1.45, 0);
+            addBox(parent, w * 0.75, 0.18, 0.24, 0, baseY + 2.08, 0, trimMat);
+            parent.add(lower, upper);
+          } else {
+            // Classic Gable Roof (shingle or timber) with overhanging eaves
+            const roofH = 1.95;
+            const halfW = w * 0.5 + 0.42;
+            const slopeLen = Math.hypot(halfW, roofH);
+            const slopeAng = Math.atan2(roofH, halfW);
+            const leftS = addBox(parent, slopeLen, 0.22, d + 0.65, -halfW * 0.5, baseY + roofH * 0.5, 0, roofMat);
+            leftS.rotation.z = slopeAng;
+            const rightS = addBox(parent, slopeLen, 0.22, d + 0.65, halfW * 0.5, baseY + roofH * 0.5, 0, roofMat);
+            rightS.rotation.z = -slopeAng;
+            // Front & back gable triangles
+            const triShape = new THREE.Shape();
+            triShape.moveTo(-w * 0.5, 0);
+            triShape.lineTo(w * 0.5, 0);
+            triShape.lineTo(0, roofH - 0.05);
+            triShape.closePath();
+            const triGeo = new THREE.ExtrudeGeometry(triShape, { depth: d - 0.08, bevelEnabled: false });
+            triGeo.translate(0, 0, -(d - 0.08) * 0.5);
+            const gableMesh = new THREE.Mesh(triGeo, wallMat);
+            gableMesh.position.set(0, baseY, 0);
+            parent.add(gableMesh);
+            // Ridge beam
+            addBox(parent, 0.24, 0.24, d + 0.72, 0, baseY + roofH + 0.05, 0, trimMat);
+            // Front dormer gable (classic Animal Crossing look!)
+            if (cfg.archetype === 'cottage' || cfg.archetype === 'villa') {
+              const dw = 2.05, dh = 1.35;
+              const dShape = new THREE.Shape();
+              dShape.moveTo(-dw * 0.5, 0); dShape.lineTo(dw * 0.5, 0); dShape.lineTo(0, dh); dShape.closePath();
+              const dGeo = new THREE.ExtrudeGeometry(dShape, { depth: 1.3, bevelEnabled: false });
+              const dWall = new THREE.Mesh(dGeo, wallMat);
+              dWall.position.set(0, baseY - 0.05, d * 0.5 - 1.15);
+              parent.add(dWall);
+              const dLen = Math.hypot(dw * 0.5 + 0.22, dh + 0.1);
+              const dAng = Math.atan2(dh + 0.1, dw * 0.5 + 0.22);
+              const dl = addBox(parent, dLen, 0.18, 1.55, -(dw * 0.25 + 0.08), baseY + dh * 0.52, d * 0.5 - 0.42, roofMat);
+              dl.rotation.z = dAng;
+              const dr = addBox(parent, dLen, 0.18, 1.55, (dw * 0.25 + 0.08), baseY + dh * 0.52, d * 0.5 - 0.42, roofMat);
+              dr.rotation.z = -dAng;
+              addWindow(parent, 0, baseY + 0.55, d * 0.5 + 0.16, 0, 0.76, 0.82);
+            }
+          }
+        };
+
+        // ---- Build Selected House Archetype ----
+        const arch = cfg.archetype || 'cottage';
+        let bodyW = 4.9, bodyH = 2.65, bodyD = 4.1;
+        if (arch === 'round_dome') {
+          // Forest Hobbit / Mushroom Round Cottage (image_2.png top-left)
+          const r = 2.55;
+          const baseCyl = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.14, r + 0.22, 0.34, 24), plinthMat);
+          baseCyl.position.y = 0.17;
+          const wallCyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.03, 2.45, 24), wallMat);
+          wallCyl.position.y = 1.54;
+          root.add(baseCyl, wallCyl);
+          // Rounded dome roof (or user roof style)
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(r + 0.42, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), roofMat);
+          dome.scale.set(1, 0.85, 1);
+          dome.position.y = 2.62;
+          root.add(dome);
+          addDoorAssembly(root, r - 0.06, r * 2);
+          addWindow(root, -r * 0.82, 1.52, r * 0.56, -0.95, 0.84, 0.84);
+          addWindow(root, r * 0.82, 1.52, r * 0.56, 0.95, 0.84, 0.84);
+          bodyW = r * 2; bodyH = 2.75; bodyD = r * 2;
+        } else if (arch === 'machiya') {
+          bodyW = 5.6; bodyH = 2.55; bodyD = 4.0;
+          addBox(root, bodyW + 0.35, 0.30, bodyD + 0.85, 0, 0.15, 0.25, plinthMat);
+          addBox(root, bodyW, bodyH, bodyD, 0, 0.30 + bodyH * 0.5, 0, wallMat);
+          // Wooden engawa veranda along front
+          addBox(root, bodyW + 0.3, 0.16, 0.85, 0, 0.32, bodyD * 0.5 + 0.35, new THREE.MeshLambertMaterial({ color: 0xa47449 }));
+          // Timber corner pillars
+          [-bodyW * 0.5, bodyW * 0.5].forEach((px) => {
+            addBox(root, 0.20, bodyH + 0.1, 0.20, px, 0.3 + bodyH * 0.5, bodyD * 0.5, darkTrimMat);
+            addBox(root, 0.16, bodyH, 0.16, px, 0.3 + bodyH * 0.5, bodyD * 0.5 + 0.65, darkTrimMat);
+          });
+          addRoof(root, bodyW + 0.4, bodyD + 0.8, 0.30 + bodyH);
+          addDoorAssembly(root, bodyD * 0.5, bodyW);
+          addWindow(root, -1.85, 1.58, bodyD * 0.5 + 0.02, 0, 1.05, 0.98);
+          addWindow(root, 1.85, 1.58, bodyD * 0.5 + 0.02, 0, 1.05, 0.98);
+          addWindow(root, -bodyW * 0.5 - 0.02, 1.58, 0, -Math.PI / 2, 1.1, 0.95);
+          addWindow(root, bodyW * 0.5 + 0.02, 1.58, 0, Math.PI / 2, 1.1, 0.95);
+        } else if (arch === 'villa') {
+          bodyW = 5.4; bodyH = 4.15; bodyD = 4.3;
+          addBox(root, bodyW + 0.32, 0.34, bodyD + 0.32, 0, 0.17, 0, plinthMat);
+          addBox(root, bodyW, bodyH, bodyD, 0, 0.34 + bodyH * 0.5, 0, wallMat);
+          // Belt course between 1F and 2F + 2F front balcony
+          addBox(root, bodyW + 0.18, 0.16, bodyD + 0.18, 0, 2.55, 0, trimMat);
+          addBox(root, 2.4, 0.14, 0.78, 0, 2.58, bodyD * 0.5 + 0.36, trimMat);
+          addBox(root, 2.4, 0.48, 0.08, 0, 2.86, bodyD * 0.5 + 0.72, trimMat);
+          addRoof(root, bodyW, bodyD, 0.34 + bodyH);
+          addDoorAssembly(root, bodyD * 0.5, bodyW);
+          addWindow(root, -1.78, 1.55, bodyD * 0.5 + 0.02, 0, 0.88, 0.96);
+          addWindow(root, 1.78, 1.55, bodyD * 0.5 + 0.02, 0, 0.88, 0.96);
+          addWindow(root, -1.78, 3.45, bodyD * 0.5 + 0.02, 0, 0.88, 0.96);
+          addWindow(root, 1.78, 3.45, bodyD * 0.5 + 0.02, 0, 0.88, 0.96);
+          addWindow(root, 0, 3.45, bodyD * 0.5 + 0.02, 0, 1.05, 1.12);
+          addWindow(root, -bodyW * 0.5 - 0.02, 1.55, 0, -Math.PI / 2);
+          addWindow(root, bodyW * 0.5 + 0.02, 1.55, 0, Math.PI / 2);
+        } else if (arch === 'modern_loft') {
+          bodyW = 5.5; bodyH = 3.65; bodyD = 4.2;
+          addBox(root, bodyW + 0.3, 0.28, bodyD + 0.3, 0, 0.14, 0, plinthMat);
+          // Asymmetric modern 2-volume massing
+          addBox(root, 3.4, 2.45, bodyD, -1.0, 1.50, 0, wallMat);
+          addBox(root, 2.6, 3.65, bodyD - 0.2, 1.45, 2.10, -0.1, wallMat);
+          // Cantilevered upper roof slab
+          addBox(root, bodyW + 0.65, 0.26, bodyD + 0.65, 0.1, 4.02, 0.1, roofMat);
+          // Rooftop glass railing on left terrace
+          addBox(root, 2.7, 0.55, 0.07, -1.25, 3.0, bodyD * 0.5 - 0.12, glassMat);
+          addDoorAssembly(root, bodyD * 0.5, bodyW);
+          addWindow(root, -1.65, 1.55, bodyD * 0.5 + 0.02, 0, 1.35, 1.25);
+          addWindow(root, 1.55, 2.85, bodyD * 0.5 - 0.08, 0, 1.65, 1.25);
+          addWindow(root, bodyW * 0.5 + 0.02, 2.2, 0, Math.PI / 2, 1.4, 1.4);
+        } else if (arch === 'zen_teahouse') {
+          bodyW = 4.8; bodyH = 2.55; bodyD = 4.6;
+          addBox(root, bodyW + 0.85, 0.36, bodyD + 0.85, 0, 0.18, 0, plinthMat);
+          addBox(root, bodyW, bodyH, bodyD, 0, 0.36 + bodyH * 0.5, 0, wallMat);
+          // 1st-tier flared eaves + 2nd-tier lantern pavilion
+          const eave1 = new THREE.Mesh(new THREE.ConeGeometry(bodyW * 0.88, 1.35, 4), roofMat);
+          eave1.rotation.y = Math.PI / 4;
+          eave1.position.set(0, 0.36 + bodyH + 0.45, 0);
+          root.add(eave1);
+          addBox(root, 2.6, 1.35, 2.6, 0, 0.36 + bodyH + 1.25, 0, wallMat);
+          const eave2 = new THREE.Mesh(new THREE.ConeGeometry(2.7, 1.35, 4), roofMat);
+          eave2.rotation.y = Math.PI / 4;
+          eave2.position.set(0, 0.36 + bodyH + 2.42, 0);
+          const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.55, 8), goldMat);
+          finial.position.set(0, 0.36 + bodyH + 3.25, 0);
+          root.add(eave2, finial);
+          addDoorAssembly(root, bodyD * 0.5, bodyW);
+          addWindow(root, -1.55, 1.62, bodyD * 0.5 + 0.02, 0, 0.92, 0.92);
+          addWindow(root, 1.55, 1.62, bodyD * 0.5 + 0.02, 0, 0.92, 0.92);
+          addWindow(root, 0, 0.36 + bodyH + 1.28, 1.32, 0, 0.95, 0.68);
+        } else {
+          // Classic Animal Crossing Gable Cottage (default, matching image_3..5.png!)
+          addBox(root, bodyW + 0.32, 0.34, bodyD + 0.32, 0, 0.17, 0, plinthMat);
+          addBox(root, bodyW, bodyH, bodyD, 0, 0.34 + bodyH * 0.5, 0, wallMat);
+          // Corner trim pilasters
+          [[-bodyW * 0.5, bodyD * 0.5], [bodyW * 0.5, bodyD * 0.5], [-bodyW * 0.5, -bodyD * 0.5], [bodyW * 0.5, -bodyD * 0.5]].forEach(([cx, cz]) => {
+            addBox(root, 0.22, bodyH + 0.06, 0.22, cx, 0.34 + bodyH * 0.5, cz, trimMat);
+          });
+          addRoof(root, bodyW, bodyD, 0.34 + bodyH);
+          addDoorAssembly(root, bodyD * 0.5, bodyW);
+          addWindow(root, -1.62, 1.58, bodyD * 0.5 + 0.02, 0, 0.84, 0.92);
+          addWindow(root, 1.62, 1.58, bodyD * 0.5 + 0.02, 0, 0.84, 0.92);
+          addWindow(root, -bodyW * 0.5 - 0.02, 1.58, 0.55, -Math.PI / 2, 0.86, 0.92);
+          addWindow(root, -bodyW * 0.5 - 0.02, 1.58, -0.85, -Math.PI / 2, 0.86, 0.92);
+          addWindow(root, bodyW * 0.5 + 0.02, 1.58, 0.55, Math.PI / 2, 0.86, 0.92);
+          addWindow(root, bodyW * 0.5 + 0.02, 1.58, -0.85, Math.PI / 2, 0.86, 0.92);
+        }
+
+        // Chimney
+        if (cfg.chimneyStyle && cfg.chimneyStyle !== 'none') {
+          const cCol = cfg.chimneyStyle === 'brick' ? 0x9b4638 : (cfg.chimneyStyle === 'stone' ? 0x7c858e : 0x334155);
+          const cMat = new THREE.MeshLambertMaterial({ color: cCol });
+          addBox(root, 0.68, 2.25, 0.68, bodyW * 0.28, bodyH + 1.1, -0.45, cMat);
+          addBox(root, 0.84, 0.16, 0.84, bodyW * 0.28, bodyH + 2.24, -0.45, trimMat);
+        }
+
+        houseArchGroup.add(root);
+
+        // ---- 8x8 Yard Features: Mailbox, Path & Perimeter Fence ----
+        const S = FUJI_HOUSE_SIZE, H = S * 0.5;
+        // 1. Mailbox (front-left of house, matching image_5.png!)
+        if (cfg.mailboxStyle && cfg.mailboxStyle !== 'none') {
+          const mg = new THREE.Group();
+          mg.position.set(-2.55, 0, 2.15);
+          const mCol = cfg.mailboxColor || '#94a3b8';
+          const mMat = new THREE.MeshLambertMaterial({ color: mCol });
+          addBox(mg, 0.12, 1.05, 0.12, 0, 0.52, 0, new THREE.MeshLambertMaterial({ color: 0x64748b }));
+          if (cfg.mailboxStyle === 'round') {
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.54, 14), mMat);
+            cyl.rotation.x = Math.PI / 2;
+            cyl.position.set(0, 1.15, 0);
+            mg.add(cyl);
+          } else {
+            addBox(mg, 0.44, 0.36, 0.54, 0, 1.12, 0, mMat);
+          }
+          addBox(mg, 0.05, 0.22, 0.06, 0.24, 1.18, -0.05, new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+          houseArchGroup.add(mg);
+        }
+
+        // 2. Front Yard Path (from porch steps out to front edge of 8x8 plot!)
+        const pCol = cfg.pathStyle === 'wood' ? 0xb0804e : (cfg.pathStyle === 'brick' ? 0xb4533c : (cfg.pathStyle === 'slate' ? 0x7a8894 : 0xc7bea9));
+        const pMat = new THREE.MeshLambertMaterial({ color: pCol });
+        for (let z = 1.45; z <= H - 0.35; z += 0.92) {
+          if (cfg.pathStyle === 'stepping') {
+            const st = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.60, 0.08, 10), pMat);
+            st.position.set(Math.sin(z * 1.4) * 0.14, 0.04, z);
+            houseArchGroup.add(st);
+          } else {
+            addBox(houseArchGroup, 1.38, 0.07, 0.78, 0, 0.04, z, pMat);
+          }
+        }
+
+        // 3. 8x8 Perimeter Yard Fence (leaving front gate opening at x = -1.1..1.1 on z = +H)
+        if (cfg.fenceStyle && cfg.fenceStyle !== 'none') {
+          const fCol = cfg.fenceStyle === 'picket' ? 0xf8fafc : (cfg.fenceStyle === 'bamboo' ? 0xb59c5c : (cfg.fenceStyle === 'stone' ? 0x8b929a : 0x3b8c52));
+          const fMat = new THREE.MeshLambertMaterial({ color: fCol });
+          const addFenceRun = (x0, z0, x1, z1) => {
+            const len = Math.hypot(x1 - x0, z1 - z0);
+            const steps = Math.max(2, Math.round(len / 0.85));
+            for (let i = 0; i <= steps; i++) {
+              const t = i / steps;
+              const fx = x0 + (x1 - x0) * t, fz = z0 + (z1 - z0) * t;
+              if (cfg.fenceStyle === 'hedge') {
+                const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 0), fMat);
+                bush.position.set(fx, 0.42, fz);
+                houseArchGroup.add(bush);
+                if (i % 2 === 0) {
+                  const fl = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 6), new THREE.MeshLambertMaterial({ color: 0xf9a8d4 }));
+                  fl.position.set(fx, 0.78, fz);
+                  houseArchGroup.add(fl);
+                }
+              } else if (cfg.fenceStyle === 'stone') {
+                addBox(houseArchGroup, 0.72, 0.56, 0.36, fx, 0.28, fz, fMat, Math.atan2(x1 - x0, z1 - z0));
+              } else {
+                addBox(houseArchGroup, 0.14, 0.78, 0.14, fx, 0.39, fz, fMat);
+              }
+            }
+            if (cfg.fenceStyle === 'picket' || cfg.fenceStyle === 'bamboo') {
+              const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, len), fMat);
+              rail.position.set((x0 + x1) * 0.5, 0.52, (z0 + z1) * 0.5);
+              rail.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+              houseArchGroup.add(rail);
+            }
+          };
+          const fEdge = H - 0.12;
+          addFenceRun(-fEdge, -fEdge, fEdge, -fEdge);
+          addFenceRun(-fEdge, -fEdge, -fEdge, fEdge);
+          addFenceRun(fEdge, -fEdge, fEdge, fEdge);
+          addFenceRun(-fEdge, fEdge, -1.35, fEdge);
+          addFenceRun(1.35, fEdge, fEdge, fEdge);
+        }
+      }
+
+      // ---- Integrated 3D Workshop Polygon Combination Engine for House Builder ----
+      function hbGetSelParts() {
+        const valid = new Set(hbParts.map((p) => p.id));
+        for (const id of Array.from(hbSelectedIds)) { if (!valid.has(id)) hbSelectedIds.delete(id); }
+        if (hbSelectedIds.size === 0 && hbSelectedId != null && valid.has(hbSelectedId)) hbSelectedIds.add(hbSelectedId);
+        if (hbSelectedId != null && !valid.has(hbSelectedId)) {
+          hbSelectedId = hbSelectedIds.size ? Array.from(hbSelectedIds)[hbSelectedIds.size - 1] : null;
+        }
+        return hbParts.filter((p) => hbSelectedIds.has(p.id));
+      }
+      function hbGetSelPart() {
+        const sel = hbGetSelParts();
+        if (sel.length === 0) return null;
+        return sel.find((p) => p.id === hbSelectedId) || sel[sel.length - 1];
+      }
+      function hbGetSelPivot() {
+        const sel = hbGetSelParts();
+        const c = new THREE.Vector3();
+        if (sel.length === 0) return c;
+        if (sel.length === 1) return c.set(sel[0].pos[0], sel[0].pos[1], sel[0].pos[2]);
+        sel.forEach((p) => { c.x += p.pos[0]; c.y += p.pos[1]; c.z += p.pos[2]; });
+        return c.divideScalar(sel.length);
+      }
+      function hbSetSelection(ids, primaryId) {
+        hbSelectedIds.clear();
+        const valid = new Set(hbParts.map((p) => p.id));
+        (ids || []).forEach((id) => { if (valid.has(id)) hbSelectedIds.add(id); });
+        if (primaryId != null && hbSelectedIds.has(primaryId)) hbSelectedId = primaryId;
+        else { const arr = Array.from(hbSelectedIds); hbSelectedId = arr.length ? arr[arr.length - 1] : null; }
+      }
+      function hbSelectPart(partId, additive) {
+        const target = hbParts.find((p) => p.id === partId);
+        if (!target) return;
+        const unitIds = target.groupId != null ? hbParts.filter((p) => p.groupId === target.groupId).map((p) => p.id) : [partId];
+        if (!additive) {
+          hbSetSelection(unitIds, partId);
+        } else {
+          hbGetSelParts();
+          if (hbSelectedIds.has(partId)) {
+            unitIds.forEach((id) => hbSelectedIds.delete(id));
+            if (hbSelectedIds.size === 0) hbSelectedId = null;
+            else if (!hbSelectedIds.has(hbSelectedId)) { const a = Array.from(hbSelectedIds); hbSelectedId = a[a.length - 1]; }
+          } else {
+            unitIds.forEach((id) => hbSelectedIds.add(id));
+            hbSelectedId = partId;
+          }
+        }
+        hbSyncSelectionHelper();
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+      }
+      function hbSyncGizmoVisibility() {
+        if (hbGizmoMove) hbGizmoMove.visible = (hbGizmoMode === 'all' || hbGizmoMode === 'move');
+        if (hbGizmoRotate) hbGizmoRotate.visible = (hbGizmoMode === 'all' || hbGizmoMode === 'rotate');
+        if (hbGizmoScale) hbGizmoScale.visible = (hbGizmoMode === 'all' || hbGizmoMode === 'scale');
+      }
+      function hbSetGizmoMode(mode) {
+        hbGizmoMode = mode;
+        hbSyncGizmoVisibility();
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+      }
+      function hbSyncSelectionHelper() {
+        if (hbSelBox && hbSelBox.parent) hbSelBox.parent.remove(hbSelBox);
+        hbSelBox = null;
+        if (hbGizmoGroup) hbGizmoGroup.visible = false;
+        if (!houseBuilderOpen || hbActiveTab !== 'poly') return;
+        const sel = hbGetSelParts();
+        if (sel.length === 0 || !housePlotGroup) return;
+        hbSelBox = new THREE.Group();
+        sel.forEach((part) => {
+          const bh = new THREE.BoxHelper(part.mesh, part.id === hbSelectedId ? 0x14b8a6 : 0xfbbf24);
+          hbSelBox.add(bh);
+        });
+        housePlotGroup.add(hbSelBox);
+        if (hbGizmoGroup) {
+          hbGizmoGroup.visible = true;
+          hbGizmoGroup.position.copy(hbGetSelPivot());
+          if (hbGizmoMove) hbGizmoMove.quaternion.identity();
+          if (hbGizmoRotate) hbGizmoRotate.quaternion.identity();
+          if (hbGizmoScale) {
+            if (sel.length === 1) hbGizmoScale.quaternion.copy(sel[0].mesh.quaternion);
+            else hbGizmoScale.quaternion.identity();
+          }
+          hbSyncGizmoVisibility();
+        }
+      }
+      function hbApplyPartTransform(p) {
+        if (!p) return;
+        p.mesh.position.set(p.pos[0], p.pos[1], p.pos[2]);
+        p.mesh.rotation.set(p.rot[0] * Math.PI / 180, p.rot[1] * Math.PI / 180, p.rot[2] * Math.PI / 180);
+        p.mesh.scale.set(p.scl[0], p.scl[1], p.scl[2]);
+        if (hbSelBox && hbSelBox.children) hbSelBox.children.forEach((bh) => { if (bh && bh.update) bh.update(); });
+        if (hbGizmoGroup && hbSelectedIds.has(p.id)) {
+          hbGizmoGroup.position.copy(hbGetSelPivot());
+          if (hbGizmoScale) {
+            if (hbSelectedIds.size === 1) hbGizmoScale.quaternion.copy(p.mesh.quaternion);
+            else hbGizmoScale.quaternion.identity();
+          }
+        }
+      }
+      function hbAddPrimitive(prim) {
+        if (!hbPolyGroup || !prim) return;
+        const id = hbNextPartId++;
+        const off = ((hbParts.length % 5) - 2) * 0.55;
+        const color = '#f5f0e6';
+        const matType = 'matte';
+        const mesh = new THREE.Mesh(prim.make(), makeWorkshopMaterial(color, matType));
+        const part = {
+          id,
+          primId: prim.id,
+          name: `${prim.name}#${id}`,
+          mesh,
+          color,
+          matType,
+          pos: [off, 0.85, 2.6],
+          rot: [0, 0, 0],
+          scl: [2.2, 2.2, 2.2],
+          groupId: null
+        };
+        mesh.userData.hbPartId = id;
+        hbApplyPartTransform(part);
+        hbPolyGroup.add(mesh);
+        hbParts.push(part);
+        hbSetSelection([id], id);
+        hbSyncSelectionHelper();
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+      }
+      function hbRestoreCustomPartsFromConfig() {
+        if (!hbPolyGroup) return;
+        while (hbPolyGroup.children.length > 0) hbPolyGroup.remove(hbPolyGroup.children[0]);
+        hbParts = [];
+        hbSelectedIds.clear();
+        hbSelectedId = null;
+        let maxG = 0;
+        (houseConfig.customParts || []).forEach((rp) => {
+          const prim = WS_PRIMITIVES.find((x) => x.id === rp.primId) || WS_PRIMITIVES[0];
+          const id = hbNextPartId++;
+          const col = rp.color || '#f5f0e6';
+          const mat = rp.matType || 'matte';
+          const mesh = new THREE.Mesh(prim.make(), makeWorkshopMaterial(col, mat));
+          const gid = rp.groupId != null ? rp.groupId : null;
+          if (gid != null && gid > maxG) maxG = gid;
+          const part = {
+            id,
+            primId: prim.id,
+            name: rp.name || `${prim.name}#${id}`,
+            mesh,
+            color: col,
+            matType: mat,
+            pos: Array.isArray(rp.pos) ? rp.pos.slice(0, 3) : [0, 0.8, 2.4],
+            rot: Array.isArray(rp.rot) ? rp.rot.slice(0, 3) : [0, 0, 0],
+            scl: Array.isArray(rp.scl) ? rp.scl.slice(0, 3) : [2.0, 2.0, 2.0],
+            groupId: gid
+          };
+          mesh.userData.hbPartId = id;
+          hbApplyPartTransform(part);
+          hbPolyGroup.add(mesh);
+          hbParts.push(part);
+        });
+        hbNextGroupId = Math.max(hbNextGroupId, maxG + 1);
+      }
+      function hbClonePartData(src, dx, groupMap) {
+        const id = hbNextPartId++;
+        const geo = src.mesh ? src.mesh.geometry.clone() : (src.geo ? src.geo.clone() : WS_PRIMITIVES[0].make());
+        const mesh = new THREE.Mesh(geo, makeWorkshopMaterial(src.color, src.matType));
+        let gid = null;
+        if (src.groupId != null && groupMap) {
+          if (!groupMap.has(src.groupId)) groupMap.set(src.groupId, hbNextGroupId++);
+          gid = groupMap.get(src.groupId);
+        }
+        const np = {
+          id,
+          primId: src.primId || 'cube',
+          name: `${(src.name || '零件').split('#')[0]}#${id}`,
+          mesh,
+          color: src.color,
+          matType: src.matType,
+          pos: [clamp(src.pos[0] + (dx || 0), -5.6, 5.6), src.pos[1], src.pos[2]],
+          rot: src.rot.slice(),
+          scl: src.scl.slice(),
+          groupId: gid
+        };
+        mesh.userData.hbPartId = id;
+        hbApplyPartTransform(np);
+        hbPolyGroup.add(mesh);
+        hbParts.push(np);
+        return np;
+      }
+      function hbGroupSelected() {
+        const sel = hbGetSelParts();
+        if (sel.length < 2) { if (heroBubble) heroBubble.show('請先按住 Shift 多選 2 個以上零件再群組！', 1.8); return; }
+        const gid = hbNextGroupId++;
+        sel.forEach((p) => { p.groupId = gid; });
+        hbSyncSelectionHelper();
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+        if (heroBubble) heroBubble.show(`🔗 已將 ${sel.length} 個多邊形建立群組 [G${gid}]`, 1.6);
+      }
+      function hbUngroupSelected() {
+        const sel = hbGetSelParts();
+        sel.forEach((p) => { p.groupId = null; });
+        hbSyncSelectionHelper();
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+      }
+      function hbCopySelected() {
+        const sel = hbGetSelParts();
+        if (!sel.length) return;
+        hbClipboard = sel.map((p) => ({
+          primId: p.primId, name: p.name, geo: p.mesh.geometry.clone(),
+          color: p.color, matType: p.matType, pos: p.pos.slice(), rot: p.rot.slice(), scl: p.scl.slice(), groupId: p.groupId
+        }));
+        if (heroBubble) heroBubble.show(`📋 已複製 ${hbClipboard.length} 個多邊形（Ctrl+V 貼上）`, 1.5);
+      }
+      function hbPasteClipboard() {
+        if (!hbClipboard.length) return;
+        const gm = new Map(), ids = [];
+        hbClipboard.forEach((src) => ids.push(hbClonePartData(src, 0.55, gm).id));
+        hbSetSelection(ids, ids[ids.length - 1]);
+        hbSyncSelectionHelper();
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+      }
+      function hbDuplicateSelected() {
+        const sel = hbGetSelParts();
+        if (!sel.length) return;
+        const gm = new Map(), ids = [];
+        sel.forEach((p) => ids.push(hbClonePartData(p, 0.65, gm).id));
+        hbSetSelection(ids, ids[ids.length - 1]);
+        hbSyncSelectionHelper();
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+      }
+      function hbMirrorSelected() {
+        const sel = hbGetSelParts();
+        if (!sel.length) return;
+        const gm = new Map(), ids = [];
+        sel.forEach((p) => {
+          const id = hbNextPartId++;
+          const mesh = new THREE.Mesh(p.mesh.geometry.clone(), makeWorkshopMaterial(p.color, p.matType));
+          let gid = null;
+          if (p.groupId != null) { if (!gm.has(p.groupId)) gm.set(p.groupId, hbNextGroupId++); gid = gm.get(p.groupId); }
+          const np = {
+            id, primId: p.primId, name: `${p.name.split('#')[0]}#${id}`, mesh,
+            color: p.color, matType: p.matType,
+            pos: [clamp(-p.pos[0], -5.6, 5.6), p.pos[1], p.pos[2]],
+            rot: [p.rot[0], -p.rot[1], -p.rot[2]],
+            scl: p.scl.slice(), groupId: gid
+          };
+          mesh.userData.hbPartId = id;
+          hbApplyPartTransform(np);
+          hbPolyGroup.add(mesh);
+          hbParts.push(np);
+          ids.push(id);
+        });
+        hbSetSelection(ids, ids[ids.length - 1]);
+        hbSyncSelectionHelper();
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+      }
+      function hbDeleteSelected() {
+        const sel = hbGetSelParts();
+        if (!sel.length) return;
+        const del = new Set(sel.map((p) => p.id));
+        sel.forEach((p) => hbPolyGroup.remove(p.mesh));
+        hbParts = hbParts.filter((x) => !del.has(x.id));
+        hbSelectedIds.clear();
+        if (hbParts.length) { const l = hbParts[hbParts.length - 1]; hbSetSelection([l.id], l.id); }
+        else hbSelectedId = null;
+        hbSyncSelectionHelper();
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+      }
+      function hbSnapGroundSelected() {
+        const sel = hbGetSelParts();
+        if (!sel.length || !housePlotGroup) return;
+        housePlotGroup.updateMatrixWorld(true);
+        const inv = housePlotGroup.matrixWorld.clone().invert();
+        let minY = Infinity;
+        sel.forEach((part) => {
+          part.mesh.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(part.mesh);
+          const xs = [box.min.x, box.max.x], ys = [box.min.y, box.max.y], zs = [box.min.z, box.max.z];
+          for (let ix = 0; ix < 2; ix++) for (let iy = 0; iy < 2; iy++) for (let iz = 0; iz < 2; iz++) {
+            const v = new THREE.Vector3(xs[ix], ys[iy], zs[iz]).applyMatrix4(inv);
+            if (v.y < minY) minY = v.y;
+          }
+        });
+        if (isFinite(minY)) {
+          sel.forEach((part) => {
+            part.pos[1] = clamp(part.pos[1] - minY + 0.04, 0.04, 7.5);
+            hbApplyPartTransform(part);
+          });
+        }
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+      }
+      function hbImportCarriedCraft() {
+        if (!carried || !carried.isCustomCraft || !Array.isArray(carried.craftParts) || carried.craftParts.length === 0) {
+          if (heroBubble) heroBubble.show('請先去工坊做一個作品並抱在手上，再點此匯入庭院！', 2.2);
+          return;
+        }
+        const gid = hbNextGroupId++;
+        const ids = [];
+        carried.craftParts.forEach((rp) => {
+          const prim = WS_PRIMITIVES.find((x) => x.id === (rp.t || rp.primId)) || WS_PRIMITIVES[0];
+          const id = hbNextPartId++;
+          const col = rp.c || rp.color || '#f5f0e6';
+          const mat = rp.m || rp.matType || 'matte';
+          const mesh = new THREE.Mesh(prim.make(), makeWorkshopMaterial(col, mat));
+          const p = rp.p || [0, 0.24, 0], r = rp.r || [0, 0, 0], s = rp.s || [1, 1, 1];
+          const part = {
+            id, primId: prim.id, name: `${prim.name}#${id}`, mesh, color: col, matType: mat,
+            pos: [clamp(p[0] * 2.2, -5.4, 5.4), clamp(p[1] * 2.2 + 0.2, 0.05, 7.0), clamp(p[2] * 2.2 + 2.8, -5.4, 5.4)],
+            rot: r.slice(0, 3), scl: s.map((v) => clamp(v * 2.2, 0.25, 6.0)), groupId: gid
+          };
+          mesh.userData.hbPartId = id;
+          hbApplyPartTransform(part);
+          hbPolyGroup.add(mesh);
+          hbParts.push(part);
+          ids.push(id);
+        });
+        hbSetSelection(ids, ids[ids.length - 1]);
+        hbSyncSelectionHelper();
+        if (hbActiveTab === 'poly') renderHouseBuilderTab();
+        if (heroBubble) heroBubble.show(`📥 已將工坊作品（${ids.length} 零件）匯入為群組 [G${gid}]！`, 2.0);
+      }
+
+      // ---- Build Animal Crossing-style House Builder UI Overlay ----
+      const hbTopBar = document.createElement('div');
+      hbTopBar.id = 'house-builder-topbar';
+      hbTopBar.innerHTML = '<span>🍃 櫻花宅邸 8×8 · 房屋建造模式</span>';
+      document.body.appendChild(hbTopBar);
+
+      const hbActionBar = document.createElement('div');
+      hbActionBar.id = 'hb-action-bar';
+      hbActionBar.innerHTML = `
+        <button type="button" class="hb-confirm-btn" id="hb-confirm-btn">✅ 確定建造</button>
+        <button type="button" class="hb-pill-btn" id="hb-daynight-btn">☀️ 白天 ⇔ 🌙 晚上</button>
+        <button type="button" class="hb-pill-btn" id="hb-curtain-btn">🪟 窗簾：開</button>
+        <button type="button" class="hb-pill-btn" id="hb-cancel-btn">✖ 取消</button>
+      `;
+      document.body.appendChild(hbActionBar);
+
+      const hbHintBar = document.createElement('div');
+      hbHintBar.id = 'hb-hint-bar';
+      document.body.appendChild(hbHintBar);
+
+      const hbPanel = document.createElement('div');
+      hbPanel.id = 'house-builder-panel';
+      hbPanel.innerHTML = `
+        <div class="hb-tabs" id="hb-tabs"></div>
+        <div class="hb-body" id="hb-body"></div>
+      `;
+      document.body.appendChild(hbPanel);
+
+      function updateHbActionButtons() {
+        const dn = hbActionBar.querySelector('#hb-daynight-btn');
+        if (dn) {
+          dn.classList.toggle('is-active', !!houseNightPreview);
+          dn.textContent = houseNightPreview ? '🌙 晚上預覽 (X)' : '☀️ 白天預覽 (X)';
+        }
+        const cb = hbActionBar.querySelector('#hb-curtain-btn');
+        if (cb) cb.textContent = `🪟 窗簾：${houseConfig.curtains ? '開' : '關'} (Y)`;
+        if (hbHintBar) {
+          if (activeInputMode === 'gamepad') {
+            hbHintBar.textContent = hbActiveTab === 'poly'
+              ? '🎮 Ⓨ切3軸 · 左搖桿/LB·RB調整 · 右搖桿/LT·RT視角 · ◀▶選零件 · ▲加形狀 · ▼換材質 · R3換色 · L3貼地 · Ⓐ複製 · Ⓧ刪除 · Start確定 · Ⓑ離開'
+              : '🎮 LB/RB 換分頁 · 十字鍵選樣式 · Ⓐ套用 · Ⓨ窗簾 · Ⓧ白天⇔晚上 · 右搖桿/LT·RT視角 · Start確定建造 · Ⓑ離開';
+          } else {
+            hbHintBar.textContent = hbActiveTab === 'poly'
+              ? '🧊 多邊形模式：拖曳3軸編輯 · Shift多選 · Ctrl+C/V/Del · Ctrl+G群組 · Q/W/E/R 切軸 · 拖曳空白旋轉視角 · 滾輪縮放'
+              : '🏡 拖曳旋轉視角 · 滾輪縮放 · Y 窗簾 · X 白天⇔晚上 · Enter 確定建造 · Esc 取消';
+          }
+        }
+      }
+
+      function renderHouseBuilderTabsBar() {
+        const tabsEl = hbPanel.querySelector('#hb-tabs');
+        tabsEl.innerHTML = '';
+        HB_TABS.forEach((t) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'hb-tab' + (hbActiveTab === t.id ? ' is-active' : '');
+          b.textContent = t.label;
+          b.onclick = () => {
+            hbActiveTab = t.id;
+            _hbGpCardIdx = 0;
+            renderHouseBuilderTabsBar();
+            renderHouseBuilderTab();
+            hbSyncSelectionHelper();
+            updateHbActionButtons();
+          };
+          tabsEl.appendChild(b);
+        });
+      }
+
+      function _hbMakeCardSection(title, items, curVal, onPick) {
+        const sec = document.createElement('div');
+        sec.className = 'hb-sec';
+        sec.innerHTML = `<div class="hb-sec-title"><span>${title}</span></div>`;
+        const grid = document.createElement('div');
+        grid.className = 'hb-grid';
+        items.forEach((it) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hb-card' + (curVal === it.id ? ' is-sel' : '');
+          btn.innerHTML = `<span class="hb-card-ico">${it.ico}</span><span>${it.name}</span>`;
+          btn.onclick = () => { onPick(it.id); rebuildHouseMesh(houseConfig); renderHouseBuilderTab(); };
+          grid.appendChild(btn);
+        });
+        sec.appendChild(grid);
+        return sec;
+      }
+
+      function _hbMakeSwatchSection(title, colors, curCol, onPick) {
+        const sec = document.createElement('div');
+        sec.className = 'hb-sec';
+        sec.innerHTML = `<div class="hb-sec-title"><span>${title}</span></div>`;
+        const sw = document.createElement('div');
+        sw.className = 'hb-swatches';
+        colors.forEach((c) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'hb-swatch' + (String(curCol).toLowerCase() === c.toLowerCase() ? ' is-sel' : '');
+          b.style.background = c;
+          b.onclick = () => { onPick(c); rebuildHouseMesh(houseConfig); renderHouseBuilderTab(); };
+          sw.appendChild(b);
+        });
+        const picker = document.createElement('input');
+        picker.type = 'color';
+        picker.value = curCol || '#f5f0e6';
+        picker.style.cssText = 'width:26px;height:26px;border:none;background:none;cursor:pointer;';
+        picker.addEventListener('input', (e) => { onPick(e.target.value); rebuildHouseMesh(houseConfig); });
+        sw.appendChild(picker);
+        sec.appendChild(sw);
+        return sec;
+      }
+
+      function renderHouseBuilderTab() {
+        const body = hbPanel.querySelector('#hb-body');
+        body.innerHTML = '';
+        if (hbActiveTab === 'archetype') {
+          body.appendChild(_hbMakeCardSection('選擇房子基本造型（6 種建築風格）', HB_ARCHETYPES, houseConfig.archetype, (v) => { houseConfig.archetype = v; }));
+          const scSec = document.createElement('div');
+          scSec.className = 'hb-sec';
+          scSec.innerHTML = `
+            <div class="hb-sec-title"><span>屋體比例微調</span><span id="hb-ys-v">${(houseConfig.yardScale || 1).toFixed(2)}x</span></div>
+            <div class="hb-row"><label>📐</label><input type="range" id="hb-ys" min="0.80" max="1.25" step="0.05" value="${houseConfig.yardScale || 1}"></div>
+            <div style="display:flex;gap:6px;margin-top:10px;">
+              <button type="button" class="hb-mini-btn" id="hb-rand-btn" style="flex:1;">🎲 隨機靈感搭配</button>
+              <button type="button" class="hb-mini-btn" id="hb-demolish-btn" style="color:#b91c1c;">🧹 還原 8×8 空地</button>
+            </div>
+          `;
+          body.appendChild(scSec);
+          scSec.querySelector('#hb-ys').addEventListener('input', (e) => {
+            houseConfig.yardScale = parseFloat(e.target.value);
+            scSec.querySelector('#hb-ys-v').textContent = houseConfig.yardScale.toFixed(2) + 'x';
+            rebuildHouseMesh(houseConfig);
+          });
+          scSec.querySelector('#hb-rand-btn').onclick = () => {
+            const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+            houseConfig.archetype = pick(HB_ARCHETYPES).id;
+            houseConfig.roofStyle = pick(HB_ROOF_STYLES).id;
+            houseConfig.roofColor = pick(HB_COLORS_ROOF);
+            houseConfig.wallStyle = pick(HB_WALL_STYLES).id;
+            houseConfig.wallColor = pick(HB_COLORS_WALL);
+            houseConfig.doorStyle = pick(HB_DOOR_STYLES).id;
+            houseConfig.doorColor = pick(HB_COLORS_DOOR);
+            houseConfig.windowStyle = pick(HB_WINDOW_STYLES).id;
+            houseConfig.lampStyle = pick(HB_LAMP_STYLES).id;
+            houseConfig.flowerBox = pick(HB_FLOWER_BOXES).id;
+            houseConfig.mailboxStyle = pick(HB_MAILBOX_STYLES).id;
+            houseConfig.mailboxColor = pick(HB_COLORS_MAIL);
+            houseConfig.fenceStyle = pick(HB_FENCE_STYLES).id;
+            houseConfig.pathStyle = pick(HB_PATH_STYLES).id;
+            rebuildHouseMesh(houseConfig);
+            renderHouseBuilderTab();
+          };
+          scSec.querySelector('#hb-demolish-btn').onclick = () => {
+            houseConfig.built = false;
+            hbParts.forEach((p) => hbPolyGroup.remove(p.mesh));
+            hbParts = []; hbSelectedIds.clear(); hbSelectedId = null;
+            saveHouseConfigToStorage();
+            closeHouseBuilder(true);
+            rebuildHouseMesh(houseConfig);
+            if (heroBubble) heroBubble.show('🧹 已還原為 8×8 櫻花空地，隨時按 Space 可重新蓋房！', 2.4);
+          };
+        } else if (hbActiveTab === 'roof') {
+          body.appendChild(_hbMakeCardSection('屋頂造型', HB_ROOF_STYLES, houseConfig.roofStyle, (v) => { houseConfig.roofStyle = v; }));
+          body.appendChild(_hbMakeSwatchSection('屋頂配色', HB_COLORS_ROOF, houseConfig.roofColor, (c) => { houseConfig.roofColor = c; }));
+          body.appendChild(_hbMakeCardSection('煙囪樣式', HB_CHIMNEY_STYLES, houseConfig.chimneyStyle, (v) => { houseConfig.chimneyStyle = v; }));
+        } else if (hbActiveTab === 'wall') {
+          body.appendChild(_hbMakeCardSection('外牆材質', HB_WALL_STYLES, houseConfig.wallStyle, (v) => { houseConfig.wallStyle = v; }));
+          body.appendChild(_hbMakeSwatchSection('外牆配色', HB_COLORS_WALL, houseConfig.wallColor, (c) => { houseConfig.wallColor = c; }));
+          body.appendChild(_hbMakeSwatchSection('樑柱／飾條配色', HB_COLORS_WALL, houseConfig.trimColor, (c) => { houseConfig.trimColor = c; }));
+        } else if (hbActiveTab === 'door') {
+          body.appendChild(_hbMakeCardSection('大門造型', HB_DOOR_STYLES, houseConfig.doorStyle, (v) => { houseConfig.doorStyle = v; }));
+          body.appendChild(_hbMakeSwatchSection('大門配色', HB_COLORS_DOOR, houseConfig.doorColor, (c) => { houseConfig.doorColor = c; }));
+          body.appendChild(_hbMakeCardSection('門前台階與地基', HB_STEP_STYLES, houseConfig.stepStyle, (v) => { houseConfig.stepStyle = v; }));
+        } else if (hbActiveTab === 'window') {
+          body.appendChild(_hbMakeCardSection('窗戶樣式', HB_WINDOW_STYLES, houseConfig.windowStyle, (v) => { houseConfig.windowStyle = v; }));
+          body.appendChild(_hbMakeCardSection('門廊壁燈', HB_LAMP_STYLES, houseConfig.lampStyle, (v) => { houseConfig.lampStyle = v; }));
+          body.appendChild(_hbMakeCardSection('窗台花箱', HB_FLOWER_BOXES, houseConfig.flowerBox, (v) => { houseConfig.flowerBox = v; }));
+        } else if (hbActiveTab === 'yard') {
+          body.appendChild(_hbMakeCardSection('郵筒造型', HB_MAILBOX_STYLES, houseConfig.mailboxStyle, (v) => { houseConfig.mailboxStyle = v; }));
+          body.appendChild(_hbMakeSwatchSection('郵筒配色', HB_COLORS_MAIL, houseConfig.mailboxColor, (c) => { houseConfig.mailboxColor = c; }));
+          body.appendChild(_hbMakeCardSection('8×8 庭院圍籬', HB_FENCE_STYLES, houseConfig.fenceStyle, (v) => { houseConfig.fenceStyle = v; }));
+          body.appendChild(_hbMakeCardSection('前院步道', HB_PATH_STYLES, houseConfig.pathStyle, (v) => { houseConfig.pathStyle = v; }));
+        } else if (hbActiveTab === 'poly') {
+          // ---- Integrated 3D Workshop Polygon Combination Studio inside House Builder! ----
+          const primSec = document.createElement('div');
+          primSec.className = 'hb-sec';
+          primSec.innerHTML = `<div class="hb-sec-title"><span>➕ 加入 3D 多邊形到房屋／庭院</span><button type="button" class="hb-mini-btn" id="hb-imp-craft">📥 匯入工坊作品</button></div><div class="hb-parts-list" id="hb-prim-list"></div>`;
+          const primList = primSec.querySelector('#hb-prim-list');
+          WS_PRIMITIVES.forEach((prim) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'hb-mini-btn'; b.textContent = prim.name;
+            b.onclick = () => hbAddPrimitive(prim);
+            primList.appendChild(b);
+          });
+          primSec.querySelector('#hb-imp-craft').onclick = hbImportCarriedCraft;
+          body.appendChild(primSec);
+
+          const toolSec = document.createElement('div');
+          toolSec.className = 'hb-sec';
+          toolSec.innerHTML = `
+            <div class="hb-sec-title"><span>3D 軸向工具（直接拖曳箭頭／圓環）</span></div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+              <button type="button" class="hb-mini-btn ${hbGizmoMode === 'all' ? 'is-active' : ''}" data-hbg="all">✦全部</button>
+              <button type="button" class="hb-mini-btn ${hbGizmoMode === 'move' ? 'is-active' : ''}" data-hbg="move">✥移動</button>
+              <button type="button" class="hb-mini-btn ${hbGizmoMode === 'rotate' ? 'is-active' : ''}" data-hbg="rotate">↻旋轉</button>
+              <button type="button" class="hb-mini-btn ${hbGizmoMode === 'scale' ? 'is-active' : ''}" data-hbg="scale">⤢縮放</button>
+              <button type="button" class="hb-mini-btn" id="hb-snap-gnd">⬇貼地</button>
+            </div>
+          `;
+          toolSec.querySelectorAll('[data-hbg]').forEach((b) => { b.onclick = () => hbSetGizmoMode(b.dataset.hbg); });
+          toolSec.querySelector('#hb-snap-gnd').onclick = hbSnapGroundSelected;
+          body.appendChild(toolSec);
+
+          const listSec = document.createElement('div');
+          listSec.className = 'hb-sec';
+          listSec.innerHTML = `
+            <div class="hb-sec-title" style="flex-wrap:wrap;gap:4px;">
+              <span>多邊形零件（Shift 多選）</span>
+              <span style="display:flex;gap:3px;flex-wrap:wrap;">
+                <button type="button" class="hb-mini-btn" id="hb-grp">🔗群組</button>
+                <button type="button" class="hb-mini-btn" id="hb-ungrp">🔓解散</button>
+                <button type="button" class="hb-mini-btn" id="hb-dup">複製</button>
+                <button type="button" class="hb-mini-btn" id="hb-mir">🪞鏡像</button>
+                <button type="button" class="hb-mini-btn" id="hb-del" style="color:#b91c1c;">刪除</button>
+              </span>
+            </div>
+            <div class="hb-parts-list" id="hb-parts-chips"></div>
+          `;
+          listSec.querySelector('#hb-grp').onclick = hbGroupSelected;
+          listSec.querySelector('#hb-ungrp').onclick = hbUngroupSelected;
+          listSec.querySelector('#hb-dup').onclick = hbDuplicateSelected;
+          listSec.querySelector('#hb-mir').onclick = hbMirrorSelected;
+          listSec.querySelector('#hb-del').onclick = hbDeleteSelected;
+          const chips = listSec.querySelector('#hb-parts-chips');
+          if (hbParts.length === 0) {
+            chips.innerHTML = '<span style="font-size:11px;color:#8c7a61;">點上方按鈕新增 3D 幾何，自由拼裝屋頂露台、招牌或庭院家具！</span>';
+          } else {
+            hbParts.forEach((p) => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'hb-part-chip' + (hbSelectedIds.has(p.id) ? ' is-sel' : '');
+              b.textContent = (p.groupId != null ? `[G${p.groupId}] ` : '') + p.name;
+              b.onclick = (e) => hbSelectPart(p.id, !!(e && e.shiftKey));
+              chips.appendChild(b);
+            });
+          }
+          body.appendChild(listSec);
+
+          const selP = hbGetSelPart();
+          if (selP) {
+            const trSec = document.createElement('div');
+            trSec.className = 'hb-sec';
+            trSec.innerHTML = `
+              <div class="hb-sec-title"><span>位置 / 旋轉 / 縮放</span></div>
+              <div class="hb-row"><label>PX</label><input type="range" id="hb-px" min="-5.6" max="5.6" step="0.1" value="${selP.pos[0]}"><span id="hb-px-v">${selP.pos[0].toFixed(1)}</span></div>
+              <div class="hb-row"><label>PY</label><input type="range" id="hb-py" min="0.04" max="7.5" step="0.1" value="${selP.pos[1]}"><span id="hb-py-v">${selP.pos[1].toFixed(1)}</span></div>
+              <div class="hb-row"><label>PZ</label><input type="range" id="hb-pz" min="-5.6" max="5.6" step="0.1" value="${selP.pos[2]}"><span id="hb-pz-v">${selP.pos[2].toFixed(1)}</span></div>
+              <div class="hb-row"><label>RX</label><input type="range" id="hb-rx" min="-180" max="180" step="5" value="${selP.rot[0]}"><span id="hb-rx-v">${Math.round(selP.rot[0])}°</span></div>
+              <div class="hb-row"><label>RY</label><input type="range" id="hb-ry" min="-180" max="180" step="5" value="${selP.rot[1]}"><span id="hb-ry-v">${Math.round(selP.rot[1])}°</span></div>
+              <div class="hb-row"><label>RZ</label><input type="range" id="hb-rz" min="-180" max="180" step="5" value="${selP.rot[2]}"><span id="hb-rz-v">${Math.round(selP.rot[2])}°</span></div>
+              <div class="hb-row"><label>SX</label><input type="range" id="hb-sx" min="0.25" max="6.0" step="0.1" value="${selP.scl[0]}"><span id="hb-sx-v">${selP.scl[0].toFixed(1)}</span></div>
+              <div class="hb-row"><label>SY</label><input type="range" id="hb-sy" min="0.25" max="6.0" step="0.1" value="${selP.scl[1]}"><span id="hb-sy-v">${selP.scl[1].toFixed(1)}</span></div>
+              <div class="hb-row"><label>SZ</label><input type="range" id="hb-sz" min="0.25" max="6.0" step="0.1" value="${selP.scl[2]}"><span id="hb-sz-v">${selP.scl[2].toFixed(1)}</span></div>
+            `;
+            [['hb-px', 'pos', 0], ['hb-py', 'pos', 1], ['hb-pz', 'pos', 2],
+             ['hb-rx', 'rot', 0], ['hb-ry', 'rot', 1], ['hb-rz', 'rot', 2],
+             ['hb-sx', 'scl', 0], ['hb-sy', 'scl', 1], ['hb-sz', 'scl', 2]].forEach(([id, prop, idx]) => {
+              trSec.querySelector('#' + id).addEventListener('input', (e) => {
+                const p = hbGetSelPart(), sel = hbGetSelParts();
+                if (!p || !sel.length) return;
+                const nv = parseFloat(e.target.value), delta = nv - p[prop][idx];
+                const lim = prop === 'pos' ? (idx === 1 ? [0.04, 7.5] : [-5.6, 5.6]) : (prop === 'scl' ? [0.25, 6.0] : [-180, 180]);
+                sel.forEach((part) => {
+                  if (part.id === p.id) part[prop][idx] = nv;
+                  else if (prop === 'rot') part[prop][idx] = Math.round((((part[prop][idx] + delta + 180) % 360) + 360) % 360 - 180);
+                  else part[prop][idx] = clamp(part[prop][idx] + delta, lim[0], lim[1]);
+                  hbApplyPartTransform(part);
+                });
+                const vl = trSec.querySelector('#' + id + '-v');
+                if (vl) vl.textContent = prop === 'rot' ? Math.round(p[prop][idx]) + '°' : p[prop][idx].toFixed(1);
+              });
+            });
+            body.appendChild(trSec);
+
+            const matSec = document.createElement('div');
+            matSec.className = 'hb-sec';
+            matSec.innerHTML = `
+              <div class="hb-sec-title"><span>多邊形顏色與材質</span></div>
+              <div class="hb-swatches" id="hb-p-sw"></div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px;" id="hb-p-mats">
+                <button type="button" class="hb-mini-btn" data-m="matte">黏土</button>
+                <button type="button" class="hb-mini-btn" data-m="wood">原木</button>
+                <button type="button" class="hb-mini-btn" data-m="metal">金屬</button>
+                <button type="button" class="hb-mini-btn" data-m="glass">玻璃</button>
+                <button type="button" class="hb-mini-btn" data-m="glow">發光</button>
+                <button type="button" class="hb-mini-btn" data-m="rubber">橡膠</button>
+                <button type="button" class="hb-mini-btn" data-m="fabric">布料</button>
+                <button type="button" class="hb-mini-btn" data-m="snow">冰雪</button>
+              </div>
+            `;
+            const swEl = matSec.querySelector('#hb-p-sw');
+            ['#f8fafc', '#d6b07c', '#f59e0b', '#ef4444', '#10b981', '#38bdf8', '#a855f7', '#ec4899', '#334155'].forEach((c) => {
+              const b = document.createElement('button');
+              b.type = 'button'; b.className = 'hb-swatch' + (selP.color.toLowerCase() === c ? ' is-sel' : '');
+              b.style.background = c;
+              b.onclick = () => {
+                hbGetSelParts().forEach((part) => { part.color = c; part.mesh.material = makeWorkshopMaterial(part.color, part.matType); });
+                renderHouseBuilderTab();
+              };
+              swEl.appendChild(b);
+            });
+            matSec.querySelectorAll('#hb-p-mats button').forEach((mb) => {
+              mb.classList.toggle('is-active', mb.dataset.m === selP.matType);
+              mb.onclick = () => {
+                hbGetSelParts().forEach((part) => { part.matType = mb.dataset.m; part.mesh.material = makeWorkshopMaterial(part.color, part.matType); });
+                renderHouseBuilderTab();
+              };
+            });
+            body.appendChild(matSec);
+          }
+        }
+      }
+
+      // Action bar button bindings
+      hbActionBar.querySelector('#hb-confirm-btn').onclick = () => closeHouseBuilder(true);
+      hbActionBar.querySelector('#hb-cancel-btn').onclick = () => closeHouseBuilder(false);
+      hbActionBar.querySelector('#hb-daynight-btn').onclick = () => {
+        houseNightPreview = !houseNightPreview;
+        updateHbActionButtons();
+      };
+      hbActionBar.querySelector('#hb-curtain-btn').onclick = () => {
+        houseConfig.curtains = !houseConfig.curtains;
+        rebuildHouseMesh(houseConfig);
+        updateHbActionButtons();
+      };
+
+      function openHouseBuilder() {
+        if (!houseSpot || houseBuilderOpen) return;
+        heldKeys.clear();
+        houseSavedBackup = JSON.parse(JSON.stringify(houseConfig));
+        houseNightPreview = (typeof designNightT === 'number' && designNightT > 0.5);
+        houseBuilderOpen = true;
+        hbOrbit.az = 0.28; hbOrbit.el = 0.34; hbOrbit.dist = 14.2;
+        hbTopBar.classList.add('is-open');
+        hbActionBar.classList.add('is-open');
+        hbHintBar.classList.add('is-open');
+        hbPanel.classList.add('is-open');
+        rebuildHouseMesh(houseConfig);
+        renderHouseBuilderTabsBar();
+        renderHouseBuilderTab();
+        hbSyncSelectionHelper();
+        updateHbActionButtons();
+      }
+      function closeHouseBuilder(save) {
+        if (!houseBuilderOpen) return;
+        houseBuilderOpen = false;
+        hbOrbit.dragging = false;
+        hbGizmoDrag = null;
+        hbTopBar.classList.remove('is-open');
+        hbActionBar.classList.remove('is-open');
+        hbHintBar.classList.remove('is-open');
+        hbPanel.classList.remove('is-open');
+        if (hbGizmoGroup) hbGizmoGroup.visible = false;
+        if (hbSelBox && hbSelBox.parent) { hbSelBox.parent.remove(hbSelBox); hbSelBox = null; }
+        if (save) {
+          houseConfig.built = true;
+          saveHouseConfigToStorage();
+          rebuildHouseMesh(houseConfig);
+          if (heroBubble) heroBubble.show('🏡 櫻花宅邸建造完成！隨時按 Space 可回來改建或加裝多邊形！', 2.8);
+        } else if (houseSavedBackup) {
+          houseConfig = houseSavedBackup;
+          hbRestoreCustomPartsFromConfig();
+          rebuildHouseMesh(houseConfig);
+        }
+        houseSavedBackup = null;
+      }
+
+      // Keyboard shortcuts inside House Builder Mode
+      function handleHouseBuilderKeydown(e) {
+        const mod = e.ctrlKey || e.metaKey;
+        if (e.key === 'Enter' && !mod) { e.preventDefault(); closeHouseBuilder(true); return; }
+        if (hbActiveTab === 'poly') {
+          if (mod && e.code === 'KeyC') { e.preventDefault(); e.stopImmediatePropagation(); hbCopySelected(); return; }
+          if (mod && e.code === 'KeyV') { e.preventDefault(); e.stopImmediatePropagation(); hbPasteClipboard(); return; }
+          if (mod && e.code === 'KeyD') { e.preventDefault(); e.stopImmediatePropagation(); hbDuplicateSelected(); return; }
+          if (mod && e.code === 'KeyG') {
+            e.preventDefault(); e.stopImmediatePropagation();
+            if (e.shiftKey) hbUngroupSelected(); else hbGroupSelected();
+            return;
+          }
+          if (mod && e.code === 'KeyA') {
+            e.preventDefault(); e.stopImmediatePropagation();
+            if (hbParts.length) { hbSetSelection(hbParts.map((p) => p.id), hbParts[hbParts.length - 1].id); hbSyncSelectionHelper(); renderHouseBuilderTab(); }
+            return;
+          }
+          if (!mod && e.code === 'KeyQ') { e.preventDefault(); hbSetGizmoMode('all'); return; }
+          if (!mod && e.code === 'KeyW') { e.preventDefault(); hbSetGizmoMode('move'); return; }
+          if (!mod && e.code === 'KeyE') { e.preventDefault(); hbSetGizmoMode('rotate'); return; }
+          if (!mod && e.code === 'KeyR') { e.preventDefault(); hbSetGizmoMode('scale'); return; }
+          if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); hbDeleteSelected(); return; }
+        }
+        if (!mod && e.code === 'KeyX') { e.preventDefault(); houseNightPreview = !houseNightPreview; updateHbActionButtons(); return; }
+        if (!mod && e.code === 'KeyY') { e.preventDefault(); houseConfig.curtains = !houseConfig.curtains; rebuildHouseMesh(houseConfig); updateHbActionButtons(); return; }
+      }
+
+      // Xbox / PC Gamepad controls inside House Builder Mode
+      function pollHouseBuilderGamepad(dt, btns, stickLx, stickLy, rx, ry, justPressed) {
+        updateHbActionButtons();
+        // Right Stick orbits camera, LT/RT zooms
+        hbOrbit.az = clamp(hbOrbit.az - rx * 1.45 * dt, -1.65, 1.65);
+        hbOrbit.el = clamp(hbOrbit.el + ry * 1.10 * dt, 0.14, 1.05);
+        const zoomDir = (btns[6] ? 1 : 0) - (btns[7] ? 1 : 0);
+        if (zoomDir !== 0) hbOrbit.dist = clamp(hbOrbit.dist + zoomDir * 7.5 * dt, 8.0, 22.0);
+
+        if (justPressed(9)) { closeHouseBuilder(true); return; }
+        if (justPressed(1)) { closeHouseBuilder(false); return; }
+
+        if (hbActiveTab === 'poly') {
+          // Poly mode: full 3D Workshop-style Xbox controls!
+          const modes = ['move', 'rotate', 'scale'];
+          if (justPressed(3)) {
+            const ni = (modes.indexOf(hbGizmoMode) + 1) % modes.length;
+            hbSetGizmoMode(modes[ni]);
+          }
+          const selList = hbGetSelParts();
+          if (selList.length > 0) {
+            const dy = (btns[5] ? 1 : 0) - (btns[4] ? 1 : 0);
+            if (Math.abs(stickLx) > 0.01 || Math.abs(stickLy) > 0.01 || dy !== 0) {
+              const mode = modes.includes(hbGizmoMode) ? hbGizmoMode : 'move';
+              const wrapDeg = (v) => (((v + 180) % 360) + 360) % 360 - 180;
+              selList.forEach((part) => {
+                if (mode === 'move') {
+                  part.pos[0] = clamp(part.pos[0] + stickLx * 3.2 * dt, -5.6, 5.6);
+                  part.pos[2] = clamp(part.pos[2] + stickLy * 3.2 * dt, -5.6, 5.6);
+                  part.pos[1] = clamp(part.pos[1] + dy * 2.6 * dt, 0.04, 7.5);
+                } else if (mode === 'rotate') {
+                  part.rot[1] = wrapDeg(part.rot[1] + stickLx * 135 * dt);
+                  part.rot[0] = wrapDeg(part.rot[0] + stickLy * 135 * dt);
+                  part.rot[2] = wrapDeg(part.rot[2] + dy * 135 * dt);
+                } else if (mode === 'scale') {
+                  part.scl[0] = clamp(part.scl[0] + stickLx * 1.8 * dt, 0.25, 6.0);
+                  part.scl[2] = clamp(part.scl[2] - stickLy * 1.8 * dt, 0.25, 6.0);
+                  part.scl[1] = clamp(part.scl[1] + dy * 1.8 * dt, 0.25, 6.0);
+                }
+                hbApplyPartTransform(part);
+              });
+            }
+          }
+          if ((justPressed(14) || justPressed(15)) && hbParts.length > 0) {
+            const dir = justPressed(15) ? 1 : -1;
+            const ci = Math.max(0, hbParts.findIndex((x) => x.id === hbSelectedId));
+            hbSelectPart(hbParts[(ci + dir + hbParts.length) % hbParts.length].id, false);
+          }
+          if (justPressed(12)) { hbAddPrimitive(WS_PRIMITIVES[_hbGpPrimIdx % WS_PRIMITIVES.length]); _hbGpPrimIdx++; }
+          if (justPressed(13)) {
+            const mats = ['matte', 'wood', 'metal', 'glass', 'glow', 'rubber', 'fabric', 'snow'];
+            _hbGpMatIdx = (_hbGpMatIdx + 1) % mats.length;
+            hbGetSelParts().forEach((part) => { part.matType = mats[_hbGpMatIdx]; part.mesh.material = makeWorkshopMaterial(part.color, part.matType); });
+            renderHouseBuilderTab();
+          }
+          if (justPressed(11)) {
+            const cols = ['#f8fafc', '#d6b07c', '#f59e0b', '#ef4444', '#10b981', '#38bdf8', '#a855f7', '#ec4899', '#334155'];
+            _hbGpColIdx = (_hbGpColIdx + 1) % cols.length;
+            hbGetSelParts().forEach((part) => { part.color = cols[_hbGpColIdx]; part.mesh.material = makeWorkshopMaterial(part.color, part.matType); });
+            renderHouseBuilderTab();
+          }
+          if (justPressed(10)) hbSnapGroundSelected();
+          if (justPressed(8)) hbMirrorSelected();
+          if (justPressed(0)) { if (hbParts.length === 0) hbAddPrimitive(WS_PRIMITIVES[0]); else hbDuplicateSelected(); }
+          if (justPressed(2)) hbDeleteSelected();
+          return;
+        }
+
+        // Architectural tabs: LB/RB switch tabs, D-pad picks card, A clicks, X Day/Night, Y Curtains
+        if (justPressed(4) || justPressed(5)) {
+          const ci = HB_TABS.findIndex((t) => t.id === hbActiveTab);
+          const ni = (ci + (justPressed(5) ? 1 : -1) + HB_TABS.length) % HB_TABS.length;
+          hbActiveTab = HB_TABS[ni].id;
+          _hbGpCardIdx = 0;
+          renderHouseBuilderTabsBar();
+          renderHouseBuilderTab();
+          hbSyncSelectionHelper();
+          updateHbActionButtons();
+          return;
+        }
+        const cards = Array.from(hbPanel.querySelectorAll('.hb-card, .hb-swatch'));
+        if (cards.length > 0) {
+          if (justPressed(14)) _hbGpCardIdx = (_hbGpCardIdx - 1 + cards.length) % cards.length;
+          if (justPressed(15)) _hbGpCardIdx = (_hbGpCardIdx + 1) % cards.length;
+          if (justPressed(12)) _hbGpCardIdx = (_hbGpCardIdx - 3 + cards.length) % cards.length;
+          if (justPressed(13)) _hbGpCardIdx = (_hbGpCardIdx + 3) % cards.length;
+          _hbGpCardIdx = ((_hbGpCardIdx % cards.length) + cards.length) % cards.length;
+          cards.forEach((c, idx) => { c.style.outline = idx === _hbGpCardIdx ? '2.5px solid #0d9488' : ''; });
+          if (justPressed(0)) cards[_hbGpCardIdx].click();
+        }
+        if (justPressed(2)) { houseNightPreview = !houseNightPreview; updateHbActionButtons(); }
+        if (justPressed(3)) { houseConfig.curtains = !houseConfig.curtains; rebuildHouseMesh(houseConfig); updateHbActionButtons(); }
+      }
+
+      // ---- 3D Viewport Pointer Orbit + Exact 3-Axis Gizmo Drag for House Builder ----
+      oceanCanvas.addEventListener('pointerdown', (e) => {
+        if (!houseBuilderOpen) return;
+        hbTap.x = e.clientX; hbTap.y = e.clientY; hbTap.t = performance.now(); hbTap.moved = false;
+        if (hbActiveTab === 'poly' && hbGizmoGroup && hbGizmoGroup.visible) {
+          const sel = hbGetSelParts();
+          const p = hbGetSelPart();
+          if (p && sel.length > 0) {
+            const rect = wsSetRayFromEvent(e);
+            const activeHits = hbGizmoMode === 'all' ? hbGizmoHitMeshes : hbGizmoHitMeshes.filter((m) => m.userData.gizmoMode === hbGizmoMode);
+            const gHits = wsRay.intersectObjects(activeHits, false);
+            if (gHits.length > 0) {
+              const hd = gHits[0].object.userData;
+              housePlotGroup.updateMatrixWorld(true);
+              const pivot = hbGetSelPivot();
+              const originW = pivot.clone().applyMatrix4(housePlotGroup.matrixWorld);
+              const p0 = originW.clone().project(planetCamera);
+              const sx0 = rect.left + (p0.x * 0.5 + 0.5) * rect.width;
+              const sy0 = rect.top + (-p0.y * 0.5 + 0.5) * rect.height;
+              const baseAxis = hd.gizmoAxis === 'x' ? new THREE.Vector3(1, 0, 0) : (hd.gizmoAxis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1));
+              const axisLocal = baseAxis.clone();
+              if (hd.gizmoMode === 'scale' && hd.gizmoAxis !== 'xyz' && sel.length === 1) {
+                axisLocal.applyQuaternion(sel[0].mesh.quaternion).normalize();
+              }
+              const tipW = pivot.clone().addScaledVector(axisLocal, 1.0).applyMatrix4(housePlotGroup.matrixWorld);
+              const axisVecW = tipW.clone().sub(originW);
+              const axisWorldScale = Math.max(0.001, axisVecW.length());
+              const axisW = axisVecW.clone().divideScalar(axisWorldScale);
+              const startAxisT = hd.gizmoAxis !== 'xyz' ? wsRayAxisParam(wsRay.ray, originW, axisW) : null;
+              let rotPlaneU = null, rotPlaneV = null;
+              if (hd.gizmoMode === 'rotate') {
+                const hit0 = wsRayPlaneHit(wsRay.ray, originW, axisW);
+                if (hit0) {
+                  const v0 = hit0.sub(originW);
+                  if (v0.lengthSq() > 1e-6) { rotPlaneU = v0.normalize(); rotPlaneV = axisW.clone().cross(rotPlaneU).normalize(); }
+                }
+              }
+              const camToObj = originW.clone().sub(planetCamera.position).normalize();
+              const rotSign = axisW.dot(camToObj) >= 0 ? 1 : -1;
+              const items = sel.map((part) => ({
+                part, startPos: part.pos.slice(), startPosVec: new THREE.Vector3(part.pos[0], part.pos[1], part.pos[2]),
+                startRot: part.rot.slice(), startQuat: part.mesh.quaternion.clone(), startScl: part.scl.slice()
+              }));
+              hd.gizmoMat.color.setHex(0xffffff);
+              hbGizmoDrag = {
+                part: p, items, pivot, originW, axisLocal, axisW, axisWorldScale, startAxisT,
+                rotPlaneU, rotPlaneV, mode: hd.gizmoMode, axis: hd.gizmoAxis, mat: hd.gizmoMat, baseCol: hd.baseCol,
+                startX: e.clientX, startY: e.clientY, sx0, sy0, startAng: Math.atan2(e.clientY - sy0, e.clientX - sx0), rotSign
+              };
+              hbTap.moved = true;
+              return;
+            }
+          }
+        }
+        hbOrbit.dragging = true;
+        hbOrbit.lx = e.clientX; hbOrbit.ly = e.clientY;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!houseBuilderOpen) return;
+        if (hbGizmoDrag) {
+          const g = hbGizmoDrag;
+          const ai = g.axis === 'x' ? 0 : (g.axis === 'y' ? 1 : 2);
+          wsSetRayFromEvent(e);
+          if (g.mode === 'move') {
+            const curT = g.startAxisT != null ? wsRayAxisParam(wsRay.ray, g.originW, g.axisW) : null;
+            const delta = curT != null ? (curT - g.startAxisT) / g.axisWorldScale : 0;
+            const lim = ai === 1 ? [0.04, 7.5] : [-5.6, 5.6];
+            g.items.forEach((it) => { it.part.pos[ai] = clamp(it.startPos[ai] + delta, lim[0], lim[1]); hbApplyPartTransform(it.part); });
+          } else if (g.mode === 'scale') {
+            if (g.axis === 'xyz') {
+              const factor = clamp(1 + ((e.clientX - g.startX) - (e.clientY - g.startY)) * 0.006, 0.15, 4.0);
+              g.items.forEach((it) => {
+                for (let k = 0; k < 3; k++) it.part.scl[k] = clamp(it.startScl[k] * factor, 0.25, 6.0);
+                if (g.items.length > 1) {
+                  it.part.pos[0] = clamp(g.pivot.x + (it.startPos[0] - g.pivot.x) * factor, -5.6, 5.6);
+                  it.part.pos[1] = clamp(g.pivot.y + (it.startPos[1] - g.pivot.y) * factor, 0.04, 7.5);
+                  it.part.pos[2] = clamp(g.pivot.z + (it.startPos[2] - g.pivot.z) * factor, -5.6, 5.6);
+                }
+                hbApplyPartTransform(it.part);
+              });
+            } else {
+              const curT = g.startAxisT != null ? wsRayAxisParam(wsRay.ray, g.originW, g.axisW) : null;
+              const delta = curT != null ? (curT - g.startAxisT) / g.axisWorldScale : 0;
+              if (g.items.length === 1) {
+                const it = g.items[0];
+                it.part.scl[ai] = clamp(it.startScl[ai] + delta * 1.45, 0.25, 6.0);
+                hbApplyPartTransform(it.part);
+              } else {
+                const factor = clamp(1 + delta * 0.55, 0.25, 3.0);
+                const lim = ai === 1 ? [0.04, 7.5] : [-5.6, 5.6];
+                const pivCoord = ai === 0 ? g.pivot.x : (ai === 1 ? g.pivot.y : g.pivot.z);
+                g.items.forEach((it) => {
+                  it.part.scl[ai] = clamp(it.startScl[ai] * factor, 0.25, 6.0);
+                  it.part.pos[ai] = clamp(pivCoord + (it.startPos[ai] - pivCoord) * factor, lim[0], lim[1]);
+                  hbApplyPartTransform(it.part);
+                });
+              }
+            }
+          } else if (g.mode === 'rotate') {
+            let dAng = 0, usedPlane = false;
+            if (g.rotPlaneU && g.rotPlaneV) {
+              const hit = wsRayPlaneHit(wsRay.ray, g.originW, g.axisW);
+              if (hit) {
+                const v = hit.sub(g.originW);
+                if (v.lengthSq() > 1e-6) { dAng = Math.atan2(v.dot(g.rotPlaneV), v.dot(g.rotPlaneU)); usedPlane = true; }
+              }
+            }
+            if (!usedPlane) {
+              const ang = Math.atan2(e.clientY - g.sy0, e.clientX - g.sx0);
+              dAng = ang - g.startAng;
+              if (dAng > Math.PI) dAng -= Math.PI * 2;
+              if (dAng < -Math.PI) dAng += Math.PI * 2;
+              dAng *= g.rotSign;
+            }
+            const qDelta = new THREE.Quaternion().setFromAxisAngle(g.axisLocal, dAng);
+            g.items.forEach((it) => {
+              const qNew = qDelta.clone().multiply(it.startQuat);
+              _wsTmpEul.setFromQuaternion(qNew, 'XYZ');
+              it.part.rot[0] = Math.round(_wsTmpEul.x * 180 / Math.PI);
+              it.part.rot[1] = Math.round(_wsTmpEul.y * 180 / Math.PI);
+              it.part.rot[2] = Math.round(_wsTmpEul.z * 180 / Math.PI);
+              if (g.items.length > 1) {
+                const rel = it.startPosVec.clone().sub(g.pivot).applyQuaternion(qDelta).add(g.pivot);
+                it.part.pos[0] = clamp(rel.x, -5.6, 5.6);
+                it.part.pos[1] = clamp(rel.y, 0.04, 7.5);
+                it.part.pos[2] = clamp(rel.z, -5.6, 5.6);
+              }
+              hbApplyPartTransform(it.part);
+            });
+          }
+          return;
+        }
+        if (planetPinch && planetPinch.active) return;
+        if (!hbOrbit.dragging) return;
+        const dx = e.clientX - hbOrbit.lx, dy = e.clientY - hbOrbit.ly;
+        hbOrbit.lx = e.clientX; hbOrbit.ly = e.clientY;
+        if (Math.hypot(e.clientX - hbTap.x, e.clientY - hbTap.y) > 5) hbTap.moved = true;
+        hbOrbit.az = clamp(hbOrbit.az - dx * 0.0065, -1.65, 1.65);
+        hbOrbit.el = clamp(hbOrbit.el + dy * 0.0055, 0.14, 1.05);
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!houseBuilderOpen) return;
+        if (hbGizmoDrag) {
+          hbGizmoDrag.mat.color.setHex(hbGizmoDrag.baseCol);
+          hbGizmoDrag = null;
+          if (hbActiveTab === 'poly') renderHouseBuilderTab();
+          return;
+        }
+        hbOrbit.dragging = false;
+        if (hbTap.moved || performance.now() - hbTap.t > 450 || e.target !== oceanCanvas) return;
+        if (hbActiveTab === 'poly' && hbParts.length > 0) {
+          wsSetRayFromEvent(e);
+          const hits = wsRay.intersectObjects(hbParts.map((p) => p.mesh), false);
+          if (hits.length > 0 && hits[0].object.userData.hbPartId != null) {
+            hbSelectPart(hits[0].object.userData.hbPartId, !!e.shiftKey);
+          }
+        }
+      });
+
+      oceanCanvas.addEventListener('wheel', (e) => {
+        if (!houseBuilderOpen) return;
+        e.preventDefault();
+        hbOrbit.dist = clamp(hbOrbit.dist + e.deltaY * 0.008, 8.0, 22.0);
+      }, { passive: false });
+
+      function updateHouseBuilder(dt, elapsed) {
+        if (!houseSpot) return;
+        if (houseSpot.ring) {
+          houseSpot.ring.visible = houseCamT < 0.25 && workshopCamT < 0.25 && coffeeCamT < 0.25;
+          houseSpot.ring.material.opacity = 0.34 + 0.18 * Math.sin(elapsed * 2.4);
+        }
+        if (houseSpot.label) {
+          houseSpot.label.visible = houseCamT < 0.25 && workshopCamT < 0.25 && coffeeCamT < 0.25;
+        }
+        // Smooth warm night illumination on house windows & porch lamps
+        const nt = typeof designNightT === 'number' ? designNightT : 0;
+        for (let i = 0; i < houseNightGlowMats.length; i++) {
+          houseNightGlowMats[i].emissiveIntensity = 0.12 + nt * 1.15;
+        }
+        for (let i = 0; i < houseLampLights.length; i++) {
+          houseLampLights[i].intensity = 0.15 + nt * 1.85;
+        }
+      }
+
+      // Restore any saved Sakura House & custom 3D polygon decorations on startup!
+      hbRestoreCustomPartsFromConfig();
+      rebuildHouseMesh(houseConfig);
 
       // =========================================================================
       // ---- 3 School Friends (KTUNG, SAMUEL, SIMON) spawning from School! ----
@@ -26491,7 +28664,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       const _ffP = new THREE.Vector3();
       function updateDesignNight(dt, elapsed) {
-        const goal = (typeof isWorldNightActive === 'function' ? isWorldNightActive() : isDesignStudentOutfit()) ? 1 : 0;
+        const goal = houseBuilderOpen
+          ? (houseNightPreview ? 1 : 0)
+          : ((typeof isWorldNightActive === 'function' ? isWorldNightActive() : isDesignStudentOutfit()) ? 1 : 0);
         designNightT += (goal - designNightT) * Math.min(1, dt * 2.8);
         if (designNightT < 0.002) designNightT = 0;
         if (designNightT > 0.998) designNightT = 1;
@@ -26656,7 +28831,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const orbit = Math.max(smooth01(0, 1, orbitT) * (inOceanView ? smooth01(0, 1, orbitT) : 1), inOceanView ? dive.shown * 0.3 : 0);
         lensSim.focalMm += (lensSim.targetFocalMm - lensSim.focalMm) * (1 - Math.pow(0.84, f60));
         const photoOn = isPhotographerOutfit() ? 1 : 0;
-        const lensOn = fx.dofAmount * photoOn * (1 - orbit) * (1 - coffeeCamT) * (1 - workshopCamT);
+        const lensOn = fx.dofAmount * photoOn * (1 - orbit) * (1 - coffeeCamT) * (1 - workshopCamT) * (1 - houseCamT);
         const targetLensFov = focalToVFov(lensSim.focalMm, lensSim.fisheye);
         const activeFov = 50 + (targetLensFov - 50) * lensOn;
         const dollyScale = 1 + (Math.pow(50 / Math.max(6.8, targetLensFov), 0.72) - 1) * lensOn * (1 - far * 0.75);
@@ -26671,11 +28846,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         planetCamera.up.copy(camN).addScaledVector(camF, orbit * 0.6).normalize();
         _pa.copy(camN).multiplyScalar((ground + 1.3 + 0.3 * ct) * (1 - orbit * 0.55)).addScaledVector(camF, 2.4 * (1 - far) * (1 - orbit));
 
-        // Smooth zoom-in onto the live 3D coffee shed countertop when coffeeBarOpen
+        // Smooth zoom-in onto the live 3D coffee shed countertop / workshop / 8x8 Sakura House Plot
         const wsGoal = workshopOpen ? 1 : 0;
         workshopCamT += (wsGoal - workshopCamT) * (1 - Math.pow(0.86, f60));
         if (workshopCamT < 0.001) workshopCamT = 0;
         if (workshopCamT > 0.999) workshopCamT = 1;
+        const hbGoal = houseBuilderOpen ? 1 : 0;
+        houseCamT += (hbGoal - houseCamT) * (1 - Math.pow(0.86, f60));
+        if (houseCamT < 0.001) houseCamT = 0;
+        if (houseCamT > 0.999) houseCamT = 1;
+        if (typeof updateHouseBuilder === 'function') updateHouseBuilder(dt, elapsed);
         const cbGoal = coffeeBarOpen ? 1 : 0;
         coffeeCamT += (cbGoal - coffeeCamT) * (1 - Math.pow(0.86, f60));
         if (coffeeCamT < 0.001) coffeeCamT = 0;
@@ -26724,6 +28904,20 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           planetCamera.clearViewOffset();
           planetCamera.updateProjectionMatrix();
           heroSprite.visible = wsEase < 0.45;
+        } else if (houseSpot && houseCamT > 0.001) {
+          const hbEase = houseCamT * houseCamT * (3 - 2 * houseCamT);
+          houseSpot.group.updateMatrixWorld(true);
+          const camLocal = typeof getHouseBuilderCamLocalPos === 'function' ? getHouseBuilderCamLocalPos() : new THREE.Vector3(0, 6.5, 13.5);
+          _cbCamPos.copy(camLocal).applyMatrix4(houseSpot.group.matrixWorld);
+          _cbCamLook.set(1.6, 2.1, -0.4).applyMatrix4(houseSpot.group.matrixWorld);
+          planetCamera.position.lerp(_cbCamPos, hbEase);
+          _pa.lerp(_cbCamLook, hbEase);
+          planetCamera.up.lerp(FUJI_HOUSE_DIR, hbEase).normalize();
+          planetCamera.fov = 50 + (42 - 50) * hbEase;
+          planetCamera.near = 0.3 + (0.12 - 0.3) * hbEase;
+          planetCamera.clearViewOffset();
+          planetCamera.updateProjectionMatrix();
+          heroSprite.visible = hbEase < 0.45;
         } else {
           if (Math.abs(planetCamera.fov - activeFov) > 0.02 || planetCamera.near !== 0.3 || planetCamera.view) {
             planetCamera.fov = activeFov;
@@ -27020,7 +29214,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
 
       function updateMobileVpad() {
-        const blocked = !inOceanView || lifePage.open || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen;
+        const blocked = !inOceanView || lifePage.open || mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen || houseBuilderOpen;
         const hiddenByGamepad = (activeInputMode === 'gamepad' && !mobileVpadPinned);
         const show = !!(mobileVpadEnabled && !blocked && !hiddenByGamepad);
         vpadEl.classList.toggle('is-visible', show);
@@ -27201,6 +29395,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           // 1. Modal & Overlay handling with Gamepad
           if (coffeeBarOpen) {
             if (justPressed(1) || justPressed(9)) closeCoffeeBar();
+            _gpPrevBtns = btns; return;
+          }
+          if (houseBuilderOpen) {
+            if (typeof pollHouseBuilderGamepad === 'function') pollHouseBuilderGamepad(dt, btns, stickLx, stickLy, rx, ry, justPressed);
             _gpPrevBtns = btns; return;
           }
           if (workshopOpen) {
