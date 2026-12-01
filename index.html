@@ -13394,7 +13394,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             if (hb < BEACH_TOP + 0.12 || hb > (onSchoolIsland(d) ? 4.4 : 3.2)) continue;   // the school's flat lawn rises toward its rim
           }
           if (insideSchoolYard && insideSchoolYard(d)) continue;
-          if (inFujiHousePlot(d, 0.35)) continue;
+          if (inFujiHousePlot(d, 0.95)) continue;
           if (cliffFactor(d) > 0.02 && hillDome(d) > 0.8) continue;   // bare rock on the cliff
           if (inCaveApproach(d)) continue;                             // keep the dirt approach path clear of grass
           const gs = caveS(d), glat = Math.abs(caveLat(d));
@@ -22360,7 +22360,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         mailboxColor: '#94a3b8',
         fenceStyle: 'picket',
         pathStyle: 'stepping',
-        yardFloor: 'grass',
+        yardFloor: 'stone',
         gardenTheme: 'sakura_garden',
         shrubStyle: 'sakura_mix',
         yardLight: 'garden_lamps',
@@ -22453,11 +22453,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         { id: 'brick', name: '紅磚小徑', ico: '🧱' }
       ];
       const HB_YARD_FLOORS = [
-        { id: 'grass', name: '修剪草坪', ico: '🌿' },
+        { id: 'stone', name: '石頭空地', ico: '🪨' },
         { id: 'wood_deck', name: '3D原木棧板', ico: '🪵' },
         { id: 'dark_deck', name: '深黑木棧板', ico: '🖤' },
         { id: 'white_tile', name: '淺白歐風磚', ico: '⬜' },
-        { id: 'gravel', name: '枯山水白砂', ico: '🪨' },
+        { id: 'gravel', name: '枯山水白砂', ico: '⛰️' },
         { id: 'pool_deck', name: '泳池磁磚', ico: '💎' }
       ];
       const HB_GARDEN_THEMES = [
@@ -22732,24 +22732,26 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         housePlotGroup.quaternion.setFromRotationMatrix(basisM);
         planetScene.add(housePlotGroup);
 
-        // 1. Curved 8x8 Block (12.0 x 12.0) manicured plot pad hugging the spherical terrain!
+        // 1. Curved 8x8 Block (12.0 x 12.0) Stone Plaza Foundation hugging the spherical terrain (default empty stone lot, no grass!)
         const S = FUJI_HOUSE_SIZE; // 12.0
         const H = S * 0.5;         // 6.0
-        const padMat = new THREE.MeshLambertMaterial({ color: 0x62be5b });
-        const pad = new THREE.Mesh(new THREE.BoxGeometry(S, 0.08, S, 16, 1, 16), padMat);
-        pad.position.set(0, -0.02, 0);
+        const stonePadTex = getHousePatternTex('brick', '#b8c0c8');
+        stonePadTex.repeat.set(4, 4);
+        const padMat = new THREE.MeshLambertMaterial({ map: stonePadTex });
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(S, 0.12, S, 16, 1, 16), padMat);
+        pad.position.set(0, 0.01, 0);
         housePlotGroup.add(pad);
         hbWarpTreeToPlanetCurve(pad);
 
         housePlotFrameGroup = new THREE.Group();
         const borderMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
-        const gridMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28, depthWrite: false });
+        const gridMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.34, depthWrite: false });
         const barThick = 0.09;
         [
-          [S, 0.04, barThick, 0, 0.035, -H, 16, 1],
-          [S, 0.04, barThick, 0, 0.035, H, 16, 1],
-          [barThick, 0.04, S, -H, 0.035, 0, 1, 16],
-          [barThick, 0.04, S, H, 0.035, 0, 1, 16]
+          [S, 0.04, barThick, 0, 0.08, -H, 16, 1],
+          [S, 0.04, barThick, 0, 0.08, H, 16, 1],
+          [barThick, 0.04, S, -H, 0.08, 0, 1, 16],
+          [barThick, 0.04, S, H, 0.08, 0, 1, 16]
         ].forEach(([w, h, d, x, y, z, sx, sz]) => {
           const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, sx, 1, sz), borderMat);
           b.position.set(x, y, z);
@@ -22759,9 +22761,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         for (let i = -3; i <= 3; i++) {
           const off = i * MC_SIZE;
           const gx = new THREE.Mesh(new THREE.BoxGeometry(S - 0.16, 0.015, 0.03, 16, 1, 1), gridMat);
-          gx.position.set(0, 0.028, off);
+          gx.position.set(0, 0.075, off);
           const gz = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.015, S - 0.16, 1, 1, 16), gridMat);
-          gz.position.set(off, 0.028, 0);
+          gz.position.set(off, 0.075, 0);
           housePlotFrameGroup.add(gx, gz);
         }
         // 4 Wooden corner stakes with rope caps (radially aligned!)
@@ -23281,9 +23283,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         // ---- 8x8 Yard Features: 3D Floor Decking, Mailbox, Path, Fence, Themed Gardens, Shrubs, Lights & Signs ----
         const S = FUJI_HOUSE_SIZE, H = S * 0.5;
 
-        // 0. 3D Yard Floor Decking / Plaza (wood_deck / dark_deck / white_tile / gravel / pool_deck)
-        const yf = cfg.yardFloor || 'grass';
-        if (yf !== 'grass') {
+        // 0. 3D Yard Floor Decking / Plaza (stone = default empty stone plaza; wood_deck / dark_deck / white_tile / gravel / pool_deck)
+        const yf = cfg.yardFloor || 'stone';
+        if (yf !== 'stone' && yf !== 'grass') {
           if (yf === 'wood_deck' || yf === 'dark_deck') {
             const dkCol = yf === 'dark_deck' ? 0x262930 : 0x9c6e44;
             const dkAlt = yf === 'dark_deck' ? 0x1e2128 : 0x8b5e36;
@@ -23291,23 +23293,23 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             const mB = new THREE.MeshLambertMaterial({ color: dkAlt });
             for (let row = 0; row < 16; row++) {
               const rz = -H + 0.42 + row * 0.72;
-              addBox(houseArchGroup, S - 0.36, 0.06, 0.66, 0, 0.03, rz, row % 2 === 0 ? mA : mB);
+              addBox(houseArchGroup, S - 0.36, 0.06, 0.66, 0, 0.09, rz, row % 2 === 0 ? mA : mB);
             }
           } else if (yf === 'white_tile' || yf === 'pool_deck') {
             const tCol = yf === 'pool_deck' ? 0xdbeafe : 0xf1f5f9;
             const tMat = new THREE.MeshLambertMaterial({ color: tCol });
-            addBox(houseArchGroup, S - 0.32, 0.05, S - 0.32, 0, 0.025, 0, tMat);
+            addBox(houseArchGroup, S - 0.32, 0.05, S - 0.32, 0, 0.085, 0, tMat);
             const lineMat = new THREE.MeshLambertMaterial({ color: yf === 'pool_deck' ? 0x93c5fd : 0xcbd5e1 });
             for (let i = -3; i <= 3; i++) {
-              addBox(houseArchGroup, S - 0.34, 0.056, 0.04, 0, 0.028, i * 1.5, lineMat);
-              addBox(houseArchGroup, 0.04, 0.056, S - 0.34, i * 1.5, 0.028, 0, lineMat);
+              addBox(houseArchGroup, S - 0.34, 0.056, 0.04, 0, 0.088, i * 1.5, lineMat);
+              addBox(houseArchGroup, 0.04, 0.056, S - 0.34, i * 1.5, 0.088, 0, lineMat);
             }
           } else if (yf === 'gravel') {
             // Zen raked white gravel (枯山水白砂)
-            addBox(houseArchGroup, S - 0.32, 0.045, S - 0.32, 0, 0.022, 0, new THREE.MeshLambertMaterial({ color: 0xe5e0d5 }));
+            addBox(houseArchGroup, S - 0.32, 0.045, S - 0.32, 0, 0.082, 0, new THREE.MeshLambertMaterial({ color: 0xe5e0d5 }));
             const rakeMat = new THREE.MeshLambertMaterial({ color: 0xd6cfc0 });
             for (let rz = -H + 0.6; rz <= H - 0.6; rz += 0.55) {
-              addBox(houseArchGroup, S - 0.7, 0.052, 0.08, 0, 0.026, rz, rakeMat);
+              addBox(houseArchGroup, S - 0.7, 0.052, 0.08, 0, 0.086, rz, rakeMat);
             }
           }
         }
