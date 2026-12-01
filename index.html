@@ -15296,7 +15296,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (typeof cliffFactor === 'function' && cliffFactor(dir) > 0.38) return false;
         return hb >= -0.10 && hb < BEACH_TOP + 0.14;
       }
-      const mousePlaceDir = { active: false, hasGround: false, dir: new THREE.Vector3() };
+      const mousePlaceDir = { active: false, hasGround: false, clientX: null, clientY: null, dir: new THREE.Vector3() };
       const _mpRay = new THREE.Raycaster();
       const _mpSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), PLANET_R + 0.55);
       const _mpHit = new THREE.Vector3();
@@ -17899,10 +17899,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             return false;
           }
         }
-        carried = null;
         if (!l.uid && typeof mpMakeUid === 'function') l.uid = mpMakeUid(l.isCustomCraft ? 'cr' : 'w');
         if (l.isBlock) {
           const res = computeBlockPlacement(l.dir, l);
+          carried = null;
           l.gx = res.gx;
           l.gz = res.gz;
           l.layer = res.layer;
@@ -17922,6 +17922,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } else {
           l.mode = carryMode;
           const res = computeLogPlacement(l.dir, l.fwd, l.mode, l);
+          carried = null;
           l.base = res.base;
           l.state = 'ground';
           l.organized = true;
@@ -17983,11 +17984,15 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!inOceanView || lifePage.open || !carried || e.pointerType === 'touch') return;
         if (mirrorModalOpen || bookshelfModalOpen || bookReaderOpen || petModalOpen || coffeeBarOpen || workshopOpen || houseBuilderOpen) return;
         mousePlaceDir.active = true;
+        mousePlaceDir.clientX = e.clientX;
+        mousePlaceDir.clientY = e.clientY;
         mousePlaceDir.hasGround = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
       });
       oceanCanvas.addEventListener('pointerleave', () => {
         mousePlaceDir.active = false;
         mousePlaceDir.hasGround = false;
+        mousePlaceDir.clientX = null;
+        mousePlaceDir.clientY = null;
       });
       oceanCanvas.addEventListener('pointerdown', (e) => { tapStart.x = e.clientX; tapStart.y = e.clientY; tapStart.t = performance.now(); tapStart.id = e.pointerId; });
       oceanCanvas.addEventListener('pointerup', (e) => {
@@ -17999,6 +18004,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const hitOk = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
           if (hitOk) {
             mousePlaceDir.active = true;
+            mousePlaceDir.clientX = e.clientX;
+            mousePlaceDir.clientY = e.clientY;
             mousePlaceDir.hasGround = true;
             placeCarriedLog();
             return;
@@ -18025,6 +18032,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                   pickMaterialLog(matched);
                   if (e.pointerType !== 'touch') {
                     mousePlaceDir.active = true;
+                    mousePlaceDir.clientX = e.clientX;
+                    mousePlaceDir.clientY = e.clientY;
                     mousePlaceDir.hasGround = raycastPlanetPlaceDir(e.clientX, e.clientY, mousePlaceDir.dir);
                   }
                 } else {
@@ -18499,6 +18508,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
         let placeSnap = null;
         let blockPlaceSnap = null;
+        if (carried && mousePlaceDir.active && mousePlaceDir.clientX != null && mousePlaceDir.clientY != null) {
+          mousePlaceDir.hasGround = raycastPlanetPlaceDir(mousePlaceDir.clientX, mousePlaceDir.clientY, mousePlaceDir.dir);
+        }
         if (carryingBlock) {
           blockPlaceSnap = computeBlockPlacement(_pb, carried);
           if (carryingCraft && typeof wsGhostGroup !== 'undefined' && wsGhostGroup) {
