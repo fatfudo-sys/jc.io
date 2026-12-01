@@ -10258,7 +10258,7 @@ return {
       }
       // Reserved 8x8 Block (12.0 x 12.0 world units) House Plot right in front of the Sakura trees on the flat Fuji meadow!
       const FUJI_HOUSE_SIZE = 12.0; // 8 * MC_SIZE (1.5)
-      const FUJI_HOUSE_PLOT_H = 1.24; // Level terrace surface height above PLANET_R at plot center
+      const FUJI_HOUSE_PLOT_H = 1.17; // Curved plot surface height flush with Mt. Fuji meadow (1.16)
       const FUJI_HOUSE_ANG = 23.6 / PLANET_R;
       const FUJI_HOUSE_AZ = 3.92; // SW flat plain directly in front of the Sakura ring & Mt. Fuji backdrop
       const FUJI_HOUSE_DIR = FUJI_DIR.clone().multiplyScalar(Math.cos(FUJI_HOUSE_ANG))
@@ -11101,21 +11101,6 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const along = Math.atan2(d.dot(fujiBridge.t), d.dot(fujiBridge.s)) * PLANET_R;
           if (along > -0.35 && along < fujiBridge.length + 0.35 && Math.abs(d.dot(fujiBridge.w)) * PLANET_R < fujiBridge.halfWidth) {
             return Math.max(h, fujiBridge.deckAt(along));
-          }
-        }
-        // Walkable level 8x8 Sakura House Terrace Platform (exact flat tangent plane + smooth perimeter ramp!)
-        if (inFujiHousePlot(d, 1.35)) {
-          const rx = Math.abs(d.dot(FUJI_HOUSE_RIGHT) * PLANET_R);
-          const rz = Math.abs(d.dot(FUJI_HOUSE_FWD) * PLANET_R);
-          const half = FUJI_HOUSE_SIZE * 0.5 + 0.28;
-          const edgeDist = Math.max(rx - half, rz - half);
-          const cosA = Math.max(0.85, d.dot(FUJI_HOUSE_DIR));
-          const terraceH = (PLANET_R + FUJI_HOUSE_PLOT_H) / cosA - PLANET_R;
-          if (edgeDist <= 0) {
-            return Math.max(h, terraceH);
-          } else if (edgeDist < 1.05) {
-            const blend = 1 - smooth01(0, 1.05, edgeDist);
-            return Math.max(h, h + (terraceH - h) * blend);
           }
         }
         return h;
@@ -22679,68 +22664,81 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } catch (_) {}
       }
 
-      // ---- Build the 8x8 Sakura House Plot (Level Stone-Retained Terrace Platform) on Mt. Fuji Island ----
+      // Spherical-frustum conformal warp: ground (y=0) hugs the curved planet terrain exactly,
+      // while vertical structures (y>0) flare radially outward ("上大下小" tiny-planet architecture!)
+      const HB_SPHERE_R = PLANET_R + FUJI_HOUSE_PLOT_H;
+      function hbWarpTreeToPlanetCurve(container) {
+        if (!container || !housePlotGroup) return;
+        housePlotGroup.updateMatrixWorld(true);
+        const invPlot = housePlotGroup.matrixWorld.clone().invert();
+        const toPlot = new THREE.Matrix4();
+        const fromPlot = new THREE.Matrix4();
+        const v = new THREE.Vector3();
+        const R = HB_SPHERE_R;
+        container.traverse((obj) => {
+          if (!obj.isMesh || !obj.geometry || !obj.geometry.attributes || !obj.geometry.attributes.position) return;
+          toPlot.multiplyMatrices(invPlot, obj.matrixWorld);
+          fromPlot.copy(toPlot).invert();
+          const posAttr = obj.geometry.attributes.position;
+          for (let i = 0; i < posAttr.count; i++) {
+            v.fromBufferAttribute(posAttr, i).applyMatrix4(toPlot);
+            const s = Math.hypot(v.x, v.z);
+            const theta = s / R;
+            const r = R + v.y;
+            const k = s > 1e-5 ? (r * Math.sin(theta)) / s : 1;
+            v.set(v.x * k, r * Math.cos(theta) - R, v.z * k);
+            v.applyMatrix4(fromPlot);
+            posAttr.setXYZ(i, v.x, v.y, v.z);
+          }
+          posAttr.needsUpdate = true;
+          obj.geometry.computeVertexNormals();
+          obj.geometry.computeBoundingSphere();
+        });
+      }
+
+      // ---- Build the 8x8 Sakura House Plot (Curved Planet-Following Foundation) on Mt. Fuji Island ----
       (function buildSakuraHousePlot() {
         loadHouseConfigFromStorage();
         housePlotGroup = new THREE.Group();
-        const plotH = FUJI_HOUSE_PLOT_H;
-        housePlotGroup.position.copy(FUJI_HOUSE_DIR).multiplyScalar(PLANET_R + plotH);
+        housePlotGroup.position.copy(FUJI_HOUSE_DIR).multiplyScalar(HB_SPHERE_R);
         // Basis: +X = FUJI_HOUSE_RIGHT, +Y = FUJI_HOUSE_DIR (radial up), +Z = FUJI_HOUSE_FWD (front yard)
         const basisM = new THREE.Matrix4().makeBasis(FUJI_HOUSE_RIGHT, FUJI_HOUSE_DIR, FUJI_HOUSE_FWD);
         housePlotGroup.quaternion.setFromRotationMatrix(basisM);
         planetScene.add(housePlotGroup);
 
-        // 1. Solid Level Terrace Platform (12.0 x 12.0 = 8x8 Blocks) with deep stone-masonry retaining wall embedded into curved planet!
+        // 1. Curved 8x8 Block (12.0 x 12.0) manicured plot pad hugging the spherical terrain!
         const S = FUJI_HOUSE_SIZE; // 12.0
         const H = S * 0.5;         // 6.0
         const padMat = new THREE.MeshLambertMaterial({ color: 0x62be5b });
-        const pad = new THREE.Mesh(new THREE.BoxGeometry(S, 0.10, S), padMat);
-        pad.position.set(0, -0.05, 0);
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(S, 0.08, S, 16, 1, 16), padMat);
+        pad.position.set(0, -0.02, 0);
         housePlotGroup.add(pad);
-
-        // Stone-block retaining wall skirt extending 2.65 units down into the curved Mt. Fuji terrain (zero floating corners!)
-        const retainTex = getHousePatternTex('brick', '#8c949c');
-        retainTex.repeat.set(6, 2);
-        const retainMat = new THREE.MeshLambertMaterial({ map: retainTex });
-        const copingMat = new THREE.MeshLambertMaterial({ color: 0xb8bec4 });
-        const skirt = new THREE.Mesh(new THREE.BoxGeometry(S + 0.44, 2.65, S + 0.44), retainMat);
-        skirt.position.set(0, -1.40, 0);
-        const coping = new THREE.Mesh(new THREE.BoxGeometry(S + 0.60, 0.14, S + 0.60), copingMat);
-        coping.position.set(0, -0.09, 0);
-        housePlotGroup.add(skirt, coping);
-
-        // Wide 3-tier front stone entrance steps connecting the curved meadow smoothly up onto the level 8x8 terrace!
-        for (let st = 0; st < 3; st++) {
-          const stepH = 0.24;
-          const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(3.2 + st * 0.24, stepH + 1.4, 0.46), st === 0 ? copingMat : retainMat);
-          stepMesh.position.set(0, -0.18 - st * stepH - 0.70, H + 0.42 + st * 0.40);
-          housePlotGroup.add(stepMesh);
-        }
+        hbWarpTreeToPlanetCurve(pad);
 
         housePlotFrameGroup = new THREE.Group();
         const borderMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
         const gridMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28, depthWrite: false });
         const barThick = 0.09;
         [
-          [S, 0.04, barThick, 0, 0.03, -H],
-          [S, 0.04, barThick, 0, 0.03, H],
-          [barThick, 0.04, S, -H, 0.03, 0],
-          [barThick, 0.04, S, H, 0.03, 0]
-        ].forEach(([w, h, d, x, y, z]) => {
-          const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), borderMat);
+          [S, 0.04, barThick, 0, 0.035, -H, 16, 1],
+          [S, 0.04, barThick, 0, 0.035, H, 16, 1],
+          [barThick, 0.04, S, -H, 0.035, 0, 1, 16],
+          [barThick, 0.04, S, H, 0.035, 0, 1, 16]
+        ].forEach(([w, h, d, x, y, z, sx, sz]) => {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, sx, 1, sz), borderMat);
           b.position.set(x, y, z);
           housePlotFrameGroup.add(b);
         });
         // Subtle 8x8 block grid lines (every 1.5 units = 1 MC_SIZE block!)
         for (let i = -3; i <= 3; i++) {
           const off = i * MC_SIZE;
-          const gx = new THREE.Mesh(new THREE.BoxGeometry(S - 0.16, 0.015, 0.03), gridMat);
-          gx.position.set(0, 0.022, off);
-          const gz = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.015, S - 0.16), gridMat);
-          gz.position.set(off, 0.022, 0);
+          const gx = new THREE.Mesh(new THREE.BoxGeometry(S - 0.16, 0.015, 0.03, 16, 1, 1), gridMat);
+          gx.position.set(0, 0.028, off);
+          const gz = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.015, S - 0.16, 1, 1, 16), gridMat);
+          gz.position.set(off, 0.028, 0);
           housePlotFrameGroup.add(gx, gz);
         }
-        // 4 Wooden corner stakes with rope caps
+        // 4 Wooden corner stakes with rope caps (radially aligned!)
         const stakeMat = new THREE.MeshLambertMaterial({ color: 0x9c6b3b });
         const capMat = new THREE.MeshLambertMaterial({ color: 0xfef08a });
         [[-H, -H], [H, -H], [-H, H], [H, H]].forEach(([cx, cz]) => {
@@ -22751,10 +22749,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           housePlotFrameGroup.add(st, cp);
         });
         housePlotGroup.add(housePlotFrameGroup);
+        hbWarpTreeToPlanetCurve(housePlotFrameGroup);
 
-        // 2. Wooden Signboard seated solidly on the front-right edge of the level 8x8 terrace
+        // 2. Wooden Signboard hugging the curved terrain at front-right corner of the 8x8 plot
         const signGroup = new THREE.Group();
-        signGroup.position.set(3.2, 0, H - 0.45);
+        signGroup.position.set(3.2, 0, H + 0.45);
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.35, 8), stakeMat);
         post.position.y = 0.68;
         const boardCv = document.createElement('canvas');
@@ -22785,15 +22784,17 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         boardMesh.position.set(0, 1.25, 0);
         signGroup.add(post, boardMesh);
         housePlotGroup.add(signGroup);
+        hbWarpTreeToPlanetCurve(signGroup);
 
-        // Interaction glow ring seated cleanly on the level front entrance of the terrace
+        // Interaction glow ring hugging the curved ground in front of signboard
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(0.85, 1.05, 32),
           new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false })
         );
         ring.rotation.x = -Math.PI / 2;
-        ring.position.set(3.2, 0.05, H - 1.25);
+        ring.position.set(3.2, 0.06, H + 1.25);
         housePlotGroup.add(ring);
+        hbWarpTreeToPlanetCurve(ring);
 
         // Floating landmark label
         const lblCv = document.createElement('canvas');
@@ -22937,7 +22938,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         houseNightGlowMats.push(glassMat);
 
         const addBox = (parent, w, h, d, x, y, z, mat, ry) => {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          const sx = w > 1.35 ? Math.min(14, Math.ceil(w / 1.1)) : 1;
+          const sz = d > 1.35 ? Math.min(14, Math.ceil(d / 1.1)) : 1;
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, sx, 1, sz), mat);
           m.position.set(x, y, z);
           if (ry) m.rotation.y = ry;
           parent.add(m);
@@ -23553,6 +23556,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           sg.add(sb);
           houseArchGroup.add(sg);
         }
+
+        // Conform the entire house, yard decking, fences, paths, gardens & signs to the curved planet sphere
+        // so foundations hug the terrain seamlessly and structures taper radially ("上大下小")!
+        hbWarpTreeToPlanetCurve(houseArchGroup);
       }
 
       // ---- Integrated 3D Workshop Polygon Combination Engine for House Builder ----
@@ -23630,7 +23637,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         housePlotGroup.add(hbSelBox);
         if (hbGizmoGroup) {
           hbGizmoGroup.visible = true;
-          hbGizmoGroup.position.copy(hbGetSelPivot());
+          const pv = hbGetSelPivot();
+          hbArcToSpherePos(pv.x, pv.y, pv.z, hbGizmoGroup.position);
           if (hbGizmoMove) hbGizmoMove.quaternion.identity();
           if (hbGizmoRotate) hbGizmoRotate.quaternion.identity();
           if (hbGizmoScale) {
@@ -23640,14 +23648,34 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           hbSyncGizmoVisibility();
         }
       }
+      function hbArcToSpherePos(x, y, z, out) {
+        const R = HB_SPHERE_R;
+        const s = Math.hypot(x, z);
+        const theta = s / R;
+        const r = R + y;
+        const k = s > 1e-5 ? (r * Math.sin(theta)) / s : 1;
+        return (out || new THREE.Vector3()).set(x * k, r * Math.cos(theta) - R, z * k);
+      }
       function hbApplyPartTransform(p) {
         if (!p) return;
-        p.mesh.position.set(p.pos[0], p.pos[1], p.pos[2]);
-        p.mesh.rotation.set(p.rot[0] * Math.PI / 180, p.rot[1] * Math.PI / 180, p.rot[2] * Math.PI / 180);
-        p.mesh.scale.set(p.scl[0], p.scl[1], p.scl[2]);
+        const R = HB_SPHERE_R;
+        const x = p.pos[0], y = p.pos[1], z = p.pos[2];
+        hbArcToSpherePos(x, y, z, p.mesh.position);
+        // Align part's local Up with the planet's radial surface normal at (x, z), then apply user's XYZ rotation
+        const s = Math.hypot(x, z);
+        const theta = s / R;
+        const nrm = s > 1e-5
+          ? new THREE.Vector3((x / s) * Math.sin(theta), Math.cos(theta), (z / s) * Math.sin(theta))
+          : new THREE.Vector3(0, 1, 0);
+        const qBase = new THREE.Quaternion().setFromUnitVectors(UP, nrm);
+        const qUser = new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rot[0] * Math.PI / 180, p.rot[1] * Math.PI / 180, p.rot[2] * Math.PI / 180, 'XYZ'));
+        p.mesh.quaternion.copy(qBase).multiply(qUser);
+        const flare = (R + Math.max(0, y)) / R;
+        p.mesh.scale.set(p.scl[0] * flare, p.scl[1], p.scl[2] * flare);
         if (hbSelBox && hbSelBox.children) hbSelBox.children.forEach((bh) => { if (bh && bh.update) bh.update(); });
         if (hbGizmoGroup && hbSelectedIds.has(p.id)) {
-          hbGizmoGroup.position.copy(hbGetSelPivot());
+          const pv = hbGetSelPivot();
+          hbArcToSpherePos(pv.x, pv.y, pv.z, hbGizmoGroup.position);
           if (hbGizmoScale) {
             if (hbSelectedIds.size === 1) hbGizmoScale.quaternion.copy(p.mesh.quaternion);
             else hbGizmoScale.quaternion.identity();
