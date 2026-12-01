@@ -22928,7 +22928,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         houseNightGlowMats = [];
         houseLampLights = [];
 
-        const showHouse = !!(cfg.built || houseBuilderOpen);
+        const showHouse = !!cfg.built;
         if (housePlotFrameGroup) {
           // Always show golden 8x8 plot border when unbuilt or inside builder; hide grid lines once built with fence
           housePlotFrameGroup.visible = !cfg.built || houseBuilderOpen || cfg.fenceStyle === 'none';
@@ -23950,10 +23950,64 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       hbTopBar.innerHTML = '<span>🍃 櫻花宅邸 8×8 · 房屋建造模式</span>';
       document.body.appendChild(hbTopBar);
 
+      let hbUndoStack = [];
+      function hbSnapshotCurrent() {
+        const snap = JSON.parse(JSON.stringify(houseConfig));
+        snap.customParts = hbParts.slice(0, 48).map((p) => ({
+          primId: p.primId || 'cube',
+          name: p.name,
+          color: p.color,
+          matType: p.matType,
+          pos: p.pos.map((v) => Math.round(v * 1000) / 1000),
+          rot: p.rot.map((v) => Math.round(v * 10) / 10),
+          scl: p.scl.map((v) => Math.round(v * 100) / 100),
+          groupId: p.groupId != null ? p.groupId : null
+        }));
+        return snap;
+      }
+      function hbPushUndo() {
+        hbUndoStack.push(hbSnapshotCurrent());
+        if (hbUndoStack.length > 25) hbUndoStack.shift();
+        updateHbActionButtons();
+      }
+      function hbUndo() {
+        if (!hbUndoStack.length) {
+          if (heroBubble) heroBubble.show('沒有更早的步驟可以復原！', 1.5);
+          return;
+        }
+        houseConfig = hbUndoStack.pop();
+        hbRestoreCustomPartsFromConfig();
+        rebuildHouseMesh(houseConfig);
+        hbSyncSelectionHelper();
+        renderHouseBuilderTab();
+        updateHbActionButtons();
+        if (heroBubble) heroBubble.show('↩ 已復原上一步修改（記得按「✅ 確定套用」儲存）', 1.7);
+      }
+      function hbClearToEmptyLot() {
+        if (!houseConfig.built && hbParts.length === 0) {
+          if (heroBubble) heroBubble.show('目前已經是 8×8 石頭空地！', 1.5);
+          return;
+        }
+        hbPushUndo();
+        houseConfig.built = false;
+        hbParts.forEach((p) => hbPolyGroup.remove(p.mesh));
+        hbParts = [];
+        hbSelectedIds.clear();
+        hbSelectedId = null;
+        houseConfig.customParts = [];
+        rebuildHouseMesh(houseConfig);
+        hbSyncSelectionHelper();
+        renderHouseBuilderTab();
+        updateHbActionButtons();
+        if (heroBubble) heroBubble.show('🧹 已清除為 8×8 石頭空地！按「✅ 確定套用」儲存，或按「↩ 復原」救回', 2.4);
+      }
+
       const hbActionBar = document.createElement('div');
       hbActionBar.id = 'hb-action-bar';
       hbActionBar.innerHTML = `
-        <button type="button" class="hb-confirm-btn" id="hb-confirm-btn">✅ 確定建造</button>
+        <button type="button" class="hb-confirm-btn" id="hb-confirm-btn">✅ 確定套用</button>
+        <button type="button" class="hb-pill-btn" id="hb-undo-btn" title="復原上一步 (Ctrl+Z)">↩ 復原</button>
+        <button type="button" class="hb-pill-btn" id="hb-clear-lot-btn" style="color:#b91c1c;" title="清除房屋與零件為 8×8 石頭空地">🧹 清除成空地</button>
         <button type="button" class="hb-pill-btn" id="hb-daynight-btn">☀️ 白天 ⇔ 🌙 晚上</button>
         <button type="button" class="hb-pill-btn" id="hb-curtain-btn">🪟 窗簾：開</button>
         <button type="button" class="hb-pill-btn" id="hb-cancel-btn">✖ 取消</button>
@@ -23973,6 +24027,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       document.body.appendChild(hbPanel);
 
       function updateHbActionButtons() {
+        const cf = hbActionBar.querySelector('#hb-confirm-btn');
+        if (cf) cf.textContent = houseConfig.built ? '✅ 確定建造' : '✅ 確定空地';
+        const ub = hbActionBar.querySelector('#hb-undo-btn');
+        if (ub) {
+          ub.disabled = hbUndoStack.length === 0;
+          ub.style.opacity = hbUndoStack.length === 0 ? '0.48' : '1';
+          ub.textContent = hbUndoStack.length > 0 ? `↩ 復原 (${hbUndoStack.length})` : '↩ 復原';
+        }
         const dn = hbActionBar.querySelector('#hb-daynight-btn');
         if (dn) {
           dn.classList.toggle('is-active', !!houseNightPreview);
@@ -23984,11 +24046,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (activeInputMode === 'gamepad') {
             hbHintBar.textContent = hbActiveTab === 'poly'
               ? '🎮 Ⓨ切3軸 · 左搖桿/LB·RB調整 · 右搖桿/LT·RT視角 · ◀▶選零件 · ▲加形狀 · ▼換材質 · R3換色 · L3貼地 · Ⓐ複製 · Ⓧ刪除 · Start確定 · Ⓑ離開'
-              : '🎮 LB/RB 換分頁 · 十字鍵選樣式 · Ⓐ套用 · Ⓨ窗簾 · Ⓧ白天⇔晚上 · 右搖桿/LT·RT視角 · Start確定建造 · Ⓑ離開';
+              : '🎮 LB/RB 換分頁 · 十字鍵選樣式 · Ⓐ套用 · Ⓨ窗簾 · Ⓧ白天⇔晚上 · 右搖桿/LT·RT視角 · Start確定 · Ⓑ取消';
           } else {
             hbHintBar.textContent = hbActiveTab === 'poly'
-              ? '🧊 多邊形模式：拖曳3軸編輯 · Shift多選 · Ctrl+C/V/Del · Ctrl+G群組 · Q/W/E/R 切軸 · 拖曳空白旋轉視角 · 滾輪縮放'
-              : '🏡 拖曳旋轉視角 · 滾輪縮放 · Y 窗簾 · X 白天⇔晚上 · Enter 確定建造 · Esc 取消';
+              ? '🧊 多邊形模式：拖曳3軸 · Shift多選 · Ctrl+C/V/Del · Ctrl+G群組 · Ctrl+Z復原 · Q/W/E/R 切軸 · Enter 確定 · Esc 取消'
+              : '🏡 點選右側樣式開始建房 · 拖曳旋轉視角 · Ctrl+Z 復原 · Y 窗簾 · X 白天⇔晚上 · Enter 確定 · Esc 取消';
           }
         }
       }
@@ -24022,9 +24084,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         items.forEach((it) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'hb-card' + (curVal === it.id ? ' is-sel' : '');
+          btn.className = 'hb-card' + (houseConfig.built && curVal === it.id ? ' is-sel' : '');
           btn.innerHTML = `<span class="hb-card-ico">${it.ico}</span><span>${it.name}</span>`;
-          btn.onclick = () => { onPick(it.id); rebuildHouseMesh(houseConfig); renderHouseBuilderTab(); };
+          btn.onclick = () => {
+            hbPushUndo();
+            houseConfig.built = true;
+            onPick(it.id);
+            rebuildHouseMesh(houseConfig);
+            renderHouseBuilderTab();
+            updateHbActionButtons();
+          };
           grid.appendChild(btn);
         });
         sec.appendChild(grid);
@@ -24042,14 +24111,22 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           b.type = 'button';
           b.className = 'hb-swatch' + (String(curCol).toLowerCase() === c.toLowerCase() ? ' is-sel' : '');
           b.style.background = c;
-          b.onclick = () => { onPick(c); rebuildHouseMesh(houseConfig); renderHouseBuilderTab(); };
+          b.onclick = () => {
+            hbPushUndo();
+            houseConfig.built = true;
+            onPick(c);
+            rebuildHouseMesh(houseConfig);
+            renderHouseBuilderTab();
+            updateHbActionButtons();
+          };
           sw.appendChild(b);
         });
         const picker = document.createElement('input');
         picker.type = 'color';
         picker.value = curCol || '#f5f0e6';
         picker.style.cssText = 'width:26px;height:26px;border:none;background:none;cursor:pointer;';
-        picker.addEventListener('input', (e) => { onPick(e.target.value); rebuildHouseMesh(houseConfig); });
+        picker.addEventListener('change', () => hbPushUndo());
+        picker.addEventListener('input', (e) => { houseConfig.built = true; onPick(e.target.value); rebuildHouseMesh(houseConfig); updateHbActionButtons(); });
         sw.appendChild(picker);
         sec.appendChild(sw);
         return sec;
@@ -24059,6 +24136,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const body = hbPanel.querySelector('#hb-body');
         body.innerHTML = '';
         if (hbActiveTab === 'archetype') {
+          if (!houseConfig.built) {
+            const emptyBanner = document.createElement('div');
+            emptyBanner.className = 'hb-sec';
+            emptyBanner.style.cssText = 'background:#ecfdf5;border-color:#6ee7b7;text-align:center;';
+            emptyBanner.innerHTML = `<div style="font-size:12px;font-weight:800;color:#065f46;">🪨 目前為 8×8 石頭空地</div><div style="font-size:11px;color:#047857;margin-top:2px;">點選下方任一主題套裝或屋型即可預覽蓋房，完成後按「✅ 確定建造」確認！</div>`;
+            body.appendChild(emptyBanner);
+          }
           // 1-Click Complete House + Garden Style Presets (inspired by Animal Crossing 25 yard designs!)
           const preSec = document.createElement('div');
           preSec.className = 'hb-sec';
@@ -24071,10 +24155,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             btn.className = 'hb-card';
             btn.innerHTML = `<span class="hb-card-ico">${pr.ico}</span><span>${pr.name}</span>`;
             btn.onclick = () => {
+              hbPushUndo();
+              houseConfig.built = true;
               Object.assign(houseConfig, pr.cfg);
               rebuildHouseMesh(houseConfig);
               renderHouseBuilderTab();
-              if (heroBubble) heroBubble.show(`✨ 已套用「${pr.name}」主題，可繼續微調各部位或加多邊形！`, 2.0);
+              updateHbActionButtons();
+              if (heroBubble) heroBubble.show(`✨ 已套用「${pr.name}」主題，按「✅ 確定建造」保存！`, 2.0);
             };
             preGrid.appendChild(btn);
           });
@@ -24089,17 +24176,21 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             <div class="hb-row"><label>📐</label><input type="range" id="hb-ys" min="0.80" max="1.25" step="0.05" value="${houseConfig.yardScale || 1}"></div>
             <div style="display:flex;gap:6px;margin-top:10px;">
               <button type="button" class="hb-mini-btn" id="hb-rand-btn" style="flex:1;">🎲 隨機靈感搭配</button>
-              <button type="button" class="hb-mini-btn" id="hb-demolish-btn" style="color:#b91c1c;">🧹 還原 8×8 空地</button>
+              <button type="button" class="hb-mini-btn" id="hb-demolish-btn" style="color:#b91c1c;">🧹 清除成空地</button>
             </div>
           `;
           body.appendChild(scSec);
           scSec.querySelector('#hb-ys').addEventListener('input', (e) => {
+            houseConfig.built = true;
             houseConfig.yardScale = parseFloat(e.target.value);
             scSec.querySelector('#hb-ys-v').textContent = houseConfig.yardScale.toFixed(2) + 'x';
             rebuildHouseMesh(houseConfig);
+            updateHbActionButtons();
           });
           scSec.querySelector('#hb-rand-btn').onclick = () => {
+            hbPushUndo();
             const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+            houseConfig.built = true;
             houseConfig.archetype = pick(HB_ARCHETYPES).id;
             houseConfig.roofStyle = pick(HB_ROOF_STYLES).id;
             houseConfig.roofColor = pick(HB_COLORS_ROOF);
@@ -24121,16 +24212,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             houseConfig.yardSign = pick(HB_YARD_SIGNS).id;
             rebuildHouseMesh(houseConfig);
             renderHouseBuilderTab();
+            updateHbActionButtons();
           };
-          scSec.querySelector('#hb-demolish-btn').onclick = () => {
-            houseConfig.built = false;
-            hbParts.forEach((p) => hbPolyGroup.remove(p.mesh));
-            hbParts = []; hbSelectedIds.clear(); hbSelectedId = null;
-            saveHouseConfigToStorage();
-            closeHouseBuilder(true);
-            rebuildHouseMesh(houseConfig);
-            if (heroBubble) heroBubble.show('🧹 已還原為 8×8 櫻花空地，隨時按 Space 可重新蓋房！', 2.4);
-          };
+          scSec.querySelector('#hb-demolish-btn').onclick = () => hbClearToEmptyLot();
         } else if (hbActiveTab === 'roof') {
           body.appendChild(_hbMakeCardSection('屋頂造型', HB_ROOF_STYLES, houseConfig.roofStyle, (v) => { houseConfig.roofStyle = v; }));
           body.appendChild(_hbMakeSwatchSection('屋頂配色', HB_COLORS_ROOF, houseConfig.roofColor, (c) => { houseConfig.roofColor = c; }));
@@ -24301,12 +24385,15 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       // Action bar button bindings
       hbActionBar.querySelector('#hb-confirm-btn').onclick = () => closeHouseBuilder(true);
+      hbActionBar.querySelector('#hb-undo-btn').onclick = () => hbUndo();
+      hbActionBar.querySelector('#hb-clear-lot-btn').onclick = () => hbClearToEmptyLot();
       hbActionBar.querySelector('#hb-cancel-btn').onclick = () => closeHouseBuilder(false);
       hbActionBar.querySelector('#hb-daynight-btn').onclick = () => {
         houseNightPreview = !houseNightPreview;
         updateHbActionButtons();
       };
       hbActionBar.querySelector('#hb-curtain-btn').onclick = () => {
+        hbPushUndo();
         houseConfig.curtains = !houseConfig.curtains;
         rebuildHouseMesh(houseConfig);
         updateHbActionButtons();
@@ -24315,7 +24402,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function openHouseBuilder() {
         if (!houseSpot || houseBuilderOpen) return;
         heldKeys.clear();
-        houseSavedBackup = JSON.parse(JSON.stringify(houseConfig));
+        houseSavedBackup = hbSnapshotCurrent();
+        hbUndoStack = [];
         houseNightPreview = (typeof designNightT === 'number' && designNightT > 0.5);
         houseBuilderOpen = true;
         hbOrbit.az = 0.28; hbOrbit.el = 0.34; hbOrbit.dist = 14.2;
@@ -24341,21 +24429,30 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (hbGizmoGroup) hbGizmoGroup.visible = false;
         if (hbSelBox && hbSelBox.parent) { hbSelBox.parent.remove(hbSelBox); hbSelBox = null; }
         if (save) {
-          houseConfig.built = true;
           saveHouseConfigToStorage();
           rebuildHouseMesh(houseConfig);
-          if (heroBubble) heroBubble.show('🏡 櫻花宅邸建造完成！隨時按 Space 可回來改建或加裝多邊形！', 2.8);
+          if (heroBubble) {
+            heroBubble.show(
+              houseConfig.built
+                ? '🏡 櫻花宅邸已確認套用！隨時按 Space 可回來改建或清除成空地！'
+                : '🧹 已確認清除為 8×8 石頭空地！隨時按 Space 可重新蓋房！',
+              2.8
+            );
+          }
         } else if (houseSavedBackup) {
           houseConfig = houseSavedBackup;
           hbRestoreCustomPartsFromConfig();
           rebuildHouseMesh(houseConfig);
+          if (heroBubble) heroBubble.show('✖ 已取消本次修改並還原原本狀態', 2.0);
         }
         houseSavedBackup = null;
+        hbUndoStack = [];
       }
 
       // Keyboard shortcuts inside House Builder Mode
       function handleHouseBuilderKeydown(e) {
         const mod = e.ctrlKey || e.metaKey;
+        if (mod && e.code === 'KeyZ') { e.preventDefault(); e.stopImmediatePropagation(); hbUndo(); return; }
         if (e.key === 'Enter' && !mod) { e.preventDefault(); closeHouseBuilder(true); return; }
         if (hbActiveTab === 'poly') {
           if (mod && e.code === 'KeyC') { e.preventDefault(); e.stopImmediatePropagation(); hbCopySelected(); return; }
@@ -24378,7 +24475,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); hbDeleteSelected(); return; }
         }
         if (!mod && e.code === 'KeyX') { e.preventDefault(); houseNightPreview = !houseNightPreview; updateHbActionButtons(); return; }
-        if (!mod && e.code === 'KeyY') { e.preventDefault(); houseConfig.curtains = !houseConfig.curtains; rebuildHouseMesh(houseConfig); updateHbActionButtons(); return; }
+        if (!mod && e.code === 'KeyY') { e.preventDefault(); hbPushUndo(); houseConfig.curtains = !houseConfig.curtains; rebuildHouseMesh(houseConfig); updateHbActionButtons(); return; }
       }
 
       // Xbox / PC Gamepad controls inside House Builder Mode
