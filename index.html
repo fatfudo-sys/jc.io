@@ -17878,16 +17878,34 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
         if (workshopOpen) {
           if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeWorkshop(); return; }
-          if (e.code === 'KeyQ') { e.preventDefault(); setWsGizmoMode('all'); return; }
-          if (e.code === 'KeyW') { e.preventDefault(); setWsGizmoMode('move'); return; }
-          if (e.code === 'KeyE') { e.preventDefault(); setWsGizmoMode('rotate'); return; }
-          if (e.code === 'KeyR') { e.preventDefault(); setWsGizmoMode('scale'); return; }
-          if (e.key === 'Delete' || e.key === 'Backspace') {
-            if (!/^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) {
-              e.preventDefault();
-              const delBtn = wsPanel.querySelector('#ws-del-btn');
-              if (delBtn) delBtn.click();
+          const inInput = /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || '');
+          if (inInput) return;
+          const mod = e.ctrlKey || e.metaKey;
+          if (mod && e.code === 'KeyC') { e.preventDefault(); e.stopImmediatePropagation(); if (typeof copySelectedWsParts === 'function') copySelectedWsParts(); return; }
+          if (mod && e.code === 'KeyV') { e.preventDefault(); e.stopImmediatePropagation(); if (typeof pasteWsClipboard === 'function') pasteWsClipboard(); return; }
+          if (mod && e.code === 'KeyD') { e.preventDefault(); e.stopImmediatePropagation(); if (typeof duplicateSelectedWsParts === 'function') duplicateSelectedWsParts(); return; }
+          if (mod && e.code === 'KeyG') {
+            e.preventDefault(); e.stopImmediatePropagation();
+            if (e.shiftKey) { if (typeof ungroupSelectedWsParts === 'function') ungroupSelectedWsParts(); }
+            else { if (typeof groupSelectedWsParts === 'function') groupSelectedWsParts(); }
+            return;
+          }
+          if (mod && e.code === 'KeyA') {
+            e.preventDefault(); e.stopImmediatePropagation();
+            if (typeof setWsSelection === 'function' && wsParts.length) {
+              setWsSelection(wsParts.map((p) => p.id), wsParts[wsParts.length - 1].id);
+              syncWsUI();
             }
+            return;
+          }
+          if (!mod && e.code === 'KeyQ') { e.preventDefault(); setWsGizmoMode('all'); return; }
+          if (!mod && e.code === 'KeyW') { e.preventDefault(); setWsGizmoMode('move'); return; }
+          if (!mod && e.code === 'KeyE') { e.preventDefault(); setWsGizmoMode('rotate'); return; }
+          if (!mod && e.code === 'KeyR') { e.preventDefault(); setWsGizmoMode('scale'); return; }
+          if (e.key === 'Delete' || e.key === 'Backspace') {
+            e.preventDefault();
+            const delBtn = wsPanel.querySelector('#ws-del-btn');
+            if (delBtn) delBtn.click();
             return;
           }
           return;
@@ -18399,8 +18417,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       let wsGhostGroup = null;
       let wsWorkGroup = null;
       let wsShelfMeshes = [];
-      let wsParts = []; // { id, name, mesh, color, matType, pos:[x,y,z], rot:[x,y,z], scl:[x,y,z] }
+      let wsParts = []; // { id, name, mesh, color, matType, pos:[x,y,z], rot:[x,y,z], scl:[x,y,z], groupId }
       let wsSelectedId = null;
+      let wsSelectedIds = new Set();
+      let wsNextGroupId = 1;
+      let wsClipboard = [];
       let wsOverallScale = 1.0;
       let wsNextPartId = 1;
       let wsSelBox = null;
@@ -18956,7 +18977,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const wsTopBar = document.createElement('div');
       wsTopBar.id = 'workshop-topbar';
       wsTopBar.innerHTML = `
-        <span class="ws-top-hint">🛠️ 工坊桌面 · 點白色幾何加入 · 拖曳控制（雙指／滾輪縮放）</span>
+        <span class="ws-top-hint">🛠️ 工坊 · Shift多選 · Ctrl+C/V/Del · Ctrl+G群組 · 拖曳3軸編輯</span>
         <span style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
           <button class="ws-btn-cancel" id="ws-fold-btn">收合面板</button>
           <button class="ws-btn-cancel" id="ws-close-btn">離開</button>
@@ -18989,12 +19010,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           </div>
         </div>
         <div class="ws-sec">
-          <div class="ws-sec-label">
-            <span>工作區物件（點選編輯）</span>
-            <span style="display:flex;gap:4px;">
-              <button class="ws-btn" id="ws-dup-btn" style="padding:2px 6px;" title="複製選取物件">複製</button>
+          <div class="ws-sec-label" style="flex-wrap:wrap;gap:4px;">
+            <span>工作區物件（Shift 多選）</span>
+            <span style="display:flex;gap:3px;flex-wrap:wrap;">
+              <button class="ws-btn" id="ws-group-btn" style="padding:2px 6px;color:#fde68a;" title="將多選零件群組 (Ctrl+G)">🔗群組</button>
+              <button class="ws-btn" id="ws-ungroup-btn" style="padding:2px 6px;color:#cbd5e1;" title="解散群組 (Ctrl+Shift+G)">🔓解散</button>
+              <button class="ws-btn" id="ws-dup-btn" style="padding:2px 6px;" title="複製選取物件 (Ctrl+D / Ctrl+C·V)">複製</button>
               <button class="ws-btn" id="ws-mirror-btn" style="padding:2px 6px;color:#7dd3fc;" title="左右 X 軸對稱鏡像複製（做車輪/雙翼超快！）">🪞鏡像</button>
-              <button class="ws-btn" id="ws-del-btn" style="padding:2px 6px;color:#fca5a5;">刪除</button>
+              <button class="ws-btn" id="ws-del-btn" style="padding:2px 6px;color:#fca5a5;" title="刪除選取物件 (Del)">刪除</button>
             </span>
           </div>
           <div class="ws-parts" id="ws-parts-list"></div>
@@ -19950,7 +19973,220 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
       }
 
-      function getSelPart() { return wsParts.find((p) => p.id === wsSelectedId) || null; }
+      function getSelParts() {
+        const validIds = new Set(wsParts.map((p) => p.id));
+        for (const id of Array.from(wsSelectedIds)) {
+          if (!validIds.has(id)) wsSelectedIds.delete(id);
+        }
+        if (wsSelectedIds.size === 0 && wsSelectedId != null && validIds.has(wsSelectedId)) {
+          wsSelectedIds.add(wsSelectedId);
+        }
+        if (wsSelectedId != null && !validIds.has(wsSelectedId)) {
+          wsSelectedId = wsSelectedIds.size ? Array.from(wsSelectedIds)[wsSelectedIds.size - 1] : null;
+        }
+        return wsParts.filter((p) => wsSelectedIds.has(p.id));
+      }
+      function getSelPart() {
+        const sel = getSelParts();
+        if (sel.length === 0) return null;
+        return sel.find((p) => p.id === wsSelectedId) || sel[sel.length - 1];
+      }
+      function getSelPivot() {
+        const sel = getSelParts();
+        const c = new THREE.Vector3();
+        if (sel.length === 0) return c;
+        if (sel.length === 1) return c.set(sel[0].pos[0], sel[0].pos[1], sel[0].pos[2]);
+        for (let i = 0; i < sel.length; i++) {
+          c.x += sel[i].pos[0];
+          c.y += sel[i].pos[1];
+          c.z += sel[i].pos[2];
+        }
+        c.divideScalar(sel.length);
+        return c;
+      }
+      function setWsSelection(ids, primaryId) {
+        wsSelectedIds.clear();
+        const valid = new Set(wsParts.map((p) => p.id));
+        (ids || []).forEach((id) => { if (valid.has(id)) wsSelectedIds.add(id); });
+        if (primaryId != null && wsSelectedIds.has(primaryId)) {
+          wsSelectedId = primaryId;
+        } else {
+          const arr = Array.from(wsSelectedIds);
+          wsSelectedId = arr.length ? arr[arr.length - 1] : null;
+        }
+      }
+      function selectWsPart(partId, additive) {
+        const target = wsParts.find((p) => p.id === partId);
+        if (!target) return;
+        const unitIds = target.groupId != null
+          ? wsParts.filter((p) => p.groupId === target.groupId).map((p) => p.id)
+          : [partId];
+        if (!additive) {
+          setWsSelection(unitIds, partId);
+        } else {
+          // Ensure wsSelectedIds is synced first
+          getSelParts();
+          if (wsSelectedIds.has(partId)) {
+            unitIds.forEach((id) => wsSelectedIds.delete(id));
+            if (wsSelectedIds.size === 0) wsSelectedId = null;
+            else if (!wsSelectedIds.has(wsSelectedId)) {
+              const arr = Array.from(wsSelectedIds);
+              wsSelectedId = arr[arr.length - 1];
+            }
+          } else {
+            unitIds.forEach((id) => wsSelectedIds.add(id));
+            wsSelectedId = partId;
+          }
+        }
+        syncWsUI();
+      }
+      function groupSelectedWsParts() {
+        const sel = getSelParts();
+        if (sel.length < 2) {
+          if (typeof heroBubble !== 'undefined' && heroBubble) heroBubble.show('請先按住 Shift 多選 2 個以上零件再群組！', 2.0);
+          return;
+        }
+        const gid = wsNextGroupId++;
+        sel.forEach((p) => { p.groupId = gid; });
+        syncWsUI();
+        if (typeof heroBubble !== 'undefined' && heroBubble) heroBubble.show(`🔗 已將 ${sel.length} 個零件建立群組 [G${gid}]`, 1.8);
+      }
+      function ungroupSelectedWsParts() {
+        const sel = getSelParts();
+        if (sel.length === 0) return;
+        let count = 0;
+        sel.forEach((p) => { if (p.groupId != null) { p.groupId = null; count++; } });
+        syncWsUI();
+        if (typeof heroBubble !== 'undefined' && heroBubble) {
+          heroBubble.show(count > 0 ? `🔓 已解散 ${count} 個零件的群組` : '目前選取的零件尚未群組', 1.6);
+        }
+      }
+      function _cloneWsPartFromData(src, dx, groupMap) {
+        const id = wsNextPartId++;
+        const geo = src.mesh ? src.mesh.geometry.clone() : (src.geo ? src.geo.clone() : WS_PRIMITIVES[0].make());
+        const mesh = new THREE.Mesh(geo, makeWorkshopMaterial(src.color, src.matType, src.tex || null));
+        let gid = null;
+        if (src.groupId != null && groupMap) {
+          if (!groupMap.has(src.groupId)) groupMap.set(src.groupId, wsNextGroupId++);
+          gid = groupMap.get(src.groupId);
+        }
+        const np = {
+          id,
+          primId: src.primId || 'cube',
+          name: `${(src.name || '零件').split('#')[0]}#${id}`,
+          mesh,
+          color: src.color,
+          matType: src.matType,
+          tex: src.tex || null,
+          pos: [clamp(src.pos[0] + (dx || 0), -0.85, 0.85), src.pos[1], src.pos[2]],
+          rot: src.rot.slice(),
+          scl: src.scl.slice(),
+          groupId: gid
+        };
+        mesh.userData.wsPartId = id;
+        applyPartTransform(np);
+        wsWorkGroup.add(mesh);
+        wsParts.push(np);
+        return np;
+      }
+      function copySelectedWsParts() {
+        const sel = getSelParts();
+        if (sel.length === 0) return;
+        wsClipboard = sel.map((p) => ({
+          primId: p.primId || 'cube',
+          name: p.name,
+          geo: p.mesh.geometry.clone(),
+          color: p.color,
+          matType: p.matType,
+          tex: p.tex || null,
+          pos: p.pos.slice(),
+          rot: p.rot.slice(),
+          scl: p.scl.slice(),
+          groupId: p.groupId != null ? p.groupId : null
+        }));
+        if (typeof heroBubble !== 'undefined' && heroBubble) heroBubble.show(`📋 已複製 ${wsClipboard.length} 個零件（Ctrl+V 貼上）`, 1.6);
+      }
+      function pasteWsClipboard() {
+        if (!wsClipboard || wsClipboard.length === 0) {
+          if (typeof heroBubble !== 'undefined' && heroBubble) heroBubble.show('剪貼簿是空的，請先選取零件按 Ctrl+C！', 1.6);
+          return;
+        }
+        const groupMap = new Map();
+        const newIds = [];
+        wsClipboard.forEach((src) => {
+          const np = _cloneWsPartFromData(src, 0.14, groupMap);
+          newIds.push(np.id);
+        });
+        setWsSelection(newIds, newIds[newIds.length - 1]);
+        syncWsUI();
+        if (typeof heroBubble !== 'undefined' && heroBubble) heroBubble.show(`📌 已貼上 ${newIds.length} 個零件`, 1.4);
+      }
+      function duplicateSelectedWsParts() {
+        const sel = getSelParts();
+        if (sel.length === 0) return;
+        const groupMap = new Map();
+        const newIds = [];
+        sel.forEach((p) => {
+          const np = _cloneWsPartFromData(p, 0.16, groupMap);
+          newIds.push(np.id);
+        });
+        setWsSelection(newIds, newIds[newIds.length - 1]);
+        syncWsUI();
+      }
+      function mirrorSelectedWsParts() {
+        const sel = getSelParts();
+        if (sel.length === 0) return;
+        if (sel.length === 1 && Math.abs(sel[0].pos[0]) < 0.03) {
+          sel[0].pos[0] = -0.22;
+          applyPartTransform(sel[0]);
+        }
+        const groupMap = new Map();
+        const newIds = [];
+        sel.forEach((p) => {
+          const id = wsNextPartId++;
+          const mesh = new THREE.Mesh(p.mesh.geometry.clone(), makeWorkshopMaterial(p.color, p.matType, p.tex || null));
+          let gid = null;
+          if (p.groupId != null) {
+            if (!groupMap.has(p.groupId)) groupMap.set(p.groupId, wsNextGroupId++);
+            gid = groupMap.get(p.groupId);
+          }
+          const np = {
+            id,
+            primId: p.primId || 'cube',
+            name: `${p.name.split('#')[0]}#${id}`,
+            mesh,
+            color: p.color,
+            matType: p.matType,
+            tex: p.tex || null,
+            pos: [clamp(-p.pos[0], -0.85, 0.85), p.pos[1], p.pos[2]],
+            rot: [p.rot[0], -p.rot[1], -p.rot[2]],
+            scl: p.scl.slice(),
+            groupId: gid
+          };
+          mesh.userData.wsPartId = id;
+          applyPartTransform(np);
+          wsWorkGroup.add(mesh);
+          wsParts.push(np);
+          newIds.push(id);
+        });
+        setWsSelection(newIds, newIds[newIds.length - 1]);
+        syncWsUI();
+      }
+      function deleteSelectedWsParts() {
+        const sel = getSelParts();
+        if (sel.length === 0) return;
+        const delSet = new Set(sel.map((p) => p.id));
+        sel.forEach((p) => wsWorkGroup.remove(p.mesh));
+        wsParts = wsParts.filter((x) => !delSet.has(x.id));
+        wsSelectedIds.clear();
+        if (wsParts.length > 0) {
+          const last = wsParts[wsParts.length - 1];
+          setWsSelection([last.id], last.id);
+        } else {
+          wsSelectedId = null;
+        }
+        syncWsUI();
+      }
 
       // ---- Interactive All-in-One 3D Transform Gizmo (Translate Arrows + Mid-Shaft Scale Cubes + Outer Rotate Rings) ----
       let wsGizmoMode = 'all'; // 'all' | 'move' | 'rotate' | 'scale'
@@ -20056,21 +20292,33 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (wsSelBox && wsSelBox.parent) wsSelBox.parent.remove(wsSelBox);
         wsSelBox = null;
         if (wsGizmoGroup) wsGizmoGroup.visible = false;
-        const p = getSelPart();
-        if (!p || !wsWorkGroup) {
+        const sel = getSelParts();
+        if (sel.length === 0 || !wsWorkGroup) {
           if (wsGizmoGroup) wsGizmoGroup.visible = false;
           return;
         }
-        wsSelBox = new THREE.BoxHelper(p.mesh, 0x38bdf8);
+        wsSelBox = new THREE.Group();
+        sel.forEach((part) => {
+          const col = (part.id === wsSelectedId) ? 0x38bdf8 : 0xfbbf24;
+          const bh = new THREE.BoxHelper(part.mesh, col);
+          wsSelBox.add(bh);
+        });
         wsWorkGroup.add(wsSelBox);
         if (wsGizmoGroup) {
           wsGizmoGroup.visible = true;
-          wsGizmoGroup.position.copy(p.mesh.position);
+          wsGizmoGroup.position.copy(getSelPivot());
+          if (wsGizmoMove) wsGizmoMove.quaternion.identity();
+          if (wsGizmoRotate) wsGizmoRotate.quaternion.identity();
+          if (wsGizmoScale) {
+            if (sel.length === 1) wsGizmoScale.quaternion.copy(sel[0].mesh.quaternion);
+            else wsGizmoScale.quaternion.identity();
+          }
           syncGizmoVisibility();
         }
       }
 
       function syncWsUI() {
+        const sel = getSelParts();
         const listEl = wsPanel.querySelector('#ws-parts-list');
         listEl.innerHTML = '';
         if (wsParts.length === 0) {
@@ -20078,11 +20326,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } else {
           wsParts.forEach((p) => {
             const btn = document.createElement('button');
-            btn.className = 'ws-part-chip' + (p.id === wsSelectedId ? ' is-sel' : '');
+            btn.className = 'ws-part-chip' + (wsSelectedIds.has(p.id) ? ' is-sel' : '');
             const cp = classifyWorkshopPart(p);
-            btn.textContent = cp ? `${cp.icon} ${p.name}` : p.name;
-            if (cp) btn.title = `已識別為：${cp.label}`;
-            btn.onclick = () => { wsSelectedId = p.id; syncWsUI(); };
+            const gTag = p.groupId != null ? `[G${p.groupId}] ` : '';
+            btn.textContent = gTag + (cp ? `${cp.icon} ${p.name}` : p.name);
+            btn.title = (cp ? `已識別為：${cp.label} · ` : '') + '點選編輯 / Shift+點擊多選';
+            btn.onclick = (e) => selectWsPart(p.id, !!(e && e.shiftKey));
             listEl.appendChild(btn);
           });
         }
@@ -20132,8 +20381,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         p.mesh.position.set(p.pos[0], p.pos[1], p.pos[2]);
         p.mesh.rotation.set(p.rot[0] * Math.PI / 180, p.rot[1] * Math.PI / 180, p.rot[2] * Math.PI / 180);
         p.mesh.scale.set(p.scl[0], p.scl[1], p.scl[2]);
-        if (wsSelBox) wsSelBox.update();
-        if (wsGizmoGroup && wsSelectedId === p.id) wsGizmoGroup.position.copy(p.mesh.position);
+        if (wsSelBox && wsSelBox.children) {
+          wsSelBox.children.forEach((bh) => { if (bh && typeof bh.update === 'function') bh.update(); });
+        }
+        if (wsGizmoGroup && wsSelectedIds.has(p.id)) {
+          wsGizmoGroup.position.copy(getSelPivot());
+          if (wsGizmoScale) {
+            if (wsSelectedIds.size === 1) wsGizmoScale.quaternion.copy(p.mesh.quaternion);
+            else wsGizmoScale.quaternion.identity();
+          }
+        }
       }
 
       function addPrimitiveToWorkshop(prim) {
@@ -20152,13 +20409,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           matType,
           pos: [wsParts.length === 0 ? 0 : offset, 0.24, 0],
           rot: [0, 0, 0],
-          scl: [1, 1, 1]
+          scl: [1, 1, 1],
+          groupId: null
         };
         mesh.userData.wsPartId = id;
         applyPartTransform(part);
         wsWorkGroup.add(mesh);
         wsParts.push(part);
-        wsSelectedId = id;
+        setWsSelection([id], id);
         syncWsUI();
       }
 
@@ -20201,7 +20459,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           applyPartTransform(part);
           wsWorkGroup.add(mesh);
           wsParts.push(part);
-          wsSelectedId = id;
+          setWsSelection([id], id);
           syncWsUI();
         } catch (err) {
           heroBubble.show('布林運算失敗，請微調位置再試！', 1.8);
@@ -20503,53 +20761,92 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return true;
       }
 
-      // Bind Workshop UI controls
+      // Bind Workshop UI controls (supports single & Shift multi-selection / groups!)
       [['ws-px', 'pos', 0], ['ws-py', 'pos', 1], ['ws-pz', 'pos', 2],
        ['ws-rx', 'rot', 0], ['ws-ry', 'rot', 1], ['ws-rz', 'rot', 2],
        ['ws-sx', 'scl', 0], ['ws-sy', 'scl', 1], ['ws-sz', 'scl', 2]].forEach(([id, prop, idx]) => {
         wsPanel.querySelector('#' + id).addEventListener('input', (e) => {
-          const p = getSelPart(); if (!p) return;
-          p[prop][idx] = parseFloat(e.target.value);
-          applyPartTransform(p);
+          const p = getSelPart();
+          const sel = getSelParts();
+          if (!p || sel.length === 0) return;
+          const nextVal = parseFloat(e.target.value);
+          const delta = nextVal - p[prop][idx];
+          const lim = prop === 'pos' ? (idx === 1 ? [0.02, 1.15] : (idx === 0 ? [-0.85, 0.85] : [-0.55, 0.55]))
+            : (prop === 'scl' ? [0.2, 2.4] : [-180, 180]);
+          sel.forEach((part) => {
+            if (part.id === p.id) {
+              part[prop][idx] = nextVal;
+            } else if (prop === 'rot') {
+              let a = (((part[prop][idx] + delta + 180) % 360) + 360) % 360 - 180;
+              part[prop][idx] = Math.round(a);
+            } else {
+              part[prop][idx] = clamp(part[prop][idx] + delta, lim[0], lim[1]);
+            }
+            applyPartTransform(part);
+          });
           const vl = wsPanel.querySelector('#' + id + '-v');
           if (vl) vl.textContent = prop === 'rot' ? Math.round(p[prop][idx]) + '°' : p[prop][idx].toFixed(2);
           updateWsRecognitionUI();
         });
       });
-      wsPanel.querySelector('#ws-pos-reset').onclick = () => { const p = getSelPart(); if (!p) return; p.pos = [0, 0.24, 0]; applyPartTransform(p); syncWsUI(); };
-      wsPanel.querySelector('#ws-rot-reset').onclick = () => { const p = getSelPart(); if (!p) return; p.rot = [0, 0, 0]; applyPartTransform(p); syncWsUI(); };
-      wsPanel.querySelector('#ws-scl-reset').onclick = () => { const p = getSelPart(); if (!p) return; p.scl = [1, 1, 1]; applyPartTransform(p); syncWsUI(); };
+      wsPanel.querySelector('#ws-pos-reset').onclick = () => {
+        const sel = getSelParts(); if (sel.length === 0) return;
+        const piv = getSelPivot();
+        sel.forEach((part) => {
+          part.pos = [clamp(part.pos[0] - piv.x, -0.85, 0.85), clamp(part.pos[1] - piv.y + 0.24, 0.02, 1.15), clamp(part.pos[2] - piv.z, -0.55, 0.55)];
+          applyPartTransform(part);
+        });
+        syncWsUI();
+      };
+      wsPanel.querySelector('#ws-rot-reset').onclick = () => {
+        const sel = getSelParts(); if (sel.length === 0) return;
+        sel.forEach((part) => { part.rot = [0, 0, 0]; applyPartTransform(part); });
+        syncWsUI();
+      };
+      wsPanel.querySelector('#ws-scl-reset').onclick = () => {
+        const sel = getSelParts(); if (sel.length === 0) return;
+        sel.forEach((part) => { part.scl = [1, 1, 1]; applyPartTransform(part); });
+        syncWsUI();
+      };
       wsPanel.querySelectorAll('.ws-swatch').forEach((sw) => {
         sw.onclick = () => {
-          const p = getSelPart(); if (!p) return;
-          p.color = sw.dataset.col;
-          p.mesh.material = makeWorkshopMaterial(p.color, p.matType, p.tex || null);
+          const sel = getSelParts(); if (sel.length === 0) return;
+          sel.forEach((part) => {
+            part.color = sw.dataset.col;
+            part.mesh.material = makeWorkshopMaterial(part.color, part.matType, part.tex || null);
+          });
           syncWsUI();
         };
       });
       wsPanel.querySelector('#ws-color-pick').addEventListener('input', (e) => {
-        const p = getSelPart(); if (!p) return;
-        p.color = e.target.value;
-        p.mesh.material = makeWorkshopMaterial(p.color, p.matType, p.tex || null);
+        const sel = getSelParts(); if (sel.length === 0) return;
+        sel.forEach((part) => {
+          part.color = e.target.value;
+          part.mesh.material = makeWorkshopMaterial(part.color, part.matType, part.tex || null);
+        });
         syncWsUI();
       });
       wsPanel.querySelectorAll('#ws-mat-btns .ws-btn').forEach((mb) => {
         mb.onclick = () => {
-          const p = getSelPart(); if (!p) return;
-          p.matType = mb.dataset.mat;
-          p.mesh.material = makeWorkshopMaterial(p.color, p.matType, p.tex || null);
+          const sel = getSelParts(); if (sel.length === 0) return;
+          sel.forEach((part) => {
+            part.matType = mb.dataset.mat;
+            part.mesh.material = makeWorkshopMaterial(part.color, part.matType, part.tex || null);
+          });
           syncWsUI();
         };
       });
       function applyWorkshopTexture(tex) {
-        const p = getSelPart(); if (!p) return;
+        const sel = getSelParts(); if (sel.length === 0) return;
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
         tex.encoding = THREE.sRGBEncoding;
         tex.needsUpdate = true;
-        ensureBoxUVs(p.mesh.geometry);
-        p.tex = tex;
-        p.mesh.material = makeWorkshopMaterial(p.color, p.matType, p.tex);
+        sel.forEach((part) => {
+          ensureBoxUVs(part.mesh.geometry);
+          part.tex = tex;
+          part.mesh.material = makeWorkshopMaterial(part.color, part.matType, part.tex);
+        });
         syncWsUI();
       }
       wsPanel.querySelector('#ws-tex-file').addEventListener('change', (e) => {
@@ -20580,9 +20877,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         );
       };
       wsPanel.querySelector('#ws-tex-clear').onclick = () => {
-        const p = getSelPart(); if (!p) return;
-        p.tex = null;
-        p.mesh.material = makeWorkshopMaterial(p.color, p.matType, null);
+        const sel = getSelParts(); if (sel.length === 0) return;
+        sel.forEach((part) => {
+          part.tex = null;
+          part.mesh.material = makeWorkshopMaterial(part.color, part.matType, null);
+        });
         wsPanel.querySelector('#ws-tex-url').value = '';
         syncWsUI();
       };
@@ -20590,69 +20889,39 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         b.onclick = () => setWsGizmoMode(b.dataset.gmode);
       });
       wsPanel.querySelector('#ws-snap-ground').onclick = () => {
-        const p = getSelPart(); if (!p) return;
-        p.mesh.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(p.mesh);
+        const sel = getSelParts(); if (sel.length === 0) return;
+        wsWorkGroup.updateMatrixWorld(true);
         const inv = wsWorkGroup.matrixWorld.clone().invert();
-        const minLocal = box.min.clone().applyMatrix4(inv);
-        const maxLocal = box.max.clone().applyMatrix4(inv);
-        const minY = Math.min(minLocal.y, maxLocal.y);
-        p.pos[1] = clamp(p.pos[1] - minY, 0.02, 1.15);
-        applyPartTransform(p);
-        syncWsUI();
-      };
-      wsPanel.querySelector('#ws-dup-btn').onclick = () => {
-        const p = getSelPart(); if (!p) return;
-        const id = wsNextPartId++;
-        const mesh = new THREE.Mesh(p.mesh.geometry.clone(), makeWorkshopMaterial(p.color, p.matType, p.tex || null));
-        const np = { id, primId: p.primId || 'cube', name: `${p.name.split('#')[0]}#${id}`, mesh, color: p.color, matType: p.matType, tex: p.tex || null, pos: [clamp(p.pos[0] + 0.16, -0.85, 0.85), p.pos[1], p.pos[2]], rot: p.rot.slice(), scl: p.scl.slice() };
-        mesh.userData.wsPartId = id;
-        applyPartTransform(np);
-        wsWorkGroup.add(mesh);
-        wsParts.push(np);
-        wsSelectedId = id;
-        syncWsUI();
-      };
-      const wsMirrorBtn = wsPanel.querySelector('#ws-mirror-btn');
-      if (wsMirrorBtn) {
-        wsMirrorBtn.onclick = () => {
-          const p = getSelPart(); if (!p) return;
-          if (Math.abs(p.pos[0]) < 0.03) {
-            p.pos[0] = -0.22;
-            applyPartTransform(p);
+        let minY = Infinity;
+        sel.forEach((part) => {
+          part.mesh.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(part.mesh);
+          // Transform all 8 corners of the world bbox into wsWorkGroup local space
+          const xs = [box.min.x, box.max.x], ys = [box.min.y, box.max.y], zs = [box.min.z, box.max.z];
+          for (let ix = 0; ix < 2; ix++) for (let iy = 0; iy < 2; iy++) for (let iz = 0; iz < 2; iz++) {
+            const v = new THREE.Vector3(xs[ix], ys[iy], zs[iz]).applyMatrix4(inv);
+            if (v.y < minY) minY = v.y;
           }
-          const id = wsNextPartId++;
-          const mesh = new THREE.Mesh(p.mesh.geometry.clone(), makeWorkshopMaterial(p.color, p.matType, p.tex || null));
-          const np = {
-            id,
-            primId: p.primId || 'cube',
-            name: `${p.name.split('#')[0]}#${id}`,
-            mesh,
-            color: p.color,
-            matType: p.matType,
-            tex: p.tex || null,
-            pos: [clamp(-p.pos[0], -0.85, 0.85), p.pos[1], p.pos[2]],
-            rot: [p.rot[0], -p.rot[1], -p.rot[2]],
-            scl: p.scl.slice()
-          };
-          mesh.userData.wsPartId = id;
-          applyPartTransform(np);
-          wsWorkGroup.add(mesh);
-          wsParts.push(np);
-          wsSelectedId = id;
-          syncWsUI();
-        };
-      }
-      wsPanel.querySelector('#ws-del-btn').onclick = () => {
-        const p = getSelPart(); if (!p) return;
-        wsWorkGroup.remove(p.mesh);
-        wsParts = wsParts.filter((x) => x.id !== p.id);
-        wsSelectedId = wsParts.length ? wsParts[wsParts.length - 1].id : null;
+        });
+        if (isFinite(minY)) {
+          sel.forEach((part) => {
+            part.pos[1] = clamp(part.pos[1] - minY, 0.02, 1.15);
+            applyPartTransform(part);
+          });
+        }
         syncWsUI();
       };
+      const wsGroupBtn = wsPanel.querySelector('#ws-group-btn');
+      if (wsGroupBtn) wsGroupBtn.onclick = () => groupSelectedWsParts();
+      const wsUngroupBtn = wsPanel.querySelector('#ws-ungroup-btn');
+      if (wsUngroupBtn) wsUngroupBtn.onclick = () => ungroupSelectedWsParts();
+      wsPanel.querySelector('#ws-dup-btn').onclick = () => duplicateSelectedWsParts();
+      const wsMirrorBtn = wsPanel.querySelector('#ws-mirror-btn');
+      if (wsMirrorBtn) wsMirrorBtn.onclick = () => mirrorSelectedWsParts();
+      wsPanel.querySelector('#ws-del-btn').onclick = () => deleteSelectedWsParts();
       wsPanel.querySelector('#ws-clear-btn').onclick = () => {
         wsParts.forEach((p) => wsWorkGroup.remove(p.mesh));
-        wsParts = []; wsSelectedId = null; syncWsUI();
+        wsParts = []; wsSelectedId = null; wsSelectedIds.clear(); syncWsUI();
       };
       wsPanel.querySelector('#ws-csg-union').onclick = () => runWorkshopBoolean('union');
       wsPanel.querySelector('#ws-csg-sub').onclick = () => runWorkshopBoolean('subtract');
@@ -21474,10 +21743,31 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       // Click white polygons on the shelf or parts on the tabletop + drag to orbit workbench camera
       const wsRay = new THREE.Raycaster();
       const wsTap = { x: 0, y: 0, t: 0, moved: false };
-      function getActiveGizmoHits(e) {
-        if (!wsGizmoGroup || !wsGizmoGroup.visible) return [];
+      const _wsTmpEul = new THREE.Euler(0, 0, 0, 'XYZ');
+      function wsSetRayFromEvent(e) {
         const rect = oceanCanvas.getBoundingClientRect();
         wsRay.setFromCamera({ x: ((e.clientX - rect.left) / rect.width) * 2 - 1, y: -((e.clientY - rect.top) / rect.height) * 2 + 1 }, planetCamera);
+        return rect;
+      }
+      function wsRayAxisParam(ray, originW, axisW) {
+        const w0 = originW.clone().sub(ray.origin);
+        const b = axisW.dot(ray.direction);
+        const d = axisW.dot(w0);
+        const e = ray.direction.dot(w0);
+        const denom = 1 - b * b;
+        if (denom < 0.015) return null;
+        return (b * e - d) / denom;
+      }
+      function wsRayPlaneHit(ray, originW, normalW) {
+        const denom = ray.direction.dot(normalW);
+        if (Math.abs(denom) < 0.12) return null;
+        const t = originW.clone().sub(ray.origin).dot(normalW) / denom;
+        if (t < 0) return null;
+        return ray.origin.clone().addScaledVector(ray.direction, t);
+      }
+      function getActiveGizmoHits(e) {
+        if (!wsGizmoGroup || !wsGizmoGroup.visible) return [];
+        wsSetRayFromEvent(e);
         const activeHits = wsGizmoMode === 'all' ? wsGizmoHitMeshes : wsGizmoHitMeshes.filter((m) => m.userData.gizmoMode === wsGizmoMode);
         return wsRay.intersectObjects(activeHits, false);
       }
@@ -21486,34 +21776,79 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!workshopOpen) return;
         wsTap.x = e.clientX; wsTap.y = e.clientY; wsTap.t = performance.now(); wsTap.moved = false;
         // Check 3D Gizmo handle click first!
+        const sel = getSelParts();
         const p = getSelPart();
-        if (p && wsGizmoGroup && wsGizmoGroup.visible) {
+        if (p && sel.length > 0 && wsGizmoGroup && wsGizmoGroup.visible) {
           const gHits = getActiveGizmoHits(e);
           if (gHits.length > 0) {
             const hd = gHits[0].object.userData;
-            const rect = oceanCanvas.getBoundingClientRect();
+            const rect = wsSetRayFromEvent(e);
             wsWorkGroup.updateMatrixWorld(true);
-            const originW = p.mesh.position.clone().applyMatrix4(wsWorkGroup.matrixWorld);
+            const pivot = getSelPivot();
+            const originW = pivot.clone().applyMatrix4(wsWorkGroup.matrixWorld);
             const p0 = originW.clone().project(planetCamera);
             const sx0 = rect.left + (p0.x * 0.5 + 0.5) * rect.width;
             const sy0 = rect.top + (-p0.y * 0.5 + 0.5) * rect.height;
 
-            const axisLocal = hd.gizmoAxis === 'x' ? new THREE.Vector3(1, 0, 0) : (hd.gizmoAxis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1));
-            const tipW = p.mesh.position.clone().addScaledVector(axisLocal, 0.5).applyMatrix4(wsWorkGroup.matrixWorld);
-            const p1 = tipW.clone().project(planetCamera);
+            // Axis in wsWorkGroup local space:
+            // - Move & Rotate use workbench (wsWorkGroup) X/Y/Z axes
+            // - Scale (single part) uses the part's OWN local rotated X/Y/Z axes so handles match scaling 100%!
+            const baseAxis = hd.gizmoAxis === 'x' ? new THREE.Vector3(1, 0, 0) : (hd.gizmoAxis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1));
+            const axisLocal = baseAxis.clone();
+            if (hd.gizmoMode === 'scale' && hd.gizmoAxis !== 'xyz' && sel.length === 1) {
+              axisLocal.applyQuaternion(sel[0].mesh.quaternion).normalize();
+            }
+            const tipW = pivot.clone().addScaledVector(axisLocal, 1.0).applyMatrix4(wsWorkGroup.matrixWorld);
+            const axisVecW = tipW.clone().sub(originW);
+            const axisWorldScale = Math.max(0.001, axisVecW.length());
+            const axisW = axisVecW.clone().divideScalar(axisWorldScale);
+
+            const tipHalfW = pivot.clone().addScaledVector(axisLocal, 0.5).applyMatrix4(wsWorkGroup.matrixWorld);
+            const p1 = tipHalfW.clone().project(planetCamera);
             const sx1 = rect.left + (p1.x * 0.5 + 0.5) * rect.width;
             const sy1 = rect.top + (-p1.y * 0.5 + 0.5) * rect.height;
             const dx = sx1 - sx0, dy = sy1 - sy0;
-            const len = Math.max(8, Math.hypot(dx, dy));
+            const len = Math.max(12, Math.hypot(dx, dy));
 
-            // Sign for rotation direction based on camera view vs world axis
-            const axisW = tipW.clone().sub(originW).normalize();
+            // 3D ray-axis start param (for Move & Scale)
+            const startAxisT = hd.gizmoAxis !== 'xyz' ? wsRayAxisParam(wsRay.ray, originW, axisW) : null;
+
+            // 3D ring-plane basis (for Rotate)
+            let rotPlaneU = null, rotPlaneV = null;
+            if (hd.gizmoMode === 'rotate') {
+              const hit0 = wsRayPlaneHit(wsRay.ray, originW, axisW);
+              if (hit0) {
+                const v0 = hit0.sub(originW);
+                if (v0.lengthSq() > 1e-6) {
+                  rotPlaneU = v0.normalize();
+                  rotPlaneV = axisW.clone().cross(rotPlaneU).normalize();
+                }
+              }
+            }
             const camToObj = originW.clone().sub(planetCamera.position).normalize();
             const rotSign = axisW.dot(camToObj) >= 0 ? 1 : -1;
+
+            const items = sel.map((part) => ({
+              part,
+              startPos: part.pos.slice(),
+              startPosVec: new THREE.Vector3(part.pos[0], part.pos[1], part.pos[2]),
+              startRot: part.rot.slice(),
+              startQuat: part.mesh.quaternion.clone(),
+              startScl: part.scl.slice()
+            }));
 
             hd.gizmoMat.color.setHex(0xffffff);
             wsGizmoDrag = {
               part: p,
+              items,
+              pivot,
+              originW,
+              axisLocal,
+              axisW,
+              axisWorldScale,
+              startAxisT,
+              rotPlaneU,
+              rotPlaneV,
               mode: hd.gizmoMode,
               axis: hd.gizmoAxis,
               mat: hd.gizmoMat,
@@ -21525,10 +21860,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               uy: dy / len,
               pxPerUnit: len * 2,
               startAng: Math.atan2(e.clientY - sy0, e.clientX - sx0),
-              rotSign,
-              startPos: p.pos.slice(),
-              startRot: p.rot.slice(),
-              startScl: p.scl.slice()
+              rotSign
             };
             wsTap.moved = true;
             return;
@@ -21543,31 +21875,99 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const g = wsGizmoDrag;
           const p = g.part;
           const ai = g.axis === 'x' ? 0 : (g.axis === 'y' ? 1 : 2);
+          wsSetRayFromEvent(e);
+
           if (g.mode === 'move') {
-            const projPx = (e.clientX - g.startX) * g.ux + (e.clientY - g.startY) * g.uy;
-            const delta = projPx / Math.max(40, g.pxPerUnit);
-            const lim = ai === 1 ? [0.02, 1.15] : (ai === 0 ? [-0.85, 0.85] : [-0.55, 0.55]);
-            p.pos[ai] = clamp(g.startPos[ai] + delta, lim[0], lim[1]);
-          } else if (g.mode === 'scale') {
-            if (g.axis === 'xyz') {
-              const delta = ((e.clientX - g.startX) - (e.clientY - g.startY)) * 0.0075;
-              for (let k = 0; k < 3; k++) p.scl[k] = clamp(g.startScl[k] + delta, 0.2, 2.4);
+            let delta = 0;
+            const curT = g.startAxisT != null ? wsRayAxisParam(wsRay.ray, g.originW, g.axisW) : null;
+            if (curT != null) {
+              delta = (curT - g.startAxisT) / g.axisWorldScale;
             } else {
               const projPx = (e.clientX - g.startX) * g.ux + (e.clientY - g.startY) * g.uy;
-              const delta = projPx / Math.max(48, g.pxPerUnit * 0.9);
-              p.scl[ai] = clamp(g.startScl[ai] + delta, 0.2, 2.4);
+              delta = projPx / Math.max(40, g.pxPerUnit);
+            }
+            const lim = ai === 1 ? [0.02, 1.15] : (ai === 0 ? [-0.85, 0.85] : [-0.55, 0.55]);
+            g.items.forEach((it) => {
+              it.part.pos[ai] = clamp(it.startPos[ai] + delta, lim[0], lim[1]);
+              applyPartTransform(it.part);
+            });
+          } else if (g.mode === 'scale') {
+            if (g.axis === 'xyz') {
+              const factor = clamp(1 + ((e.clientX - g.startX) - (e.clientY - g.startY)) * 0.006, 0.15, 4.0);
+              g.items.forEach((it) => {
+                for (let k = 0; k < 3; k++) {
+                  it.part.scl[k] = clamp(it.startScl[k] * factor, 0.2, 2.4);
+                }
+                if (g.items.length > 1) {
+                  it.part.pos[0] = clamp(g.pivot.x + (it.startPos[0] - g.pivot.x) * factor, -0.85, 0.85);
+                  it.part.pos[1] = clamp(g.pivot.y + (it.startPos[1] - g.pivot.y) * factor, 0.02, 1.15);
+                  it.part.pos[2] = clamp(g.pivot.z + (it.startPos[2] - g.pivot.z) * factor, -0.55, 0.55);
+                }
+                applyPartTransform(it.part);
+              });
+            } else {
+              let delta = 0;
+              const curT = g.startAxisT != null ? wsRayAxisParam(wsRay.ray, g.originW, g.axisW) : null;
+              if (curT != null) {
+                delta = (curT - g.startAxisT) / g.axisWorldScale;
+              } else {
+                const projPx = (e.clientX - g.startX) * g.ux + (e.clientY - g.startY) * g.uy;
+                delta = projPx / Math.max(48, g.pxPerUnit);
+              }
+              // Bidirectional 1:1 scaling along the handle's exact axis (+outward = enlarge, -inward = shrink)
+              const sclDelta = delta * 2.1;
+              if (g.items.length === 1) {
+                const it = g.items[0];
+                it.part.scl[ai] = clamp(it.startScl[ai] + sclDelta, 0.2, 2.4);
+                applyPartTransform(it.part);
+              } else {
+                const factor = clamp(1 + sclDelta, 0.25, 3.0);
+                const lim = ai === 1 ? [0.02, 1.15] : (ai === 0 ? [-0.85, 0.85] : [-0.55, 0.55]);
+                const pivCoord = ai === 0 ? g.pivot.x : (ai === 1 ? g.pivot.y : g.pivot.z);
+                g.items.forEach((it) => {
+                  it.part.scl[ai] = clamp(it.startScl[ai] * factor, 0.2, 2.4);
+                  it.part.pos[ai] = clamp(pivCoord + (it.startPos[ai] - pivCoord) * factor, lim[0], lim[1]);
+                  applyPartTransform(it.part);
+                });
+              }
             }
           } else if (g.mode === 'rotate') {
-            const ang = Math.atan2(e.clientY - g.sy0, e.clientX - g.sx0);
-            let dAng = ang - g.startAng;
-            if (dAng > Math.PI) dAng -= Math.PI * 2;
-            if (dAng < -Math.PI) dAng += Math.PI * 2;
-            let deg = g.startRot[ai] + (dAng * 180 / Math.PI) * g.rotSign;
-            while (deg > 180) deg -= 360;
-            while (deg < -180) deg += 360;
-            p.rot[ai] = Math.round(deg);
+            let dAng = 0;
+            let usedPlane = false;
+            if (g.rotPlaneU && g.rotPlaneV) {
+              const hit = wsRayPlaneHit(wsRay.ray, g.originW, g.axisW);
+              if (hit) {
+                const v = hit.sub(g.originW);
+                if (v.lengthSq() > 1e-6) {
+                  dAng = Math.atan2(v.dot(g.rotPlaneV), v.dot(g.rotPlaneU));
+                  usedPlane = true;
+                }
+              }
+            }
+            if (!usedPlane) {
+              const ang = Math.atan2(e.clientY - g.sy0, e.clientX - g.sx0);
+              dAng = ang - g.startAng;
+              if (dAng > Math.PI) dAng -= Math.PI * 2;
+              if (dAng < -Math.PI) dAng += Math.PI * 2;
+              dAng *= g.rotSign;
+            }
+            const qDelta = new THREE.Quaternion().setFromAxisAngle(g.axisLocal, dAng);
+            g.items.forEach((it) => {
+              const qNew = qDelta.clone().multiply(it.startQuat);
+              _wsTmpEul.setFromQuaternion(qNew, 'XYZ');
+              it.part.rot[0] = Math.round(_wsTmpEul.x * 180 / Math.PI);
+              it.part.rot[1] = Math.round(_wsTmpEul.y * 180 / Math.PI);
+              it.part.rot[2] = Math.round(_wsTmpEul.z * 180 / Math.PI);
+              if (g.items.length > 1) {
+                const rel = it.startPosVec.clone().sub(g.pivot).applyQuaternion(qDelta).add(g.pivot);
+                it.part.pos[0] = clamp(rel.x, -0.85, 0.85);
+                it.part.pos[1] = clamp(rel.y, 0.02, 1.15);
+                it.part.pos[2] = clamp(rel.z, -0.55, 0.55);
+              }
+              applyPartTransform(it.part);
+            });
           }
-          applyPartTransform(p);
+
           // Live update numeric sliders in panel
           const upd = (id, v, fmt) => {
             const el = wsPanel.querySelector('#' + id), vl = wsPanel.querySelector('#' + id + '-v');
@@ -21606,20 +22006,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         wsOrbit.dragging = false;
         if (wsTap.moved || (planetPinch && planetPinch.active) || performance.now() - wsTap.t > 450) return;
         if (e.target !== oceanCanvas) return;
-        const rect = oceanCanvas.getBoundingClientRect();
-        wsRay.setFromCamera({ x: ((e.clientX - rect.left) / rect.width) * 2 - 1, y: -((e.clientY - rect.top) / rect.height) * 2 + 1 }, planetCamera);
+        wsSetRayFromEvent(e);
         // 1. Check click on White Basic Polygons on the workbench shelf
         const shelfHits = wsRay.intersectObjects(wsShelfMeshes, false);
         if (shelfHits.length > 0 && shelfHits[0].object.userData.wsPrim) {
           addPrimitiveToWorkshop(shelfHits[0].object.userData.wsPrim);
           return;
         }
-        // 2. Check click on an existing part on the tabletop work zone
+        // 2. Check click on an existing part on the tabletop work zone (Shift+Click multi-selects!)
         const partMeshes = wsParts.map((p) => p.mesh);
         const partHits = wsRay.intersectObjects(partMeshes, false);
         if (partHits.length > 0 && partHits[0].object.userData.wsPartId != null) {
-          wsSelectedId = partHits[0].object.userData.wsPartId;
-          syncWsUI();
+          selectWsPart(partHits[0].object.userData.wsPartId, !!e.shiftKey);
         }
       });
       oceanCanvas.addEventListener('wheel', (e) => {
@@ -26830,37 +27228,39 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               if (typeof setWsGizmoMode === 'function') setWsGizmoMode(nextMode);
             }
 
-            // Left Stick + LB/RB -> Move / Rotate / Scale selected part
-            const sel = getSelPart();
-            if (sel) {
+            // Left Stick + LB/RB -> Move / Rotate / Scale selected part(s) or group
+            const selList = getSelParts();
+            if (selList.length > 0) {
               const dy = (btns[5] ? 1 : 0) - (btns[4] ? 1 : 0);
               if (Math.abs(stickLx) > 0.01 || Math.abs(stickLy) > 0.01 || dy !== 0) {
                 const mode = _GP_WS_MODES[_gpWsModeIdx] || 'move';
-                if (mode === 'move') {
-                  sel.pos[0] = clamp(sel.pos[0] + stickLx * 0.65 * dt, -0.85, 0.85);
-                  sel.pos[2] = clamp(sel.pos[2] + stickLy * 0.65 * dt, -0.55, 0.55);
-                  sel.pos[1] = clamp(sel.pos[1] + dy * 0.55 * dt, 0.02, 1.15);
-                } else if (mode === 'rotate') {
-                  const wrapDeg = (v) => (((v + 180) % 360) + 360) % 360 - 180;
-                  sel.rot[1] = wrapDeg(sel.rot[1] + stickLx * 135 * dt);
-                  sel.rot[0] = wrapDeg(sel.rot[0] + stickLy * 135 * dt);
-                  sel.rot[2] = wrapDeg(sel.rot[2] + dy * 135 * dt);
-                } else if (mode === 'scale') {
-                  sel.scl[0] = clamp(sel.scl[0] + stickLx * 0.95 * dt, 0.2, 2.4);
-                  sel.scl[2] = clamp(sel.scl[2] - stickLy * 0.95 * dt, 0.2, 2.4);
-                  sel.scl[1] = clamp(sel.scl[1] + dy * 0.95 * dt, 0.2, 2.4);
-                }
-                applyPartTransform(sel);
+                const wrapDeg = (v) => (((v + 180) % 360) + 360) % 360 - 180;
+                selList.forEach((part) => {
+                  if (mode === 'move') {
+                    part.pos[0] = clamp(part.pos[0] + stickLx * 0.65 * dt, -0.85, 0.85);
+                    part.pos[2] = clamp(part.pos[2] + stickLy * 0.65 * dt, -0.55, 0.55);
+                    part.pos[1] = clamp(part.pos[1] + dy * 0.55 * dt, 0.02, 1.15);
+                  } else if (mode === 'rotate') {
+                    part.rot[1] = wrapDeg(part.rot[1] + stickLx * 135 * dt);
+                    part.rot[0] = wrapDeg(part.rot[0] + stickLy * 135 * dt);
+                    part.rot[2] = wrapDeg(part.rot[2] + dy * 135 * dt);
+                  } else if (mode === 'scale') {
+                    part.scl[0] = clamp(part.scl[0] + stickLx * 0.95 * dt, 0.2, 2.4);
+                    part.scl[2] = clamp(part.scl[2] - stickLy * 0.95 * dt, 0.2, 2.4);
+                    part.scl[1] = clamp(part.scl[1] + dy * 0.95 * dt, 0.2, 2.4);
+                  }
+                  applyPartTransform(part);
+                });
                 syncWsUI();
               }
             }
 
-            // D-Pad Left/Right -> cycle selected part
+            // D-Pad Left/Right -> cycle selected part / group
             if ((justPressed(14) || justPressed(15)) && wsParts.length > 0) {
               const dir = justPressed(15) ? 1 : -1;
               const ci = Math.max(0, wsParts.findIndex((x) => x.id === wsSelectedId));
-              wsSelectedId = wsParts[(ci + dir + wsParts.length) % wsParts.length].id;
-              syncWsUI();
+              const nextPart = wsParts[(ci + dir + wsParts.length) % wsParts.length];
+              selectWsPart(nextPart.id, false);
             }
             // D-Pad Up -> add next primitive shape
             if (justPressed(12)) {
