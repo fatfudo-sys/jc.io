@@ -30856,23 +30856,26 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               }
 
               if (hasDecoupled) {
-                // 1) Draw Decoupled RO Head (5-dir, turned left/right on cols 8/9) UNDERNEATH Body on .act Head Anchor
-                ctx5.save();
-                ctx5.translate(0, headDy * sc);
-                if (idleLookSpec.flipH) {
-                  ctx5.translate(fw, 0);
-                  ctx5.scale(-1, 1);
-                }
-                const hfw = Math.round(cur.head5dir.naturalWidth / RO_ACT_ROWS);
-                const hfh = cur.head5dir.naturalHeight;
-                _roDrawSpriteWithPalette(ctx5, cur.head5dir, idleLookSpec.hRow * hfw, 0, hfw, hfh, 0, 0, null, headHex, 'head');
-                ctx5.restore();
-                // 2) Draw Headless RO Body (5x8 walk cycle) ON TOP of Head so jacket collar cleanly wraps the neck!
+                const headInFront = (r <= 1); // 3 front angles toward camera (S, SW, SE): Head in front of Body; Side/Back (W/E, NW/NE, N): Body in front of Head
+                const drawDecoupledHead = () => {
+                  ctx5.save();
+                  ctx5.translate(0, headDy * sc);
+                  if (idleLookSpec.flipH) {
+                    ctx5.translate(fw, 0);
+                    ctx5.scale(-1, 1);
+                  }
+                  const hfw = Math.round(cur.head5dir.naturalWidth / RO_ACT_ROWS);
+                  const hfh = cur.head5dir.naturalHeight;
+                  _roDrawSpriteWithPalette(ctx5, cur.head5dir, idleLookSpec.hRow * hfw, 0, hfw, hfh, 0, 0, null, headHex, 'head');
+                  ctx5.restore();
+                };
+                if (!headInFront) drawDecoupledHead();
                 _roDrawSpriteWithPalette(ctx5, cur.body5x8, bodyCol * fw, r * fh, fw, fh, 0, 0, bodyHex, null, 'body');
                 if (isBack) {
                   ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
                 }
-                // 3) Draw Hair + Upper/Mid/Low Headgear on .act Head Anchor above Head/Body
+                if (headInFront) drawDecoupledHead();
+                // Draw Hair + Upper/Mid/Low Headgear on .act Head Anchor above Head/Body
                 ctx5.save();
                 ctx5.translate(0, headDy * sc);
                 if (idleLookSpec.flipH) {
