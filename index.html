@@ -3973,17 +3973,27 @@
             </div>
           </div>
           <div class="ro-preview-ctrl-row" id="ro-dir-row">
-            <button type="button" class="ro-mini-btn is-active" data-dir="front">前</button>
-            <button type="button" class="ro-mini-btn" data-dir="left">左</button>
-            <button type="button" class="ro-mini-btn" data-dir="right">右</button>
-            <button type="button" class="ro-mini-btn" data-dir="back">後</button>
+            <button type="button" class="ro-mini-btn" data-dir="back_left" title="左後 45°">↖</button>
+            <button type="button" class="ro-mini-btn" data-dir="back" title="背面">⬆</button>
+            <button type="button" class="ro-mini-btn" data-dir="back_right" title="右後 45°">↗</button>
+            <button type="button" class="ro-mini-btn" data-dir="left" title="左側">⬅</button>
+            <button type="button" class="ro-mini-btn" id="ro-autospin-btn" title="8角度自動旋轉展示">⟳</button>
+            <button type="button" class="ro-mini-btn" data-dir="right" title="右側">➡</button>
+            <button type="button" class="ro-mini-btn" data-dir="front_left" title="左前 45°">↙</button>
+            <button type="button" class="ro-mini-btn is-active" data-dir="front" title="正面">⬇</button>
+            <button type="button" class="ro-mini-btn" data-dir="front_right" title="右前 45°">↘</button>
           </div>
           <div class="ro-preview-ctrl-row" id="ro-pose-row">
             <button type="button" class="ro-mini-btn is-active" data-pose="idle">待機</button>
             <button type="button" class="ro-mini-btn" data-pose="walk">走路</button>
             <button type="button" class="ro-mini-btn" data-pose="sit">坐下</button>
+            <button type="button" class="ro-mini-btn" data-pose="attack">攻擊</button>
             <button type="button" class="ro-mini-btn" data-pose="cast">詠唱</button>
             <button type="button" class="ro-mini-btn" data-pose="cheer">歡呼</button>
+            <button type="button" class="ro-mini-btn" data-pose="dead">裝死</button>
+          </div>
+          <div class="ro-preview-ctrl-row">
+            <button type="button" class="ro-mini-btn is-active" id="ro-qstyle-btn" style="width:100%;">✨ RO Q版像素畫風：開啟</button>
           </div>
           <div class="ro-job-stat-box" id="ro-job-stat-box">選擇職業查看被動與 4 格技能</div>
         </div>
@@ -29735,7 +29745,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         },
         // Backward-compatible 4-skill mappings for the 5 original life outfits
         student: {
-          title: '中學生', passive: '青春活力 · 召喚 3 位好友助陣', hpMult: 1, spMult: 1, spdMult: 1.05, dr: 0,
+          title: '中學生', palette: ['#f8fafc', '#1e3a8a', '#dc2626', '#334155'], defaultWeapon: 'none',
+          passive: '青春活力 · 召喚 3 位好友助陣', hpMult: 1, spMult: 1, spdMult: 1.05, dr: 0,
           skills: [
             { id: 'orig_p', ico: '📢', name: '聲波罵', sp: 0, cd: 0.45, desc: '聲波擊退與緩速' },
             { id: 'orig_s', ico: '👥', name: '叫朋友', sp: 0, cd: 5.0, desc: '指揮 3 位同學 3 連擊' },
@@ -29744,7 +29755,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ]
         },
         design: {
-          title: '設計學生', passive: '星夜靈感 · 月夜螢火蟲視界', hpMult: 1, spMult: 1.2, spdMult: 1, dr: 0,
+          title: '設計學生', palette: ['#334155', '#f59e0b', '#38bdf8', '#0f172a'], defaultWeapon: 'design_stylus',
+          passive: '星夜靈感 · 月夜螢火蟲視界', hpMult: 1, spMult: 1.2, spdMult: 1, dr: 0,
           skills: [
             { id: 'orig_p', ico: '✏️', name: '射出筆', sp: 0, cd: 0.4, desc: '射出鉛筆遠距攻擊' },
             { id: 'orig_s', ico: '🎨', name: '彩墨噴', sp: 0, cd: 5.0, desc: '彩色油墨使怪失明 3s' },
@@ -29753,7 +29765,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ]
         },
         graduate: {
-          title: '畢業生', passive: '聖光祝福 · 團體治療專家', hpMult: 1.05, spMult: 1.2, spdMult: 1, dr: 0,
+          title: '畢業生', palette: ['#1e293b', '#facc15', '#38bdf8', '#0f172a'], defaultWeapon: 'scale_ruler',
+          passive: '聖光祝福 · 團體治療專家', hpMult: 1.05, spMult: 1.2, spdMult: 1, dr: 0,
           skills: [
             { id: 'orig_p', ico: '🌪️', name: '魔法風', sp: 0, cd: 0.45, desc: '圍繞身邊魔法風圈' },
             { id: 'orig_s', ico: '💚', name: '聖光治', sp: 0, cd: 5.0, desc: '範圍聖光回復 +30 HP' },
@@ -29762,7 +29775,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ]
         },
         photographer: {
-          title: '攝影師', passive: '光影捕手 · 閃光定格控制', hpMult: 1, spMult: 1.1, spdMult: 1.06, dr: 0,
+          title: '攝影師', palette: ['#1f2937', '#94a3b8', '#f59e0b', '#0f172a'], defaultWeapon: 'medium_cam',
+          passive: '光影捕手 · 閃光定格控制', hpMult: 1, spMult: 1.1, spdMult: 1.06, dr: 0,
           skills: [
             { id: 'orig_p', ico: '📸', name: '定格', sp: 0, cd: 0.55, desc: '快門凍結怪物 2 秒' },
             { id: 'orig_s', ico: '⚡', name: '大閃光', sp: 0, cd: 5.0, desc: '大範圍高傷閃光 + 失明' },
@@ -29781,7 +29795,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ]
         },
         warrior: {
-          title: '戰士', passive: '防塔守護者 · 連擊劍氣', hpMult: 1.2, spMult: 1, spdMult: 1.02, dr: 0.1,
+          title: '戰士', palette: ['#991b1b', '#e2e8f0', '#facc15', '#1e293b'], defaultWeapon: 'greatsword',
+          passive: '防塔守護者 · 連擊劍氣', hpMult: 1.2, spMult: 1, spdMult: 1.02, dr: 0.1,
           skills: [
             { id: 'orig_p', ico: '⚔️', name: '揮劍氣', sp: 0, cd: 0.28, desc: '揮劍／連按發射劍氣' },
             { id: 'orig_s', ico: '🛡️', name: '防禦光', sp: 0, cd: 5.0, desc: '展開防禦聖光護罩' },
@@ -29987,7 +30002,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         gender: 'male',
         mount: 'none',
         subJobs: {},
-        stats: { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 }
+        stats: { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 },
+        qStyle: true
       };
       try {
         const savedRo = JSON.parse(localStorage.getItem(RO_STORAGE_KEY) || 'null');
@@ -30226,122 +30242,262 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         ctx.restore();
       }
 
-      function _roDrawProceduralJobBody(ctx, ox, frame, spec) {
+      // ---- Authentic RO Q-Version Multi-Angle Chibi Pixel Art Engine (2x2 pixel grid = 38x49 logical px) ----
+      // Supports 5 canonical angles: 'front', 'front_34', 'side', 'back_34', 'back' (right-facing = mirrored)
+      function _roDrawProceduralJobBody(ctx, ox, frame, spec, angleMode, walkOverride, poseOverride) {
         const dyeObj = RO_CLOTH_DYES.find((d) => d.id === roProfile.dye);
-        const primary = (dyeObj && dyeObj.hex) ? dyeObj.hex : spec.palette[0];
-        const accent = spec.palette[1];
-        const trim = spec.palette[2];
-        const dark = spec.palette[3];
+        const pal = (spec && spec.palette) ? spec.palette : ['#334155', '#e2e8f0', '#facc15', '#1e293b'];
+        const primary = (dyeObj && dyeObj.hex) ? dyeObj.hex : pal[0];
+        const priHi = _roHexTint(primary, 32);
+        const priSh = _roHexTint(primary, -30);
+        const accent = pal[1];
+        const trim = pal[2];
+        const dark = pal[3];
+        const OL = '#3a2528'; // Warm RO espresso outline (never harsh pure black!)
+        const skinHi = '#fff0df', skinMid = '#fcd8ba', skinSh = '#e5b28f';
+        const isFemale = roProfile.gender === 'female';
+
+        // Resolve angle mode from frame if not explicitly passed
+        const ang = angleMode || (frame === 0 ? 'front' : (frame >= 1 && frame <= 5 ? 'back' : 'front_34'));
+        const isBack = ang === 'back' || ang === 'back_34';
+        const isFront = ang === 'front' || ang === 'front_34';
+        const is34 = ang === 'front_34' || ang === 'back_34';
+        const isSide = ang === 'side';
+        const faceShift = isSide ? -5 : (is34 ? -3 : 0);
+
+        const pose = poseOverride || 'idle';
+        const walkStep = walkOverride != null ? (walkOverride % 4) : (frame >= 2 ? ((frame - 2) % 4) : 0);
+        const isWalking = walkOverride != null ? (pose === 'walk') : (frame >= 2);
+        const legSwing = isWalking ? [0, 2, 0, -2][walkStep] : 0;
+        const armSwing = pose === 'attack' ? -5 : (pose === 'cast' ? -4 : (isWalking ? [0, -2, 0, 2][walkStep] : 0));
+        const bob = isWalking ? (walkStep % 2 === 1 ? -2 : 0) : 0;
+
+        // Crisp 2x2 pixel-art dot helper (centered at ox + 38)
         const cx = ox + 38;
-        const isBack = frame >= 1 && frame <= 5;
-        const isSide = frame >= 6;
-        const walkStep = frame >= 2 ? ((frame - 2) % 4) : 0;
-        const legOff = (frame >= 2) ? [0, 3, 0, -3][walkStep] : 0;
-        const bob = (frame >= 2) ? (walkStep % 2 === 1 ? -2 : 0) : 0;
+        const p = (gx, gy, gw, gh, col) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.round(cx + gx * 2), Math.round(gy * 2 + bob), Math.round(gw * 2), Math.round(gh * 2));
+        };
 
-        // Outline helper
-        const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+        // Soft grounded oval shadow (RO floor shadow)
+        ctx.fillStyle = 'rgba(26, 36, 60, 0.22)';
+        ctx.fillRect(cx - 16, 92, 32, 4);
+        ctx.fillRect(cx - 12, 91, 24, 6);
 
-        // Legs & RO boots
-        px(cx - 10, 74 + bob + legOff, 8, 18, dark);
-        px(cx + 2, 74 + bob - legOff, 8, 18, dark);
-        px(cx - 11, 86 + bob + legOff, 10, 7, '#3b2618');
-        px(cx + 1, 86 + bob - legOff, 10, 7, '#3b2618');
+        // ---- 1. Cuffed RO Chibi Boots & Animated Legs ----
+        const lx = isSide ? -2 : -4.5;
+        const rx = isSide ? 0.5 : 1.5;
+        const drawLeg = (x0, swing) => {
+          p(x0 - 0.5, 37 + swing * 0.5, 4, 8, OL);
+          p(x0, 37.5 + swing * 0.5, 3, 4.5, dark);
+          // Boot cuff & boot body with highlight
+          p(x0 - 0.5, 41.5 + swing * 0.5, 4, 1.5, accent);
+          p(x0 - 0.5, 42.5 + swing * 0.5, 4, 3, '#523424');
+          p(x0, 43 + swing * 0.5, 2, 1.5, '#784c35');
+        };
+        if (isSide) {
+          drawLeg(rx, -legSwing); // far leg
+          drawLeg(lx, legSwing);  // near leg
+        } else {
+          drawLeg(lx, legSwing);
+          drawLeg(rx, -legSwing);
+        }
 
-        // Torso / Armor / Robe
-        const bw = isSide ? 22 : 28;
-        px(cx - bw / 2 - 2, 46 + bob, bw + 4, 30, '#0f172a');
-        px(cx - bw / 2, 48 + bob, bw, 26, primary);
-        // Shading
-        px(cx - bw / 2, 48 + bob, 4, 26, _roHexTint(primary, -28));
-        px(cx + bw / 2 - 4, 48 + bob, 4, 26, _roHexTint(primary, 22));
-        // Chest armor / robe trim
-        px(cx - 4, 48 + bob, 8, 24, accent);
-        px(cx - bw / 2, 66 + bob, bw, 4, trim);
-        px(cx - 3, 65 + bob, 6, 6, '#fde047'); // belt buckle
+        // ---- 2. Far Arm (behind torso in 3/4 & side) ----
+        const bw = isSide ? 8 : (is34 ? 10 : 12);
+        const halfW = bw / 2;
+        const drawArm = (ax, ay, swingY) => {
+          p(ax - 0.5, ay + swingY * 0.5, 3.5, 7, OL);
+          p(ax, ay + 0.5 + swingY * 0.5, 2.5, 3.5, priSh);
+          p(ax, ay + 4 + swingY * 0.5, 2.5, 2.5, skinMid);
+        };
+        if (isSide || is34) drawArm(halfW - 1, 26, -armSwing);
 
-        // Shoulder pauldrons
-        px(cx - bw / 2 - 4, 46 + bob, 7, 10, accent);
-        px(cx + bw / 2 - 3, 46 + bob, 7, 10, accent);
-        // Arms
-        px(cx - bw / 2 - 4, 56 + bob - legOff, 6, 13, '#fcd5b5');
-        px(cx + bw / 2 - 2, 56 + bob + legOff, 6, 13, '#fcd5b5');
+        // ---- 3. Tapered RO Chibi Torso / Coat / Armor / Skirt ----
+        // Soft rounded silhouette with espresso outline
+        p(-halfW - 1, 24, bw + 2, 13, OL);
+        p(-halfW - 1.5, 27, bw + 3, 10, OL);
+        // Base fill + 3-tone cel shading
+        p(-halfW, 24.5, bw, 12, primary);
+        p(-halfW - 0.5, 27.5, bw + 1, 9, primary);
+        p(-halfW, 25, 2, 11, priSh);
+        p(halfW - 2, 25, 2, 11, priHi);
 
-        // Chibi Head (RO classic cute proportion)
-        px(cx - 15, 16 + bob, 30, 30, '#1e1b18');
-        px(cx - 13, 18 + bob, 26, 26, '#fde1c5');
-        // Subtle blush & eyes on front/side
+        // Cute flared skirt / tunic hem for female or robe jobs
+        const oid = getCurrentOutfitId();
+        if (isFemale || oid === 'ro_wizard' || oid === 'ro_priest' || oid === 'graduate') {
+          p(-halfW - 1.5, 34, bw + 3, 4.5, OL);
+          p(-halfW - 1, 34.5, bw + 2, 3.5, primary);
+          p(-halfW - 1, 37, bw + 2, 1, trim);
+        }
+
+        // Job-specific costume details (centered with slight 3/4 shift)
+        const tx = isSide ? -2 : (is34 ? -1.5 : 0);
         if (!isBack) {
-          if (isSide) {
-            px(cx - 9, 29 + bob, 4, 6, '#1e293b');
-            px(cx - 8, 30 + bob, 2, 2, '#ffffff');
-            px(cx - 11, 36 + bob, 4, 2, '#fda4af');
-          } else {
-            px(cx - 8, 29 + bob, 4, 6, '#1e293b');
-            px(cx + 4, 29 + bob, 4, 6, '#1e293b');
-            px(cx - 7, 30 + bob, 2, 2, '#ffffff');
-            px(cx + 5, 30 + bob, 2, 2, '#ffffff');
-            px(cx - 11, 36 + bob, 4, 2, '#fda4af');
-            px(cx + 7, 36 + bob, 4, 2, '#fda4af');
+          // Collar / Tie / Stole / Armor emblem
+          p(tx - 2.5, 24.5, 5, 2, accent);
+          p(tx - 1, 26, 2, 7, oid === 'student' ? '#dc2626' : accent);
+          if (oid === 'ro_knight' || oid === 'warrior') {
+            p(tx - 3, 27, 6, 1.5, trim); // cross bar on breastplate
+          } else if (oid === 'ro_wizard' || oid === 'ro_priest') {
+            p(tx - 1, 27.5, 2, 2, '#fde047'); // glowing brooch
+          } else if (oid === 'traveler' || oid === 'photographer') {
+            p(tx - 3.5, 30, 2.5, 2.5, priSh); p(tx + 1.5, 30, 2.5, 2.5, priSh); // safari/studio pockets
           }
         }
-        // Default short job hair cap if user chose 'default'
-        if (roProfile.hair === 'default') {
-          const hc = roProfile.hairColor || '#232733';
-          px(cx - 14, 15 + bob, 28, 12, hc);
-          if (isBack) px(cx - 14, 22 + bob, 28, 22, hc);
-          else {
-            px(cx - 14, 22 + bob, 4, 14, hc);
-            px(cx + 10, 22 + bob, 4, 14, hc);
+        // Waist belt & metallic RO buckle
+        p(-halfW - 0.5, 32.5, bw + 1, 2, trim);
+        if (!isBack) p(tx - 1.5, 32, 3, 2.5, '#fde047');
+
+        // Rounded shoulder caps & front/near arm
+        p(-halfW - 2, 24, 3.5, 4, OL);
+        p(-halfW - 1.5, 24.5, 2.5, 3, accent);
+        if (!isSide) {
+          p(halfW - 1.5, 24, 3.5, 4, OL);
+          p(halfW - 1, 24.5, 2.5, 3, accent);
+        }
+        drawArm(-halfW - 2, 26.5, armSwing);
+        if (!isSide && !is34) drawArm(halfW - 0.5, 26.5, -armSwing);
+
+        // ---- 4. Classic RO Rounded Anime Chibi Head (3-Tone Cel Shaded) ----
+        // Soft rounded outline (no sharp square corners!)
+        p(-7.5, 8.5, 15, 14.5, OL);
+        p(-8.5, 10.5, 17, 10.5, OL);
+        p(-6, 7.5, 12, 16.5, OL);
+        // Warm peach skin fill
+        p(-7, 9.5, 14, 13, skinMid);
+        p(-7.5, 11, 15, 9.5, skinMid);
+        p(-5.5, 8.5, 11, 14.5, skinMid);
+        // Top highlight & jaw shadow
+        p(-5, 9.5, 10, 3, skinHi);
+        p(-5.5, 21, 11, 1.8, skinSh);
+        // Cute pixel ears (visible in front, 3/4, and side)
+        if (!isSide) {
+          p(-8.5, 15, 1.5, 3, skinMid);
+          p(7, 15, 1.5, 3, skinMid);
+        } else {
+          p(2, 15, 2, 3, skinMid);
+        }
+
+        // ---- 5. Expressive RO Anime Eyes, Blush & Smile ----
+        if (isFront || isSide) {
+          const eyeCol = (oid === 'ro_wizard' || oid === 'design') ? '#3b82f6'
+            : (oid === 'ro_hunter' || oid === 'traveler') ? '#15803d'
+            : (oid === 'ro_assassin') ? '#9333ea'
+            : (oid === 'ro_priest' || oid === 'graduate') ? '#0284c7'
+            : '#3b2528';
+          const drawRoEye = (ex, ey) => {
+            p(ex, ey - 0.5, 3, 1, OL); // upper eyelash
+            if (isFemale) p(ex - 0.5, ey - 0.5, 4, 1, OL); // cute winged lash
+            p(ex, ey + 0.5, 3, 3.2, '#ffffff'); // sclera
+            p(ex + 0.4, ey + 0.5, 2.2, 3, eyeCol); // colored iris
+            p(ex + 0.8, ey + 1.2, 1.4, 1.6, '#1a1118'); // pupil
+            p(ex + 0.5, ey + 0.7, 1, 1, '#ffffff'); // crisp anime specular sparkle!
+            p(ex + 1.5, ey + 2.6, 0.8, 0.7, '#bae6fd'); // lower iris shine
+          };
+          if (isSide) {
+            drawRoEye(-5.5, 15);
+            p(-6.5, 18.8, 2.5, 1.2, 'rgba(244, 114, 182, 0.58)');
+          } else {
+            drawRoEye(-5.2 + faceShift * 0.45, 15);
+            drawRoEye(2.2 + faceShift * 0.45, 15);
+            // Rosy RO cheek blush
+            p(-6.5 + faceShift * 0.45, 18.8, 2.4, 1.1, 'rgba(244, 114, 182, 0.55)');
+            p(4.1 + faceShift * 0.45, 18.8, 2.4, 1.1, 'rgba(244, 114, 182, 0.55)');
+            // Cute tiny smile (or happy open smile in cheer!)
+            if (pose === 'cheer') {
+              p(-1 + faceShift * 0.45, 19.8, 2, 1.6, '#e11d48');
+            } else {
+              p(-0.8 + faceShift * 0.45, 20.2, 1.6, 0.8, '#b46958');
+            }
           }
+        }
+
+        // Default lush RO hair cap when hair === 'default'
+        if (roProfile.hair === 'default') {
+          _roDrawHairCore(ctx, ox, frame, ang, 'short', bob);
         }
       }
 
-      function _roDrawHairFrame(ctx, ox, frame) {
-        const hs = roProfile.hair;
+      function _roDrawHairCore(ctx, ox, frame, angleMode, styleId, bobOverride) {
+        const hs = styleId || roProfile.hair;
         if (!hs || hs === 'default') return;
         const hc = roProfile.hairColor || '#232733';
-        const hi = _roHexTint(hc, 34);
-        const sh = _roHexTint(hc, -26);
+        const hi = _roHexTint(hc, 46);
+        const sh = _roHexTint(hc, -32);
+        const OL = '#2d1c22';
         const cx = ox + 38;
-        const isBack = frame >= 1 && frame <= 5;
-        const isSide = frame >= 6;
-        const bob = (frame >= 2) ? ((frame % 2) ? -1 : 0) : 0;
-        const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+        const ang = angleMode || (frame === 0 ? 'front' : (frame >= 1 && frame <= 5 ? 'back' : 'front_34'));
+        const isBack = ang === 'back' || ang === 'back_34';
+        const isSide = ang === 'side';
+        const is34 = ang === 'front_34' || ang === 'back_34';
+        const bob = bobOverride != null ? bobOverride : ((frame >= 2) ? ((frame % 2) ? -2 : 0) : 0);
+        const p = (gx, gy, gw, gh, c) => {
+          ctx.fillStyle = c;
+          ctx.fillRect(Math.round(cx + gx * 2), Math.round(gy * 2 + bob), Math.round(gw * 2), Math.round(gh * 2));
+        };
 
-        // Top crown base
-        px(cx - 15, 13 + bob, 30, 12, hc);
-        px(cx - 11, 15 + bob, 20, 4, hi);
-        if (isBack) px(cx - 15, 22 + bob, 30, 22, hc);
-        else {
-          px(cx - 15, 22 + bob, 5, 13, hc);
-          px(cx + 10, 22 + bob, 5, 13, hc);
+        // Rounded fluffy RO hair crown with outline
+        p(-8.5, 7, 17, 6.5, OL);
+        p(-7, 5.5, 14, 3, OL);
+        p(-7.5, 7.5, 15, 5.5, hc);
+        p(-6.5, 6.5, 13, 3, hc);
+        // Signature RO glossy pixel specular highlight arc!
+        p(-5, 8.2, 4, 1.2, hi);
+        p(1, 8.2, 4, 1.2, hi);
+        p(-2, 7.6, 4, 1, _roHexTint(hc, 62));
+
+        if (isBack) {
+          // Lush back hair covering back of head
+          p(-8.5, 12, 17, 11.5, OL);
+          p(-7.5, 12, 15, 10.5, hc);
+          p(-7.5, 18.5, 15, 4, sh);
+        } else {
+          // Textured RO forehead bangs + ear-framing side locks
+          const shift = isSide ? -2 : (is34 ? -1 : 0);
+          p(-8.5, 11.5, 3, 9, OL); p(-7.8, 11.5, 2.2, 8.5, hc);
+          if (!isSide) { p(5.5, 11.5, 3, 9, OL); p(5.6, 11.5, 2.2, 8.5, hc); }
+          else { p(2.5, 11.5, 6, 11, hc); p(4.5, 16, 4, 6, sh); }
+          // Layered bangs with little V gaps (classic RO anime bangs!)
+          p(-6 + shift, 11, 3.2, 3.6, hc);
+          p(-2 + shift, 11, 3.6, 4.2, hc);
+          p(2.2 + shift, 11, 3.2, 3.5, hc);
+          p(-5 + shift, 13.8, 2, 1, sh);
+          p(-0.8 + shift, 14.3, 2, 1, sh);
         }
+
+        // Style-specific extra hair shapes
         if (hs === 'pony') {
-          px(isSide ? cx + 10 : cx - 5, 18 + bob, 10, 24, sh);
-          px(isSide ? cx + 12 : cx - 3, 20 + bob, 6, 20, hc);
+          const px0 = isSide ? 5.5 : (is34 ? 4 : -2.5);
+          p(px0 - 0.5, 9, 5.5, 13, OL);
+          p(px0, 9.5, 4.5, 12, hc);
+          p(px0 + 0.5, 16, 3.5, 5, sh);
+          p(px0, 9, 4.5, 1.5, '#f43f5e'); // hair tie
         } else if (hs === 'twin') {
-          px(cx - 21, 22 + bob, 7, 26, hc);
-          px(cx + 14, 22 + bob, 7, 26, hc);
-          px(cx - 20, 22 + bob, 5, 3, '#f43f5e');
-          px(cx + 15, 22 + bob, 5, 3, '#f43f5e');
+          p(-11.5, 11.5, 4, 14, OL); p(-11, 12, 3, 13, hc); p(-11, 11.5, 3, 1.5, '#f43f5e');
+          if (!isSide) { p(7.5, 11.5, 4, 14, OL); p(8, 12, 3, 13, hc); p(8, 11.5, 3, 1.5, '#f43f5e'); }
         } else if (hs === 'long' || hs === 'elf') {
-          px(cx - 17, 24 + bob, 6, 30, hc);
-          px(cx + 11, 24 + bob, 6, 30, hc);
-          if (isBack) px(cx - 16, 26 + bob, 32, 32, hc);
-          if (hs === 'elf') { px(cx - 19, 28 + bob, 4, 3, '#fde1c5'); px(cx + 15, 28 + bob, 4, 3, '#fde1c5'); }
+          p(-9.5, 13, 3.5, 16, OL); p(-9, 13, 2.8, 15, hc);
+          if (!isSide) { p(6, 13, 3.5, 16, OL); p(6.2, 13, 2.8, 15, hc); }
+          if (isBack) { p(-8.5, 20, 17, 10, OL); p(-7.5, 20, 15, 9, hc); p(-7.5, 25, 15, 4, sh); }
+          if (hs === 'elf') { p(-10.5, 14.5, 2.5, 1.5, '#fcd8ba'); if (!isSide) p(8, 14.5, 2.5, 1.5, '#fcd8ba'); }
         } else if (hs === 'spiky') {
-          px(cx - 16, 8 + bob, 6, 8, hc); px(cx - 4, 6 + bob, 8, 9, hc); px(cx + 9, 8 + bob, 7, 8, hc);
+          p(-8, 3.5, 3.5, 4, hc); p(-2, 2.5, 4, 4.5, hc); p(4.5, 3.5, 3.5, 4, hc);
+          p(-1, 3.2, 2, 1.5, hi);
         } else if (hs === 'wavy') {
-          px(cx - 18, 22 + bob, 7, 22, hc); px(cx + 11, 22 + bob, 7, 22, hc);
-          px(cx - 20, 32 + bob, 6, 12, sh); px(cx + 14, 32 + bob, 6, 12, sh);
+          p(-10, 13, 3.8, 12, hc); p(-11, 19, 3.2, 6, sh);
+          if (!isSide) { p(6.2, 13, 3.8, 12, hc); p(7.8, 19, 3.2, 6, sh); }
         } else if (hs === 'bob') {
-          px(cx - 16, 20 + bob, 32, 8, hc);
-          if (!isBack) px(cx - 12, 23 + bob, 24, 5, hi);
+          p(-8.8, 12, 3, 9.5, hc); if (!isSide) p(5.8, 12, 3, 9.5, hc);
+          if (!isBack) p(-6, 11.5, 12, 2.5, hc);
         } else if (hs === 'samurai') {
-          px(cx - 5, 5 + bob, 10, 10, hc);
-          px(cx - 6, 12 + bob, 12, 3, '#facc15');
+          p(-3, 2, 6, 5.5, OL); p(-2.5, 2.5, 5, 4.5, hc);
+          p(-3, 6, 6, 1.5, '#facc15');
         }
+      }
+
+      function _roDrawHairFrame(ctx, ox, frame, angleMode) {
+        _roDrawHairCore(ctx, ox, frame, angleMode, roProfile.hair);
       }
 
       function _roDrawHeadgearFrame(ctx, ox, frame) {
@@ -30516,7 +30672,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const ctx = roComposedCtx;
         ctx.clearRect(0, 0, roComposedCanvas.width, roComposedCanvas.height);
         ctx.imageSmoothingEnabled = false;
-        const isRoJob = !!(cur.isRoJob || cur.isProceduralBody);
+        const useQ = !!(cur.isRoJob || cur.isProceduralBody || roProfile.qStyle !== false);
         const spec = RO_JOB_SPECS[cur.id];
         const dyeObj = RO_CLOTH_DYES.find((d) => d.id === roProfile.dye);
         const mounted = roProfile.mount && roProfile.mount !== 'none';
@@ -30524,19 +30680,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         for (let f = 0; f < HERO_FRAMES; f++) {
           const ox = f * 76;
           const isBack = f >= 1 && f <= 5;
+          const ang = f === 0 ? 'front' : (isBack ? 'back' : 'front_34');
           if (mounted) _roDrawMountFrame(ctx, ox, f);
           ctx.save();
           if (mounted) ctx.translate(0, -10);
           if (!isBack) _roDrawGarmentFrame(ctx, ox, f, false);
 
-          if (isRoJob && spec) {
-            _roDrawProceduralJobBody(ctx, ox, f, spec);
-            // Subtle female eyelashes when gender === 'female'
-            if (roProfile.gender === 'female' && !isBack) {
-              ctx.fillStyle = '#0f172a';
-              ctx.fillRect(ox + 38 - 10, 28, 3, 2);
-              if (f < 6) ctx.fillRect(ox + 38 + 7, 28, 3, 2);
-            }
+          if (useQ && spec) {
+            _roDrawProceduralJobBody(ctx, ox, f, spec, ang);
           } else if (cur.img && cur.img.complete && cur.img.naturalWidth > 0) {
             ctx.drawImage(cur.img, f * 76, 0, 76, 98, ox, 0, 76, 98);
             if (dyeObj && dyeObj.hex) {
@@ -30550,7 +30701,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
 
           if (isBack) _roDrawGarmentFrame(ctx, ox, f, true);
-          _roDrawHairFrame(ctx, ox, f);
+          _roDrawHairFrame(ctx, ox, f, ang);
           _roDrawHeadgearFrame(ctx, ox, f);
           _roDrawWeaponFrame(ctx, ox, f, cur.id);
           ctx.restore();
@@ -30563,41 +30714,94 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         heroTex.needsUpdate = true;
       }
 
-      // ---- Mirror Studio Live Preview & Tabbed UI ----
+      // ---- Mirror Studio 8-Angle Live RO Turntable Preview ----
+      const RO_8_DIRS = ['front', 'front_left', 'left', 'back_left', 'back', 'back_right', 'right', 'front_right'];
       function roDrawPreviewFrame() {
         if (!mirrorPrevCv) return;
         const ctx = mirrorPrevCv.getContext('2d');
         ctx.clearRect(0, 0, mirrorPrevCv.width, mirrorPrevCv.height);
         ctx.imageSmoothingEnabled = false;
-        const dir = roState.previewDir;
-        const pose = roState.previewPose;
-        const step = Math.floor(roState.previewAnimT * 6) % 4;
-        let frame = 0, flip = false;
-        if (dir === 'back') frame = pose === 'walk' ? 2 + step : 1;
-        else if (dir === 'left' || dir === 'right') { frame = pose === 'walk' ? 6 + step : 6; flip = dir === 'right'; }
-        else frame = 0;
+        const cur = HERO_OUTFITS[currentOutfitIdx];
+        const spec = cur && RO_JOB_SPECS[cur.id];
+        const useQ = !!(cur && (cur.isRoJob || cur.isProceduralBody || roProfile.qStyle !== false));
 
-        // Cast magic circle in preview
+        // 8-direction auto-spin turntable
+        let dir = roState.previewDir || 'front';
+        if (roState.autoSpin) {
+          const idx = Math.floor(roState.previewAnimT * 2.2) % RO_8_DIRS.length;
+          dir = RO_8_DIRS[idx];
+        }
+        const pose = roState.previewPose || 'idle';
+        const step = Math.floor(roState.previewAnimT * 6) % 4;
+
+        // Map 8 directions -> canonical angle + mirror flip
+        const dirMap = {
+          front:       { ang: 'front',    flip: false, f: 0 },
+          front_left:  { ang: 'front_34', flip: false, f: 6 },
+          left:        { ang: 'side',     flip: false, f: 6 },
+          back_left:   { ang: 'back_34',  flip: false, f: 2 },
+          back:        { ang: 'back',     flip: false, f: 1 },
+          back_right:  { ang: 'back_34',  flip: true,  f: 2 },
+          right:       { ang: 'side',     flip: true,  f: 6 },
+          front_right: { ang: 'front_34', flip: true,  f: 6 }
+        };
+        const dm = dirMap[dir] || dirMap.front;
+        const isBack = dm.ang === 'back' || dm.ang === 'back_34';
+
+        // Rotating RO Magic Cast Circle beneath character in cast pose
         if (pose === 'cast') {
           ctx.save();
           ctx.strokeStyle = '#38bdf8';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.ellipse(38, 86, 26, 8, 0, 0, Math.PI * 2);
+          ctx.ellipse(38, 88, 28, 9, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(38, 88, 20, 6, 0, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
-        const yOff = pose === 'cheer' ? -Math.abs(Math.sin(roState.previewAnimT * 10)) * 10 : (pose === 'sit' ? 14 : 0);
-        const yScale = pose === 'sit' ? 0.78 : 1;
+
+        const yOff = pose === 'cheer' ? -Math.abs(Math.sin(roState.previewAnimT * 10)) * 10
+          : (pose === 'sit' ? 14 : (pose === 'dead' ? 28 : 0));
+        const yScale = pose === 'sit' ? 0.78 : (pose === 'dead' ? 0.55 : 1);
+
         ctx.save();
-        if (flip) {
+        if (pose === 'dead') {
+          ctx.translate(38, 76);
+          ctx.rotate(dm.flip ? -Math.PI / 2 : Math.PI / 2);
+          ctx.translate(-38, -56);
+        } else if (dm.flip) {
           ctx.translate(76, yOff);
           ctx.scale(-1, yScale);
         } else {
           ctx.translate(0, yOff);
           ctx.scale(1, yScale);
         }
-        ctx.drawImage(roComposedCanvas, frame * 76, 0, 76, 98, 0, 0, 76, 98);
+
+        if (useQ && spec) {
+          const synthFrame = dm.ang === 'back' || dm.ang === 'back_34' ? (pose === 'walk' ? 2 + step : 1) : (dm.ang === 'front' ? 0 : (pose === 'walk' ? 6 + step : 6));
+          const mounted = roProfile.mount && roProfile.mount !== 'none';
+          if (mounted) _roDrawMountFrame(ctx, 0, synthFrame);
+          ctx.save();
+          if (mounted) ctx.translate(0, -10);
+          if (!isBack) _roDrawGarmentFrame(ctx, 0, synthFrame, false);
+          _roDrawProceduralJobBody(ctx, 0, synthFrame, spec, dm.ang, pose === 'walk' ? step : 0, pose);
+          if (isBack) _roDrawGarmentFrame(ctx, 0, synthFrame, true);
+          _roDrawHairFrame(ctx, 0, synthFrame, dm.ang);
+          _roDrawHeadgearFrame(ctx, 0, synthFrame);
+          _roDrawWeaponFrame(ctx, 0, synthFrame, cur.id);
+          ctx.restore();
+        } else {
+          let frame = dm.f;
+          if (pose === 'walk') {
+            if (isBack) frame = 2 + step;
+            else if (dm.ang !== 'front') frame = 6 + step;
+          }
+          ctx.drawImage(roComposedCanvas, frame * 76, 0, 76, 98, 0, 0, 76, 98);
+        }
         ctx.restore();
       }
 
@@ -30817,14 +31021,37 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         roDrawPreviewFrame();
       }
 
-      // Preview direction, pose, random & reset controls
-      document.querySelectorAll('#ro-dir-row button').forEach((b) => {
+      // Preview 8-direction compass, auto-spin, pose, Q-style, random & reset controls
+      const roAutoSpinBtn = document.getElementById('ro-autospin-btn');
+      document.querySelectorAll('#ro-dir-row button[data-dir]').forEach((b) => {
         b.onclick = () => {
+          roState.autoSpin = false;
+          if (roAutoSpinBtn) roAutoSpinBtn.classList.remove('is-active');
           roState.previewDir = b.dataset.dir;
-          document.querySelectorAll('#ro-dir-row button').forEach((x) => x.classList.toggle('is-active', x === b));
+          document.querySelectorAll('#ro-dir-row button[data-dir]').forEach((x) => x.classList.toggle('is-active', x === b));
           roDrawPreviewFrame();
         };
       });
+      if (roAutoSpinBtn) roAutoSpinBtn.onclick = () => {
+        roState.autoSpin = !roState.autoSpin;
+        roAutoSpinBtn.classList.toggle('is-active', !!roState.autoSpin);
+        document.querySelectorAll('#ro-dir-row button[data-dir]').forEach((x) => x.classList.toggle('is-active', !roState.autoSpin && x.dataset.dir === roState.previewDir));
+      };
+      const roQStyleBtn = document.getElementById('ro-qstyle-btn');
+      const syncRoQStyleBtn = () => {
+        if (!roQStyleBtn) return;
+        const on = roProfile.qStyle !== false;
+        roQStyleBtn.classList.toggle('is-active', on);
+        roQStyleBtn.textContent = on ? '✨ RO Q版像素畫風：開啟' : '🖼️ 原版像素畫風（點此切回 Q 版）';
+      };
+      syncRoQStyleBtn();
+      if (roQStyleBtn) roQStyleBtn.onclick = () => {
+        roProfile.qStyle = (roProfile.qStyle === false);
+        roSaveProfile();
+        syncRoQStyleBtn();
+        roApplyComposedSheet();
+        roDrawPreviewFrame();
+      };
       document.querySelectorAll('#ro-pose-row button').forEach((b) => {
         b.onclick = () => {
           roState.previewPose = b.dataset.pose;
