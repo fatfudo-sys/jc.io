@@ -12793,7 +12793,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         { id: 'student', name: '中學生', sub: 'Student', img: document.getElementById('img-hero-student') },
         { id: 'design', name: '設計學生', sub: 'Design Student', img: document.getElementById('img-hero-design') },
         { id: 'graduate', name: '畢業生', sub: 'Graduate', img: document.getElementById('img-hero-graduate') },
-        { id: 'photographer', name: '攝影師', sub: 'Photographer', img: makeRoSpriteImg('assets/ro/photographer_ro.png'), body5x8: makeRoSpriteImg('assets/ro/photographer_body_5x8.png'), head5dir: makeRoSpriteImg('assets/ro/photographer_head_5dir.png') },
+        { id: 'photographer', name: '攝影師', sub: 'Photographer', img: makeRoSpriteImg('assets/ro/photographer_ro.png'), body5x8: makeRoSpriteImg('assets/ro/photographer_body_5x8.png'), head5dir: makeRoSpriteImg('assets/ro/photographer_head_5dir.png'), actions5x2: makeRoSpriteImg('assets/ro/photographer_actions_5x2.png') },
         { id: 'traveler', name: '🧳 旅行家', sub: 'Traveler', img: makeRoSpriteImg('assets/ro/traveler.png') },
         { id: 'warrior', name: '戰士', sub: 'Warrior · 防塔模式', img: document.getElementById('img-hero-warrior') },
         { id: 'ro_knight', name: '⚔️ 騎士', sub: 'RO Knight', isRoJob: true, img: makeRoSpriteImg('assets/ro/ro_knight.png') },
@@ -12824,7 +12824,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
           if (typeof refreshMirrorVisuals === 'function') refreshMirrorVisuals();
         };
-        [o.img, o.img5x8, o.body5x8, o.head5dir].forEach((im) => {
+        [o.img, o.img5x8, o.body5x8, o.head5dir, o.actions5x2].forEach((im) => {
           if (!im) return;
           if (im.complete && im.naturalWidth > 0) { if (o === HERO_OUTFITS[currentOutfitIdx]) markHeroReady(); }
           else im.addEventListener('load', onImgReady, { once: true });
@@ -14927,11 +14927,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const roSitting = (typeof roState !== 'undefined' && roState.pose === 'sit' && !walking);
         const roCheering = (typeof roState !== 'undefined' && roState.cheerT > 0);
         if (typeof roState !== 'undefined') {
-          if (walking || roSitting || roCheering) roState.idleT = 0;
+          if (roState.shootPoseT > 0) roState.shootPoseT = Math.max(0, roState.shootPoseT - dt);
+          if (walking || roSitting || roCheering || roState.shootPoseT > 0 || roState.castT > 0) roState.idleT = 0;
           else roState.idleT = (roState.idleT || 0) + dt;
         }
         if (typeof roState !== 'undefined' && roState.using5x8) {
-          // Authentic RO 5-direction (+3 East mirror) x 8-frame walk + idle head look-left/right (cols 8 & 9)
+          // Authentic RO 5-direction (+3 East mirror) x 8-frame walk + idle head look (8/9) + arms-raised (10) + camera-shoot (11)
           const f8 = hero.facing8 || hero.facing || 'front';
           const map5 = {
             front:       { row: 0, flip: false },
@@ -14947,8 +14948,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const mounted5 = (typeof roProfile !== 'undefined' && roProfile.mount && roProfile.mount !== 'none');
           const walkCount = mounted5 ? 6 : 8;
           const totalCols = roState.cols5x8 || 8;
+          const carryingNow = (typeof carried !== 'undefined' && !!carried);
           let col = 0;
-          if (walking) {
+          if (roState.hasActionCols && (roState.shootPoseT > 0 || roState.castT > 0)) {
+            col = 11; // 8-angle holding Hasselblad camera up to shoot (Attack / Skill)
+          } else if (roState.hasActionCols && (roCheering || carryingNow)) {
+            col = 10; // 8-angle arms raised high (Carry block / Cheer)
+          } else if (walking) {
             col = Math.floor(hero.animT / 0.072) % walkCount;
           } else if (totalCols >= 10 && !roSitting && !roCheering) {
             // Natural RO idle headdir glance: center -> look left (col 8) -> center -> look right (col 9)
@@ -28809,6 +28815,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if ((oid.startsWith('ro_') || oid === 'traveler') && typeof roCastSkill === 'function') return roCastSkill(0);
         if (oid === 'warrior') return performWarriorSlash();
         if (!tdState.active || tdState.lost || tdState.slashCooldown > 0) return false;
+        if (typeof roState !== 'undefined') roState.shootPoseT = 0.55;
         const aim = getHeroAttackForward();
         if (oid === 'student') {
           // 中學生主技：只會出張咀，聲波罵人，傷害低但阻礙怪前進（擊退 + 減速）
@@ -30804,13 +30811,15 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const headHex = (roProfile.hair === 'default' && roProfile.hairColor && roProfile.hairColor !== '#232733') ? roProfile.hairColor : null;
         const mounted = roProfile.mount && roProfile.mount !== 'none';
 
-        // Path A: Authentic RO 5-direction x 8-frame (40-frame) .act sprite sheet (True Decoupled Body+Head OR Combined 5x8)
+        // Path A: Authentic RO 5-direction x 8-frame (40-frame) .act sprite sheet (True Decoupled Body+Head + Optional 5x2 Actions)
         const hasDecoupled = !!(cur.body5x8 && cur.body5x8.complete && cur.body5x8.naturalWidth >= 608
           && cur.head5dir && cur.head5dir.complete && cur.head5dir.naturalWidth >= 380);
+        const hasActions = hasDecoupled && !!(cur.actions5x2 && cur.actions5x2.complete && cur.actions5x2.naturalWidth >= 304);
         const src5x8 = hasDecoupled ? cur.body5x8 : ((cur.img5x8 && cur.img5x8.complete && cur.img5x8.naturalWidth >= 608) ? cur.img5x8 : null);
         if (src5x8) {
           roState.using5x8 = true;
-          const totalCols = hasDecoupled ? 10 : RO_ACT_COLS;
+          roState.hasActionCols = hasActions;
+          const totalCols = hasActions ? 12 : (hasDecoupled ? 10 : RO_ACT_COLS);
           roState.cols5x8 = totalCols;
           const fw = Math.round(src5x8.naturalWidth / RO_ACT_COLS);
           const fh = Math.round(src5x8.naturalHeight / RO_ACT_ROWS);
@@ -30840,9 +30849,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             for (let c = 0; c < totalCols; c++) {
               const ox = c * fw;
               const oy = r * fh;
-              const isIdleLook = c >= RO_ACT_COLS;
-              const bodyCol = isIdleLook ? 0 : c;
-              const headDy = isIdleLook ? 0.5 : (RO_ACT_HEAD_DY[c] || 0);
+              const isActionCol = c >= 10; // 10 = Arms Raised (Carry/Cheer), 11 = Camera Shoot (Attack/Skill)
+              const isIdleLook = (c === 8 || c === 9);
+              const bodyCol = (isIdleLook || isActionCol) ? 0 : c;
+              const headDy = isActionCol ? 0 : (isIdleLook ? 0.5 : (RO_ACT_HEAD_DY[c] || 0));
               const idleLookSpec = isIdleLook ? RO_IDLE_HEAD_MAP[r][c - RO_ACT_COLS] : { hRow: r, flipH: false };
               ctx5.save();
               ctx5.translate(ox, oy);
@@ -30856,7 +30866,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               }
 
               if (hasDecoupled) {
-                const headInFront = (r <= 1); // 3 front angles toward camera (S, SW, SE): Head in front of Body; Side/Back (W/E, NW/NE, N): Body in front of Head
+                // On Camera Shoot (col 11) for SW/W/NW/N (r >= 1), raised camera sits in front of chin -> Body+Camera over Head
+                const headInFront = (c === 11) ? (r === 0) : (r <= 1);
                 const drawDecoupledHead = () => {
                   ctx5.save();
                   ctx5.translate(0, headDy * sc);
@@ -30870,7 +30881,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                   ctx5.restore();
                 };
                 if (!headInFront) drawDecoupledHead();
-                _roDrawSpriteWithPalette(ctx5, cur.body5x8, bodyCol * fw, r * fh, fw, fh, 0, 0, bodyHex, null, 'body');
+                if (isActionCol && hasActions) {
+                  const actCol = c - 10; // 0 = Arms Raised, 1 = Camera Shoot
+                  const afw = Math.round(cur.actions5x2.naturalWidth / 2);
+                  const afh = Math.round(cur.actions5x2.naturalHeight / RO_ACT_ROWS);
+                  _roDrawSpriteWithPalette(ctx5, cur.actions5x2, actCol * afw, r * afh, afw, afh, 0, 0, bodyHex, null, 'body');
+                } else {
+                  _roDrawSpriteWithPalette(ctx5, cur.body5x8, bodyCol * fw, r * fh, fw, fh, 0, 0, bodyHex, null, 'body');
+                }
                 if (isBack) {
                   ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
                 }
@@ -30913,6 +30931,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
         // Path B: Legacy 10-frame (760x98) RO sprite sheet
         roState.using5x8 = false;
+        roState.hasActionCols = false;
         const ctx = roComposedCtx;
         ctx.clearRect(0, 0, roComposedCanvas.width, roComposedCanvas.height);
         ctx.imageSmoothingEnabled = false;
@@ -30953,7 +30972,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         heroTex.needsUpdate = true;
       }
 
-      // ---- Mirror Studio 8-Angle Live RO Turntable Preview (2x HD 5x8 RO .act + Idle Look-Around & Breathing) ----
+      // ---- Mirror Studio 8-Angle Live RO Turntable Preview (2x HD 5x8 RO .act + Idle Look-Around, Carry/Cheer & Camera Shoot) ----
       const RO_8_DIRS = ['front', 'front_left', 'left', 'back_left', 'back', 'back_right', 'right', 'front_right'];
       function roDrawPreviewFrame() {
         if (!mirrorPrevCv) return;
@@ -30987,9 +31006,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ctx.restore();
         }
 
-        const attackX = (pose === 'attack' ? (Math.sin(roState.previewAnimT * 14) > 0 ? -4 : 0) : 0) * psc;
+        const attackX = (pose === 'attack' && !roState.hasActionCols ? (Math.sin(roState.previewAnimT * 14) > 0 ? -4 : 0) : 0) * psc;
         const idleBreathe = pose === 'idle' ? Math.sin(roState.previewAnimT * 2.5) : 0;
-        const yOff = (pose === 'cheer' ? -Math.abs(Math.sin(roState.previewAnimT * 10)) * 10
+        const yOff = (pose === 'cheer' ? -Math.abs(Math.sin(roState.previewAnimT * 10)) * 7
           : (pose === 'sit' ? 14 : (pose === 'dead' ? 28 : 0))) * psc;
         const yScale = pose === 'sit' ? 0.78 : (pose === 'dead' ? 0.55 : (1 + idleBreathe * 0.018));
         const xScale = pose === 'idle' ? (1 - idleBreathe * 0.010) : 1;
@@ -31011,7 +31030,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const dm5 = map5[dir] || map5.front;
           const walkFrames = mounted ? 6 : 8;
           let col = 0;
-          if (pose === 'walk') {
+          if (roState.hasActionCols && (pose === 'attack' || pose === 'cast')) {
+            col = 11; // 8-angle camera shooting stance
+          } else if (roState.hasActionCols && pose === 'cheer') {
+            col = 10; // 8-angle arms raised (carry / cheer)
+          } else if (pose === 'walk') {
             col = Math.floor(roState.previewAnimT * 12) % walkFrames;
           } else if (pose === 'idle' && (roState.cols5x8 || 8) >= 10 && !roState.autoSpin) {
             const cyc = roState.previewAnimT % 6.4;
@@ -31057,6 +31080,17 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ctx.translate(-cw * 0.5, -footY);
         }
         ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, cw, ch);
+        // Subtle periodic camera shutter flash glint on attack pose
+        if (pose === 'attack' && roState.hasActionCols) {
+          const flashP = (roState.previewAnimT * 2.2) % 1;
+          if (flashP < 0.16) {
+            const alpha = (1 - flashP / 0.16) * 0.85;
+            const fx = (dir === 'front' ? 38 : (dir === 'back' ? 38 : 26)) * psc;
+            const fy = 48 * psc;
+            ctx.fillStyle = `rgba(255, 252, 225, ${alpha.toFixed(2)})`;
+            ctx.beginPath(); ctx.arc(fx, fy, (6 + flashP * 50) * psc, 0, Math.PI * 2); ctx.fill();
+          }
+        }
         ctx.restore();
       }
 
