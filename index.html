@@ -3968,7 +3968,7 @@
         <div class="ro-stage-left">
           <div class="mirror-oak-frame">
             <div class="mirror-glass-pane">
-              <canvas id="mirror-preview-canvas" width="76" height="98"></canvas>
+              <canvas id="mirror-preview-canvas" width="152" height="196"></canvas>
               <div id="mirror-preview-name" class="mirror-preview-badge">攝影師</div>
             </div>
           </div>
@@ -12812,7 +12812,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const heroImg = HERO_OUTFITS[currentOutfitIdx].img || document.getElementById('img-hero');
       const heroTex = new THREE.Texture(heroImg);
       heroTex.magFilter = THREE.NearestFilter;
-      heroTex.minFilter = THREE.LinearFilter;
+      heroTex.minFilter = THREE.NearestFilter;
       heroTex.generateMipmaps = false;
       heroTex.repeat.set(1 / HERO_FRAMES, 1);
       const markHeroReady = () => { heroTex.needsUpdate = true; };
@@ -14940,7 +14940,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const dm5 = map5[f8] || map5.front;
           const mounted5 = (typeof roProfile !== 'undefined' && roProfile.mount && roProfile.mount !== 'none');
           const walkCount = mounted5 ? 6 : 8;
-          const col = walking ? (Math.floor(hero.animT / 0.085) % walkCount) : 0;
+          const col = walking ? (Math.floor(hero.animT / 0.072) % walkCount) : 0;
           flip = dm5.flip;
           if (typeof tdState === 'undefined' || !(tdState.slashAnimT > 0)) {
             heroTex.repeat.y = 1 / 5;
@@ -30723,55 +30723,61 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
       }
 
-      // RO .act canonical 5-direction x 8-frame walk compositor (608x490 = 40 frames; East = mirrored)
+      // RO .act canonical 5-direction x 8-frame walk compositor (supports 1x 608x490 or 2x HD 1216x980; East = mirrored)
       const RO_ACT_COLS = 8;
       const RO_ACT_ROWS = 5;
-      const RO_ACT_HEAD_DY = [0, 2, 0, -1, 0, 2, 0, -1];
+      const RO_ACT_HEAD_DY = [0, 2, 1, -1.5, 0, 2, 1, -1.5];
       const roComposed5x8Canvas = document.createElement('canvas');
       roComposed5x8Canvas.width = 76 * RO_ACT_COLS;
       roComposed5x8Canvas.height = 98 * RO_ACT_ROWS;
       const roComposed5x8Ctx = roComposed5x8Canvas.getContext('2d');
 
       // RO .pal-style luminance-preserving pixel palette dye (preserves 1px dark outlines & warm skin tones)
-      function _roDrawSpriteWithPalette(ctx, img, sx, sy, ox, oy, bodyHex, headHex) {
+      function _roDrawSpriteWithPalette(ctx, img, sx, sy, sw, sh, ox, oy, bodyHex, headHex) {
         if (!bodyHex && !headHex) {
-          ctx.drawImage(img, sx, sy, 76, 98, ox, oy, 76, 98);
+          ctx.drawImage(img, sx, sy, sw, sh, ox, oy, sw, sh);
           return;
         }
-        _roPalCtx.clearRect(0, 0, 76, 98);
+        if (_roPalCanvas.width !== sw || _roPalCanvas.height !== sh) {
+          _roPalCanvas.width = sw;
+          _roPalCanvas.height = sh;
+        }
+        _roPalCtx.clearRect(0, 0, sw, sh);
         _roPalCtx.imageSmoothingEnabled = false;
-        _roPalCtx.drawImage(img, sx, sy, 76, 98, 0, 0, 76, 98);
+        _roPalCtx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        const headSplitY = Math.round(sh * (34 / 98));
+        const skinMaxY = Math.round(sh * (68 / 98));
         try {
-          const id = _roPalCtx.getImageData(0, 0, 76, 98);
+          const id = _roPalCtx.getImageData(0, 0, sw, sh);
           const d = id.data;
           const bRgb = bodyHex ? _roHexToRgb(bodyHex) : null;
           const hRgb = headHex ? _roHexToRgb(headHex) : null;
-          for (let y = 0; y < 98; y++) {
-            const target = (y < 34) ? hRgb : bRgb;
+          for (let y = 0; y < sh; y++) {
+            const target = (y < headSplitY) ? hRgb : bRgb;
             if (!target) continue;
             const tr = target[0], tg = target[1], tb = target[2];
-            for (let x = 0; x < 76; x++) {
-              const i = (y * 76 + x) * 4;
+            for (let x = 0; x < sw; x++) {
+              const i = (y * sw + x) * 4;
               if (d[i + 3] < 20) continue;
               const r = d[i], g = d[i + 1], b = d[i + 2];
               const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-              // Preserve crisp 1px dark outlines
+              // Preserve crisp dark outlines
               if (luma < 0.13) continue;
               // Preserve warm peach skin tones (face & hands)
-              if (r > g && g >= b && (r - b) > 18 && r > 120 && y < 68) continue;
+              if (r > g && g >= b && (r - b) > 18 && r > 120 && y < skinMaxY) continue;
               // Preserve bright silver/chrome highlights on accessories (e.g. Hasselblad lens/trim)
               if (luma > 0.82 && Math.max(r, g, b) - Math.min(r, g, b) < 18) continue;
               const lift = 0.24 + luma * 0.96;
-              const mix = y < 34 ? 0.62 : 0.68;
+              const mix = y < headSplitY ? 0.62 : 0.68;
               d[i]     = Math.min(255, Math.round(r * (1 - mix) + Math.min(255, tr * lift) * mix));
               d[i + 1] = Math.min(255, Math.round(g * (1 - mix) + Math.min(255, tg * lift) * mix));
               d[i + 2] = Math.min(255, Math.round(b * (1 - mix) + Math.min(255, tb * lift) * mix));
             }
           }
           _roPalCtx.putImageData(id, 0, 0);
-          ctx.drawImage(_roPalCanvas, 0, 0, 76, 98, ox, oy, 76, 98);
+          ctx.drawImage(_roPalCanvas, 0, 0, sw, sh, ox, oy, sw, sh);
         } catch (_) {
-          ctx.drawImage(img, sx, sy, 76, 98, ox, oy, 76, 98);
+          ctx.drawImage(img, sx, sy, sw, sh, ox, oy, sw, sh);
         }
       }
 
@@ -30783,9 +30789,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const headHex = (roProfile.hair === 'default' && roProfile.hairColor && roProfile.hairColor !== '#232733') ? roProfile.hairColor : null;
         const mounted = roProfile.mount && roProfile.mount !== 'none';
 
-        // Path A: Authentic RO 5-direction x 8-frame (40-frame) .act sprite sheet with decoupled head bobbing
+        // Path A: Authentic RO 5-direction x 8-frame (40-frame) .act sprite sheet (1x or 2x HD native resolution)
         if (cur.img5x8 && cur.img5x8.complete && cur.img5x8.naturalWidth >= 608) {
           roState.using5x8 = true;
+          const fw = Math.round(cur.img5x8.naturalWidth / RO_ACT_COLS);
+          const fh = Math.round(cur.img5x8.naturalHeight / RO_ACT_ROWS);
+          const sc = fw / 76;
+          roState.frameW5x8 = fw;
+          roState.frameH5x8 = fh;
+          if (roComposed5x8Canvas.width !== fw * RO_ACT_COLS || roComposed5x8Canvas.height !== fh * RO_ACT_ROWS) {
+            roComposed5x8Canvas.width = fw * RO_ACT_COLS;
+            roComposed5x8Canvas.height = fh * RO_ACT_ROWS;
+          }
           const ctx5 = roComposed5x8Ctx;
           ctx5.clearRect(0, 0, roComposed5x8Canvas.width, roComposed5x8Canvas.height);
           ctx5.imageSmoothingEnabled = false;
@@ -30793,28 +30808,38 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           for (let r = 0; r < RO_ACT_ROWS; r++) {
             const isBack = r >= 3;
             const ang = rowAngs[r];
-            const eqFrame = r === 0 ? 0 : (isBack ? 1 : 6); // stable direction proxy for gear helpers
+            const eqFrame = r === 0 ? 0 : (isBack ? 1 : 6);
             for (let c = 0; c < RO_ACT_COLS; c++) {
-              const ox = c * 76;
-              const oy = r * 98;
+              const ox = c * fw;
+              const oy = r * fh;
               const headDy = RO_ACT_HEAD_DY[c] || 0;
               ctx5.save();
-              ctx5.translate(0, oy);
-              if (mounted) _roDrawMountFrame(ctx5, ox, c % 6);
+              ctx5.translate(ox, oy);
+              if (mounted) {
+                ctx5.save(); ctx5.scale(sc, sc); _roDrawMountFrame(ctx5, 0, c % 6); ctx5.restore();
+              }
               ctx5.save();
-              if (mounted) ctx5.translate(0, -10);
-              if (!isBack) _roDrawGarmentFrame(ctx5, ox, eqFrame, false);
+              if (mounted) ctx5.translate(0, -10 * sc);
+              if (!isBack) {
+                ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, false); ctx5.restore();
+              }
 
-              _roDrawSpriteWithPalette(ctx5, cur.img5x8, c * 76, r * 98, ox, 0, bodyHex, headHex);
+              // Draw native HD raster RO body+head sprite (152x196)
+              _roDrawSpriteWithPalette(ctx5, cur.img5x8, c * fw, r * fh, fw, fh, 0, 0, bodyHex, headHex);
 
-              if (isBack) _roDrawGarmentFrame(ctx5, ox, eqFrame, true);
+              if (isBack) {
+                ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
+              }
               // Decoupled RO .act Head anchor bobbing for Hair + Upper/Mid/Low Headgear
               ctx5.save();
+              ctx5.scale(sc, sc);
               ctx5.translate(0, headDy);
-              if (roProfile.hair && roProfile.hair !== 'default') _roDrawHairFrame(ctx5, ox, eqFrame, ang);
-              _roDrawHeadgearFrame(ctx5, ox, eqFrame);
+              if (roProfile.hair && roProfile.hair !== 'default') _roDrawHairFrame(ctx5, 0, eqFrame, ang);
+              _roDrawHeadgearFrame(ctx5, 0, eqFrame);
               ctx5.restore();
-              if (roProfile.weapon && roProfile.weapon !== 'auto' && roProfile.weapon !== 'none') _roDrawWeaponFrame(ctx5, ox, eqFrame, cur.id);
+              if (roProfile.weapon && roProfile.weapon !== 'auto' && roProfile.weapon !== 'none') {
+                ctx5.save(); ctx5.scale(sc, sc); _roDrawWeaponFrame(ctx5, 0, eqFrame, cur.id); ctx5.restore();
+              }
               ctx5.restore();
               ctx5.restore();
             }
@@ -30838,7 +30863,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (!isBack) _roDrawGarmentFrame(ctx, ox, f, false);
 
           if (cur.img && cur.img.complete && cur.img.naturalWidth > 0) {
-            _roDrawSpriteWithPalette(ctx, cur.img, f * 76, 0, ox, 0, bodyHex, headHex);
+            _roDrawSpriteWithPalette(ctx, cur.img, f * 76, 0, 76, 98, ox, 0, bodyHex, headHex);
           }
 
           if (isBack) _roDrawGarmentFrame(ctx, ox, f, true);
@@ -30863,12 +30888,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         heroTex.needsUpdate = true;
       }
 
-      // ---- Mirror Studio 8-Angle Live RO Turntable Preview (5x8 RO .act + 10-frame Raster Support) ----
+      // ---- Mirror Studio 8-Angle Live RO Turntable Preview (2x HD 5x8 RO .act + 10-frame Raster Support) ----
       const RO_8_DIRS = ['front', 'front_left', 'left', 'back_left', 'back', 'back_right', 'right', 'front_right'];
       function roDrawPreviewFrame() {
         if (!mirrorPrevCv) return;
+        const cw = mirrorPrevCv.width, ch = mirrorPrevCv.height;
+        const psc = cw / 76;
         const ctx = mirrorPrevCv.getContext('2d');
-        ctx.clearRect(0, 0, mirrorPrevCv.width, mirrorPrevCv.height);
+        ctx.clearRect(0, 0, cw, ch);
         ctx.imageSmoothingEnabled = false;
 
         let dir = roState.previewDir || 'front';
@@ -30883,26 +30910,27 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (pose === 'cast') {
           ctx.save();
           ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2 * psc;
           ctx.beginPath();
-          ctx.ellipse(38, 88, 28, 9, 0, 0, Math.PI * 2);
+          ctx.ellipse(38 * psc, 88 * psc, 28 * psc, 9 * psc, 0, 0, Math.PI * 2);
           ctx.stroke();
           ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.2 * psc;
           ctx.beginPath();
-          ctx.ellipse(38, 88, 20, 6, 0, 0, Math.PI * 2);
+          ctx.ellipse(38 * psc, 88 * psc, 20 * psc, 6 * psc, 0, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
 
-        const attackX = pose === 'attack' ? (Math.sin(roState.previewAnimT * 14) > 0 ? -4 : 0) : 0;
-        const yOff = pose === 'cheer' ? -Math.abs(Math.sin(roState.previewAnimT * 10)) * 10
-          : (pose === 'sit' ? 14 : (pose === 'dead' ? 28 : 0));
+        const attackX = (pose === 'attack' ? (Math.sin(roState.previewAnimT * 14) > 0 ? -4 : 0) : 0) * psc;
+        const yOff = (pose === 'cheer' ? -Math.abs(Math.sin(roState.previewAnimT * 10)) * 10
+          : (pose === 'sit' ? 14 : (pose === 'dead' ? 28 : 0))) * psc;
         const yScale = pose === 'sit' ? 0.78 : (pose === 'dead' ? 0.55 : 1);
 
-        let srcCanvas = roComposedCanvas, sx = 0, sy = 0, flip = false;
+        let srcCanvas = roComposedCanvas, sx = 0, sy = 0, sw = 76, sh = 98, flip = false;
         if (roState.using5x8) {
-          // 5 canonical RO directions (S, SW, W, NW, N) + 3 East mirrors x 8-frame walk (6-frame mounted)
+          const fw = roState.frameW5x8 || 76;
+          const fh = roState.frameH5x8 || 98;
           const map5 = {
             front:       { row: 0, flip: false },
             front_left:  { row: 1, flip: false },
@@ -30915,10 +30943,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           };
           const dm5 = map5[dir] || map5.front;
           const walkFrames = mounted ? 6 : 8;
-          const col = pose === 'walk' ? (Math.floor(roState.previewAnimT * 10) % walkFrames) : 0;
+          const col = pose === 'walk' ? (Math.floor(roState.previewAnimT * 12) % walkFrames) : 0;
           srcCanvas = roComposed5x8Canvas;
-          sx = col * 76;
-          sy = dm5.row * 98;
+          sx = col * fw;
+          sy = dm5.row * fh;
+          sw = fw;
+          sh = fh;
           flip = dm5.flip;
         } else {
           const step = Math.floor(roState.previewAnimT * 6) % 4;
@@ -30935,22 +30965,24 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const dm = dirMap[dir] || dirMap.front;
           sx = (pose === 'walk' ? dm.fWalk : dm.fIdle) * 76;
           sy = 0;
+          sw = 76;
+          sh = 98;
           flip = dm.flip;
         }
 
         ctx.save();
         if (pose === 'dead') {
-          ctx.translate(38, 76);
+          ctx.translate(38 * psc, 76 * psc);
           ctx.rotate(flip ? -Math.PI / 2 : Math.PI / 2);
-          ctx.translate(-38, -56);
+          ctx.translate(-38 * psc, -56 * psc);
         } else if (flip) {
-          ctx.translate(76 - attackX, yOff);
+          ctx.translate(cw - attackX, yOff);
           ctx.scale(-1, yScale);
         } else {
           ctx.translate(attackX, yOff);
           ctx.scale(1, yScale);
         }
-        ctx.drawImage(srcCanvas, sx, sy, 76, 98, 0, 0, 76, 98);
+        ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, cw, ch);
         ctx.restore();
       }
 
