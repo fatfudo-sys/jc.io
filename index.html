@@ -30866,11 +30866,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               }
 
               if (hasDecoupled) {
-                // On Camera Shoot (col 11) for SW/W/NW/N (r >= 1), raised camera sits in front of chin -> Body+Camera over Head
-                const headInFront = (c === 11) ? (r === 0) : (r <= 1);
+                const isCamShoot = (c === 11 && hasActions);
+                const headInFront = isCamShoot ? (r <= 2) : (r <= 1);
+                const actHeadNudgeY = (isCamShoot && r >= 3) ? 2 : 0; // snug back collar on NW/N camera shoot
                 const drawDecoupledHead = () => {
                   ctx5.save();
-                  ctx5.translate(0, headDy * sc);
+                  ctx5.translate(0, (headDy + actHeadNudgeY) * sc);
                   if (idleLookSpec.flipH) {
                     ctx5.translate(fw, 0);
                     ctx5.scale(-1, 1);
@@ -30893,6 +30894,19 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                   ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
                 }
                 if (headInFront) drawDecoupledHead();
+                // 3-Layer Camera Foreground Pass (SW/W/SE/E): collar stays BEHIND chin, raised Hasselblad + hands sit IN FRONT of face!
+                if (isCamShoot && (r === 1 || r === 2)) {
+                  const afw = Math.round(cur.actions5x2.naturalWidth / 2);
+                  const afh = Math.round(cur.actions5x2.naturalHeight / RO_ACT_ROWS);
+                  const camW = Math.round(fw * (r === 1 ? 0.47 : 0.48));
+                  const camH = Math.round(fh * 0.56);
+                  ctx5.save();
+                  ctx5.beginPath();
+                  ctx5.rect(0, 0, camW, camH);
+                  ctx5.clip();
+                  _roDrawSpriteWithPalette(ctx5, cur.actions5x2, afw, r * afh, afw, afh, 0, 0, bodyHex, null, 'body');
+                  ctx5.restore();
+                }
                 // Draw Hair + Upper/Mid/Low Headgear on .act Head Anchor above Head/Body
                 ctx5.save();
                 ctx5.translate(0, headDy * sc);
