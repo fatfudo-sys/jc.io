@@ -1202,6 +1202,355 @@
       border-top: 1px solid rgba(255, 255, 255, 0.1);
       font-size: 12px;
       color: rgba(216, 226, 244, 0.72);
+      flex-wrap: wrap;
+    }
+    /* ---- RO Character Studio (iRO Wiki Costume Simulator Style) ---- */
+    #mirror-modal .mirror-shell {
+      max-width: 860px;
+      max-height: 92dvh;
+      gap: 14px;
+      padding: 20px 22px 16px;
+      background: linear-gradient(160deg, rgba(16, 22, 38, 0.94) 0%, rgba(22, 28, 48, 0.94) 100%);
+      border: 1px solid rgba(229, 204, 162, 0.32);
+    }
+    #mirror-modal .mirror-stage {
+      align-items: stretch;
+      gap: 18px;
+      min-height: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+    .ro-stage-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 214px;
+      flex-shrink: 0;
+    }
+    .ro-stage-left .mirror-oak-frame {
+      width: 196px;
+      height: 244px;
+    }
+    .ro-stage-left #mirror-preview-canvas {
+      width: 128px;
+      height: 165px;
+    }
+    .ro-preview-ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: center;
+      width: 100%;
+    }
+    .ro-mini-btn {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.07);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .ro-mini-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .ro-mini-btn.is-active {
+      background: rgba(250, 204, 21, 0.24);
+      border-color: #facc15;
+      color: #fef08a;
+    }
+    .ro-job-stat-box {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      font-size: 11px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+    .ro-job-stat-box b { color: #fde047; }
+    .ro-stage-right {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      gap: 10px;
+    }
+    .ro-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ro-tab-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .ro-tab-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .ro-tab-btn.is-active {
+      background: linear-gradient(135deg, #f59e0b 0%, #eab308 100%);
+      border-color: #fde047;
+      color: #1e1b0a;
+    }
+    .ro-tab-body {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 360px;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ro-sec-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #fde68a;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .ro-opt-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+      gap: 8px;
+    }
+    .ro-opt-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+    .ro-opt-btn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+    .ro-opt-btn.is-selected {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.18);
+      color: #fef08a;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.22);
+    }
+    .ro-opt-sub { font-size: 10px; color: rgba(203, 213, 225, 0.72); font-weight: 500; }
+    .ro-swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ro-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .ro-swatch:hover { transform: scale(1.12); }
+    .ro-swatch.is-selected {
+      border-color: #fff;
+      box-shadow: 0 0 0 3px #facc15;
+      transform: scale(1.12);
+    }
+    /* ---- RO Bottom Skill, Action & Emote Hotbar HUD ---- */
+    #ro-hud {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 36;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      max-width: 96vw;
+    }
+    #ro-hud.is-visible { display: flex; }
+    .ro-emote-pop {
+      display: none;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .ro-emote-pop.is-open { display: flex; }
+    .ro-emote-btn {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .ro-emote-btn:hover { background: rgba(250, 204, 21, 0.28); transform: scale(1.12); }
+    .ro-hotbar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 18px;
+      background: rgba(12, 18, 32, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      pointer-events: auto;
+      color: #f8fafc;
+    }
+    .ro-status-mini {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 96px;
+      padding-right: 6px;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .ro-status-job {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fde047;
+      white-space: nowrap;
+    }
+    .ro-bar-wrap {
+      position: relative;
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .ro-bar-fill {
+      height: 100%;
+      transition: width 0.18s ease;
+    }
+    .ro-bar-fill.hp { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .ro-bar-fill.sp { background: linear-gradient(90deg, #2563eb, #38bdf8); }
+    .ro-bar-txt {
+      position: absolute;
+      inset: 0;
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 11px;
+      text-align: center;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+    }
+    .ro-skill-slot {
+      position: relative;
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.95));
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      overflow: hidden;
+      padding: 2px;
+      transition: transform 0.12s ease, border-color 0.14s ease;
+    }
+    .ro-skill-slot:hover { transform: translateY(-2px); border-color: #facc15; }
+    .ro-skill-slot:active { transform: scale(0.95); }
+    .ro-skill-slot.is-cd { opacity: 0.62; border-color: rgba(148, 163, 184, 0.25); }
+    .ro-skill-key {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      color: #fde047;
+    }
+    .ro-skill-sp {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+    .ro-skill-ico { font-size: 19px; line-height: 1; margin-top: 4px; }
+    .ro-skill-nm {
+      font-size: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 46px;
+      color: #e2e8f0;
+    }
+    .ro-skill-cd-mask {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #fef08a;
+    }
+    .ro-skill-slot.is-cd .ro-skill-cd-mask { display: flex; }
+    .ro-act-col {
+      display: flex;
+      gap: 5px;
+      padding-left: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .ro-act-btn {
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f1f5f9;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    .ro-act-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .ro-act-btn.is-active {
+      background: rgba(250, 204, 21, 0.28);
+      border-color: #facc15;
+      color: #fef08a;
+    }
+    .ro-act-btn.is-td-on {
+      background: rgba(239, 68, 68, 0.34);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+    @media (max-width: 720px) {
+      #mirror-modal .mirror-stage { flex-direction: column; overflow-y: auto; }
+      .ro-stage-left { width: 100%; }
+      .ro-hotbar { gap: 4px; padding: 5px 7px; flex-wrap: wrap; justify-content: center; }
+      .ro-status-mini { display: none; }
+      .ro-skill-slot { width: 44px; height: 44px; }
     }
     .mirror-confirm-btn {
       padding: 8px 18px;
@@ -3492,28 +3841,73 @@
     </div>
   </div>
 
-  <!-- Seaside Character Mirror Wardrobe Modal -->
-  <div id="mirror-modal" aria-hidden="true" role="dialog" aria-label="人物鏡造型選擇">
+  <!-- Seaside RO Character Studio & Mirror Wardrobe Modal -->
+  <div id="mirror-modal" aria-hidden="true" role="dialog" aria-label="RO 角色工坊與造型鏡">
     <div class="mirror-shell">
       <div class="mirror-header">
         <div>
-          <div class="mirror-title">🪞 海邊人物鏡 · 造型選擇</div>
-          <div class="mirror-sub">選擇你在星球上探索的角色造型</div>
+          <div class="mirror-title">🪞 RO 角色工坊 · 職業 / 紙娃娃 / 技能設定</div>
+          <div class="mirror-sub">自由混搭職業、髮型、上中下頭飾、披風、染色與動作預覽</div>
         </div>
-        <button id="mirror-close" type="button" class="mirror-close-btn" aria-label="關閉造型鏡" title="關閉 (Esc)">×</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="ro-rand-btn" type="button" class="ro-mini-btn" title="隨機穿搭">🎲 隨機</button>
+          <button id="ro-reset-btn" type="button" class="ro-mini-btn" title="重置外觀裝飾">🔄 重置</button>
+          <button id="mirror-close" type="button" class="mirror-close-btn" aria-label="關閉造型鏡" title="關閉 (Esc)">×</button>
+        </div>
       </div>
       <div class="mirror-stage">
-        <div class="mirror-oak-frame">
-          <div class="mirror-glass-pane">
-            <canvas id="mirror-preview-canvas" width="76" height="98"></canvas>
-            <div id="mirror-preview-name" class="mirror-preview-badge">攝影師</div>
+        <div class="ro-stage-left">
+          <div class="mirror-oak-frame">
+            <div class="mirror-glass-pane">
+              <canvas id="mirror-preview-canvas" width="76" height="98"></canvas>
+              <div id="mirror-preview-name" class="mirror-preview-badge">攝影師</div>
+            </div>
+          </div>
+          <div class="ro-preview-ctrl-row" id="ro-dir-row">
+            <button type="button" class="ro-mini-btn is-active" data-dir="front">前</button>
+            <button type="button" class="ro-mini-btn" data-dir="left">左</button>
+            <button type="button" class="ro-mini-btn" data-dir="right">右</button>
+            <button type="button" class="ro-mini-btn" data-dir="back">後</button>
+          </div>
+          <div class="ro-preview-ctrl-row" id="ro-pose-row">
+            <button type="button" class="ro-mini-btn is-active" data-pose="idle">待機</button>
+            <button type="button" class="ro-mini-btn" data-pose="walk">走路</button>
+            <button type="button" class="ro-mini-btn" data-pose="sit">坐下</button>
+            <button type="button" class="ro-mini-btn" data-pose="cast">詠唱</button>
+            <button type="button" class="ro-mini-btn" data-pose="cheer">歡呼</button>
+          </div>
+          <div class="ro-job-stat-box" id="ro-job-stat-box">選擇職業查看被動與 4 格技能</div>
+        </div>
+        <div class="ro-stage-right">
+          <div class="ro-tabs" id="ro-studio-tabs"></div>
+          <div class="ro-tab-body" id="ro-studio-body">
+            <div id="mirror-outfit-grid" class="mirror-grid"></div>
           </div>
         </div>
-        <div id="mirror-outfit-grid" class="mirror-grid"></div>
       </div>
       <div class="mirror-footer">
-        <span>← → / 點擊 切換造型 · Space 確認換裝</span>
-        <button id="mirror-confirm" type="button" class="mirror-confirm-btn">換上此造型 (Space)</button>
+        <span>← → 切換職業 · 1~4 施放技能 · Z 坐下回血 · V 歡呼 · Space 確認</span>
+        <button id="mirror-confirm" type="button" class="mirror-confirm-btn">✅ 套用角色設定 (Space)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RO Bottom Skill, Action & Emote Hotbar HUD -->
+  <div id="ro-hud" aria-label="RO 技能與動作列">
+    <div class="ro-emote-pop" id="ro-emote-pop"></div>
+    <div class="ro-hotbar">
+      <div class="ro-status-mini">
+        <div class="ro-status-job" id="ro-hud-job">Lv.1 攝影師</div>
+        <div class="ro-bar-wrap"><div class="ro-bar-fill hp" id="ro-hp-fill" style="width:100%"></div><span class="ro-bar-txt" id="ro-hp-txt">100/100</span></div>
+        <div class="ro-bar-wrap"><div class="ro-bar-fill sp" id="ro-sp-fill" style="width:100%"></div><span class="ro-bar-txt" id="ro-sp-txt">100/100</span></div>
+      </div>
+      <div id="ro-skill-slots" style="display:flex;gap:6px;"></div>
+      <div class="ro-act-col">
+        <button type="button" class="ro-act-btn" id="ro-btn-sit" title="坐下休息加速回血/回SP (Z)">🪑 坐下</button>
+        <button type="button" class="ro-act-btn" id="ro-btn-cheer" title="歡呼跳舞 (V)">🎉 歡呼</button>
+        <button type="button" class="ro-act-btn" id="ro-btn-emote" title="RO 頭頂表情">😊 表情</button>
+        <button type="button" class="ro-act-btn" id="ro-btn-mirror" title="開啟 RO 角色工坊">🪞 換裝</button>
+        <button type="button" class="ro-act-btn" id="ro-btn-td" title="開啟／關閉鱷魚防塔試煉">⚔️ 試煉</button>
       </div>
     </div>
   </div>
@@ -12278,7 +12672,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         { id: 'design', name: '設計學生', sub: 'Design Student', img: document.getElementById('img-hero-design') },
         { id: 'graduate', name: '畢業生', sub: 'Graduate', img: document.getElementById('img-hero-graduate') },
         { id: 'photographer', name: '攝影師', sub: 'Photographer', img: document.getElementById('img-hero') },
-        { id: 'warrior', name: '戰士', sub: 'Warrior · 防塔模式', img: document.getElementById('img-hero-warrior') }
+        { id: 'warrior', name: '戰士', sub: 'Warrior · 防塔模式', img: document.getElementById('img-hero-warrior') },
+        { id: 'ro_knight', name: '⚔️ 騎士', sub: 'RO Knight', isRoJob: true, img: document.getElementById('img-hero-warrior') },
+        { id: 'ro_wizard', name: '🔮 巫師', sub: 'RO Wizard', isRoJob: true, img: document.getElementById('img-hero-graduate') },
+        { id: 'ro_hunter', name: '🏹 獵人', sub: 'RO Hunter', isRoJob: true, img: document.getElementById('img-hero') },
+        { id: 'ro_assassin', name: '🗡️ 刺客', sub: 'RO Assassin', isRoJob: true, img: document.getElementById('img-hero-design') },
+        { id: 'ro_priest', name: '✝️ 祭司', sub: 'RO Priest', isRoJob: true, img: document.getElementById('img-hero-graduate') },
+        { id: 'ro_blacksmith', name: '💰 鐵匠', sub: 'RO Blacksmith', isRoJob: true, img: document.getElementById('img-hero-warrior') }
       ];
       let currentOutfitIdx = 3;
       try {
@@ -14333,8 +14733,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (activeVehicle.craftTraits && activeVehicle.craftTraits.turbo) vehMult *= 1.32;
         }
         const boostMult = (typeof heroSpeedBoostT !== 'undefined' && heroSpeedBoostT > 0) ? 1.8 : 1.0;
-        const speedMult = vehMult * boostMult;
+        const roSpdMult = (typeof roGetSpeedMult === 'function') ? roGetSpeedMult() : 1.0;
+        const speedMult = vehMult * boostMult * roSpdMult;
         if (mag > 0.05) {
+          if (typeof roState !== 'undefined' && roState.pose === 'sit') roState.pose = 'idle';
           const running = heldKeys.has('ShiftLeft') || heldKeys.has('ShiftRight') || !!(gamepadInput && gamepadInput.sprint);
           const ground = PLANET_R + Math.max(groundHeight(hero.pos), 0);
           const angle = ((running ? 9.5 : 5.4) * speedMult * mag * dt) / ground;
@@ -14391,7 +14793,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           else { heroTex.repeat.x = 1 / HERO_FRAMES; heroTex.offset.x = frame / HERO_FRAMES; }
         }
 
-        const extraY = (typeof heroBounceY !== 'undefined' ? heroBounceY : 0)
+        const roSitting = (typeof roState !== 'undefined' && roState.pose === 'sit' && !walking);
+        const roCheering = (typeof roState !== 'undefined' && roState.cheerT > 0);
+        const roCloaked = (typeof roState !== 'undefined' && roState.buffs.cloak > 0);
+        const baseScaleX = HERO_HEIGHT * (76 / 98);
+        heroSprite.scale.set(
+          roSitting ? baseScaleX * 1.07 : baseScaleX,
+          roSitting ? HERO_HEIGHT * 0.74 : HERO_HEIGHT,
+          1
+        );
+        if (roCloaked) {
+          heroSprite.material.transparent = true;
+          heroSprite.material.opacity = 0.36;
+        } else if (heroSprite.material.opacity !== 1) {
+          heroSprite.material.transparent = false;
+          heroSprite.material.opacity = 1;
+        }
+        const roPoseBob = roCheering ? Math.abs(Math.sin(elapsed * 12)) * 0.42 : (roSitting ? -0.18 : 0);
+
+        const extraY = (typeof heroBounceY !== 'undefined' ? heroBounceY : 0) + roPoseBob
           + ((typeof activeVehicle !== 'undefined' && activeVehicle) ? (activeVehicle.craftRole === 'ufo' ? 1.25 : 0.48) : 0);
 
         if (hero.inCave) {
@@ -15793,19 +16213,23 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function refreshMirrorVisuals() {
         const cur = HERO_OUTFITS[currentOutfitIdx];
         if (cur) {
-          drawOutfitFrame(mirrorPrevCv, cur, 0);
+          if (typeof roDrawPreviewFrame === 'function') roDrawPreviewFrame();
+          else drawOutfitFrame(mirrorPrevCv, cur, 0);
           if (mirrorPrevName) mirrorPrevName.textContent = cur.name;
         }
         mirrorCards.forEach((item, idx) => {
           item.btn.classList.toggle('is-selected', idx === currentOutfitIdx);
           drawOutfitFrame(item.cv, HERO_OUTFITS[idx], 0);
         });
+        if (typeof roRefreshStudioUI === 'function') roRefreshStudioUI();
         if (typeof redrawMirrorGlass === 'function') redrawMirrorGlass();
       }
       function setHeroOutfit(idx) {
         currentOutfitIdx = ((idx % HERO_OUTFITS.length) + HERO_OUTFITS.length) % HERO_OUTFITS.length;
         const o = HERO_OUTFITS[currentOutfitIdx];
-        if (o && o.img) {
+        if (typeof roApplyComposedSheet === 'function') {
+          roApplyComposedSheet();
+        } else if (o && o.img) {
           heroTex.image = o.img;
           heroTex.needsUpdate = true;
         }
@@ -15813,6 +16237,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         refreshMirrorVisuals();
         document.body.classList.toggle('outfit-photographer', o.id === 'photographer');
         if (typeof syncTowerDefenseOutfit === 'function') syncTowerDefenseOutfit(o.id);
+        if (typeof roSyncJobPassivesAndHud === 'function') roSyncJobPassivesAndHud();
         if (typeof mpOnLocalOutfitChange === 'function') mpOnLocalOutfitChange(o.id);
       }
       if (mirrorGridEl) {
@@ -18242,10 +18667,23 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
         }
         else if (e.code === 'KeyF' && !e.repeat && !(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))) {
-          if (typeof performOutfitSpecialSkill === 'function' && performOutfitSpecialSkill()) {
+          if (typeof roCastSkill === 'function' && roCastSkill(1)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+          } else if (typeof performOutfitSpecialSkill === 'function' && performOutfitSpecialSkill()) {
             e.preventDefault();
             e.stopImmediatePropagation();
           }
+        }
+        else if (!e.repeat && !(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4')) {
+          const slot = Number(e.code.slice(5)) - 1;
+          if (typeof roCastSkill === 'function') { e.preventDefault(); roCastSkill(slot); }
+        }
+        else if (e.code === 'KeyZ' && !e.repeat && !(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))) {
+          if (typeof roToggleSit === 'function') { e.preventDefault(); roToggleSit(); }
+        }
+        else if (e.code === 'KeyV' && !e.repeat && !(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))) {
+          if (typeof roTriggerCheer === 'function') { e.preventDefault(); roTriggerCheer(); }
         }
         else if ((e.code === 'Delete' || e.code === 'Backspace') && !e.repeat && carried) {
           e.preventDefault();
@@ -27744,12 +28182,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function restoreWarriorBaseSheet() {
         if (!tdState.slashImgActive) return;
         tdState.slashImgActive = false;
-        const o = HERO_OUTFITS[currentOutfitIdx];
-        if (o && o.img) {
-          heroTex.image = o.img;
-          heroTex.repeat.set(1 / HERO_FRAMES, 1);
-          heroTex.offset.set(0, 0);
-          heroTex.needsUpdate = true;
+        if (typeof roApplyComposedSheet === 'function') {
+          roApplyComposedSheet();
+        } else {
+          const o = HERO_OUTFITS[currentOutfitIdx];
+          if (o && o.img) {
+            heroTex.image = o.img;
+            heroTex.repeat.set(1 / HERO_FRAMES, 1);
+            heroTex.offset.set(0, 0);
+            heroTex.needsUpdate = true;
+          }
         }
       }
 
@@ -27758,7 +28200,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         design: { p: '✏️ 射出筆攻擊', s: '🎨 彩色油墨失明(3s)' },
         graduate: { p: '🌪️ 魔法風圈', s: '💚 治療聖光(+30HP)' },
         photographer: { p: '📸 定格(0傷)', s: '⚡ 大範圍閃光(高傷+失明1s)' },
-        warrior: { p: '⚔️ 揮劍／連按劍氣', s: '🛡️ 防禦聖光' }
+        warrior: { p: '⚔️ 揮劍／連按劍氣', s: '🛡️ 防禦聖光' },
+        ro_knight: { p: '⚔️ 狂擊 Bash', s: '🔥 怒爆 Magnum' },
+        ro_wizard: { p: '🔥 火箭術 FireBolt', s: '❄️ 冰凍術 Frost' },
+        ro_hunter: { p: '🏹 二連矢 Strafe', s: '🌧️ 箭雨 Shower' },
+        ro_assassin: { p: '🗡️ 音速投擲 Sonic', s: '👻 偽裝隱身 Cloak' },
+        ro_priest: { p: '✨ 神聖之光 Holy', s: '💚 治癒術 Heal' },
+        ro_blacksmith: { p: '💰 金錢攻擊 Mammo', s: '🔨 大地之擊 Hammer' }
       };
       function getCurrentOutfitId() {
         return (HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id) || 'photographer';
@@ -28056,6 +28504,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } else if (msg.sk === 'c_horn') {
           spawnCraftRingFx(p, 0xfacc15, 0.6, 2.8, 0.4);
           if (surfDist(hero.pos, p) < 16 && typeof playCraftSfx === 'function') playCraftSfx('horn');
+        } else if (msg.sk === 'ro_emote') {
+          if (typeof roSpawnEmoteAt === 'function') roSpawnEmoteAt(p, msg.em || '❤️');
+        } else if (msg.sk === 'ro_fx') {
+          if (typeof roPlayRemoteSkillFx === 'function') roPlayRemoteSkillFx(msg.fx, p, f);
         }
       }
 
@@ -28171,6 +28623,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       // Space Primary Skill dispatcher for all outfits during Tower Defense
       function performOutfitPrimarySkill() {
         const oid = getCurrentOutfitId();
+        if (oid.startsWith('ro_') && typeof roCastSkill === 'function') return roCastSkill(0);
         if (oid === 'warrior') return performWarriorSlash();
         if (!tdState.active || tdState.lost || tdState.slashCooldown > 0) return false;
         const aim = getHeroAttackForward();
@@ -28982,7 +29435,1371 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         syncTdHud();
       }
 
+      // ============================================================================
+      // ---- RO-Level Character Studio (iRO Wiki Costume Simulator), Actions/Emotes & 24-Skill System ----
+      // ============================================================================
+      const RO_STORAGE_KEY = 'jc_ro_char_v1';
+      const RO_HAIR_STYLES = [
+        { id: 'default', name: '原造型預設' },
+        { id: 'short', name: '俐落短髮' },
+        { id: 'pony', name: '高馬尾' },
+        { id: 'twin', name: '雙馬尾' },
+        { id: 'long', name: '長直髮' },
+        { id: 'spiky', name: '刺蝟頭' },
+        { id: 'wavy', name: '波浪捲' },
+        { id: 'bob', name: '妹妹頭' },
+        { id: 'samurai', name: '武士髻' },
+        { id: 'elf', name: '精靈長髮' }
+      ];
+      const RO_HAIR_COLORS = [
+        { id: 'black', name: '黑', hex: '#232733' },
+        { id: 'brown', name: '棕', hex: '#6b442a' },
+        { id: 'gold', name: '金', hex: '#f4c44e' },
+        { id: 'red', name: '紅', hex: '#d94848' },
+        { id: 'sakura', name: '粉櫻', hex: '#f48fb1' },
+        { id: 'ice', name: '冰藍', hex: '#60b6f5' },
+        { id: 'emerald', name: '翠綠', hex: '#34c77b' },
+        { id: 'violet', name: '紫羅蘭', hex: '#9c6bff' },
+        { id: 'silver', name: '銀白', hex: '#dbe4f0' },
+        { id: 'orange', name: '火橘', hex: '#f97316' },
+        { id: 'teal', name: '青綠', hex: '#14b8a6' },
+        { id: 'wine', name: '暗酒紅', hex: '#7f1d3a' }
+      ];
+      const RO_CLOTH_DYES = [
+        { id: 'default', name: '原色', hex: null, swatch: 'linear-gradient(135deg,#94a3b8,#e2e8f0)' },
+        { id: 'royal', name: '皇家藍', hex: '#2563eb', swatch: '#2563eb' },
+        { id: 'crimson', name: '緋紅', hex: '#dc2626', swatch: '#dc2626' },
+        { id: 'holy', name: '聖白', hex: '#f1f5f9', swatch: '#f1f5f9' },
+        { id: 'shadow', name: '暗影黑', hex: '#1e293b', swatch: '#1e293b' },
+        { id: 'forest', name: '森林綠', hex: '#15803d', swatch: '#15803d' },
+        { id: 'sakura', name: '櫻花粉', hex: '#ec4899', swatch: '#ec4899' },
+        { id: 'gold', name: '黃金', hex: '#eab308', swatch: '#eab308' }
+      ];
+      const RO_HEAD_UPPER = [
+        { id: 'none', name: '無' },
+        { id: 'poring', name: '🫧 波利帽' },
+        { id: 'halo', name: '😇 天使髮圈' },
+        { id: 'devil', name: '😈 惡魔角' },
+        { id: 'crown', name: '👑 黃金皇冠' },
+        { id: 'cat', name: '🐱 貓耳髮箍' },
+        { id: 'wizhat', name: '🎩 巫師尖帽' },
+        { id: 'straw', name: '👒 草帽' },
+        { id: 'sakura', name: '🌸 櫻花髮飾' },
+        { id: 'helm', name: '🛡️ 騎士頭盔' }
+      ];
+      const RO_HEAD_MID = [
+        { id: 'none', name: '無' },
+        { id: 'glasses', name: '👓 復古眼鏡' },
+        { id: 'shades', name: '🕶️ 太陽眼鏡' },
+        { id: 'earwings', name: '🪽 羽翼耳飾' },
+        { id: 'eyepatch', name: '🏴‍☠️ 單片眼罩' },
+        { id: 'goggles', name: '🥽 工匠護目鏡' },
+        { id: 'visor', name: '✨ 精靈光鏡' }
+      ];
+      const RO_HEAD_LOW = [
+        { id: 'none', name: '無' },
+        { id: 'leaf', name: '🌿 咬草葉' },
+        { id: 'toast', name: '🍞 咬吐司' },
+        { id: 'lollipop', name: '🍭 棒棒糖' },
+        { id: 'mask', name: '🥷 忍者面罩' },
+        { id: 'scarf', name: '🧣 紅圍巾' },
+        { id: 'rose', name: '🌹 玫瑰花' }
+      ];
+      const RO_GARMENTS = [
+        { id: 'none', name: '無' },
+        { id: 'angel_wing', name: '🕊️ 大天使羽翼' },
+        { id: 'dark_wing', name: '🦇 墮天使黑翼' },
+        { id: 'sakura_cape', name: '🌸 櫻花披風' },
+        { id: 'royal_cape', name: '🔴 皇家紅披風' },
+        { id: 'butterfly', name: '🦋 蝴蝶光翼' },
+        { id: 'backpack', name: '🎒 冒險者背包' }
+      ];
+      const RO_WEAPONS = [
+        { id: 'auto', name: '職業預設' },
+        { id: 'none', name: '空手' },
+        { id: 'greatsword', name: '⚔️ 雙手大劍' },
+        { id: 'staff', name: '🔮 魔導法杖' },
+        { id: 'bow', name: '🏹 獵人長弓' },
+        { id: 'katar', name: '🗡️ 雙拳刃' },
+        { id: 'holystaff', name: '✝️ 聖光權杖' },
+        { id: 'axe', name: '🪓 巨型戰斧' },
+        { id: 'camera', name: '📷 復古相機' }
+      ];
+      const RO_EMOTES = [
+        { id: 'bang', cmd: '/!', icon: '❗', label: '驚嘆' },
+        { id: 'love', cmd: '/lv', icon: '❤️', label: '愛心' },
+        { id: 'quest', cmd: '/?', icon: '❓', label: '問號' },
+        { id: 'sweat', cmd: '/swt', icon: '💧', label: '冷汗' },
+        { id: 'gg', cmd: '/gg', icon: '😏', label: '偷笑' },
+        { id: 'thx', cmd: '/thx', icon: '🙏', label: '感謝' },
+        { id: 'ok', cmd: '/ok', icon: '👌', label: 'OK' },
+        { id: 'sob', cmd: '/sob', icon: '😭', label: '大哭' },
+        { id: 'music', cmd: '/music', icon: '🎵', label: '音符' }
+      ];
 
+      const RO_JOB_SPECS = {
+        ro_knight: {
+          title: '⚔️ 騎士 (Knight)', palette: ['#2563eb', '#cbd5e1', '#b91c1c', '#334155'], defaultWeapon: 'greatsword',
+          passive: 'HP 上限 +40% · 受擊減傷 20%', hpMult: 1.4, spMult: 1.0, spdMult: 1.04, dr: 0.2,
+          skills: [
+            { id: 'bash', ico: '⚔️', name: '狂擊', sp: 8, cd: 0.55, desc: '強力斬擊 + 短暫暈眩' },
+            { id: 'magnum', ico: '🔥', name: '怒爆', sp: 18, cd: 3.5, desc: '烈焰火環範圍傷害 + 擊退' },
+            { id: 'spiral', ico: '💫', name: '螺旋刺', sp: 22, cd: 4.5, desc: '金色螺旋光槍穿透敵人' },
+            { id: 'endure', ico: '🛡️', name: '霸體', sp: 25, cd: 12.0, desc: '10s 減傷護罩 + 回復 25 HP' }
+          ]
+        },
+        ro_wizard: {
+          title: '🔮 巫師 (Wizard)', palette: ['#4338ca', '#c084fc', '#facc15', '#1e1b4b'], defaultWeapon: 'staff',
+          passive: 'SP 上限 +50% · 技能範圍 +25%', hpMult: 0.95, spMult: 1.5, spdMult: 1.0, dr: 0,
+          skills: [
+            { id: 'firebolt', ico: '🔥', name: '火箭術', sp: 10, cd: 0.65, desc: '連發 3 枚追蹤火球' },
+            { id: 'frost', ico: '❄️', name: '冰凍術', sp: 16, cd: 3.2, desc: '冰晶波命中冰凍 2.5s' },
+            { id: 'storm', ico: '🌨️', name: '暴風雪', sp: 28, cd: 7.0, desc: '3D 冰風暴陣範圍冰柱緩速' },
+            { id: 'meteor', ico: '☄️', name: '隕石術', sp: 38, cd: 10.0, desc: '詠唱天降 5 顆燃燒隕石雨！' }
+          ]
+        },
+        ro_hunter: {
+          title: '🏹 獵人 (Hunter)', palette: ['#15803d', '#a16207', '#fde047', '#14532d'], defaultWeapon: 'bow',
+          passive: '移速 +18% · 暴擊率 25%', hpMult: 1.05, spMult: 1.15, spdMult: 1.18, crit: 0.25, dr: 0,
+          skills: [
+            { id: 'ds', ico: '🏹', name: '二連矢', sp: 9, cd: 0.5, desc: '高速雙發光箭遠距點殺' },
+            { id: 'arrow', ico: '🌧️', name: '箭雨', sp: 18, cd: 3.8, desc: '扇形落下密集光箭雨' },
+            { id: 'trap', ico: '🧊', name: '冰陷阱', sp: 20, cd: 5.5, desc: '地面佈置冰霜陷阱，踩中冰凍' },
+            { id: 'blitz', ico: '🦅', name: '獵鷹擊', sp: 30, cd: 8.5, desc: '召喚金色獵鷹俯衝範圍打擊' }
+          ]
+        },
+        ro_assassin: {
+          title: '🗡️ 刺客 (Assassin)', palette: ['#581c87', '#1e293b', '#e11d48', '#0f172a'], defaultWeapon: 'katar',
+          passive: '移速 +22% · 閃避 25%', hpMult: 1.0, spMult: 1.1, spdMult: 1.22, dodge: 0.25, dr: 0,
+          skills: [
+            { id: 'sonic', ico: '🗡️', name: '音速斬', sp: 10, cd: 0.55, desc: '高速 4 段殘影連斬' },
+            { id: 'cloak', ico: '👻', name: '偽裝', sp: 16, cd: 6.0, desc: '半透明隱身 5s + 移速大增 + 破隱暴擊' },
+            { id: 'venom', ico: '☠️', name: '毒霧', sp: 22, cd: 6.5, desc: '展開 3D 紫色毒霧持續扣血緩速' },
+            { id: 'edp', ico: '🟣', name: '致命毒', sp: 30, cd: 12.0, desc: '8s 暗紫焰纏身，全傷害 ×1.8' }
+          ]
+        },
+        ro_priest: {
+          title: '✝️ 祭司 (Priest)', palette: ['#f8fafc', '#facc15', '#38bdf8', '#cbd5e1'], defaultWeapon: 'holystaff',
+          passive: 'SP 回復 +60% · 治療強化', hpMult: 1.1, spMult: 1.4, spdMult: 1.02, spRegenMult: 1.6, dr: 0.1,
+          skills: [
+            { id: 'holy', ico: '✨', name: '聖光柱', sp: 10, cd: 0.65, desc: '天降神聖之光柱審判' },
+            { id: 'heal', ico: '💚', name: '治癒術', sp: 16, cd: 3.5, desc: '恢復 +45 HP 與範圍隊友治療' },
+            { id: 'bless', ico: '🌟', name: '天使福', sp: 22, cd: 10.0, desc: '12s 移速 +25% 傷害 +35%' },
+            { id: 'magnus', ico: '✝️', name: '十字陣', sp: 35, cd: 11.0, desc: '展開巨型 3D 十字聖光陣持續審判' }
+          ]
+        },
+        ro_blacksmith: {
+          title: '💰 鐵匠 (Blacksmith)', palette: ['#b45309', '#f59e0b', '#334155', '#451a03'], defaultWeapon: 'axe',
+          passive: '經驗值雙倍 · 受擊減傷 15%', hpMult: 1.25, spMult: 1.0, spdMult: 1.0, dr: 0.15, xpMult: 2.0,
+          skills: [
+            { id: 'mammo', ico: '💰', name: '金錢擊', sp: 12, cd: 0.6, desc: '撒出閃亮 3D 金幣高傷爆擊' },
+            { id: 'hammer', ico: '🔨', name: '大地擊', sp: 18, cd: 4.0, desc: '重錘震地範圍震波 + 暈眩' },
+            { id: 'cart', ico: '🛒', name: '推車撞', sp: 22, cd: 5.5, desc: '高速向前衝撞擊退沿途敵人' },
+            { id: 'adren', ico: '⚡', name: '速度激', sp: 28, cd: 12.0, desc: '10s 金光湧現，冷卻減半 + 攻速提升' }
+          ]
+        },
+        // Backward-compatible 4-skill mappings for the 5 original life outfits
+        student: {
+          title: '中學生', passive: '青春活力 · 召喚 3 位好友助陣', hpMult: 1, spMult: 1, spdMult: 1.05, dr: 0,
+          skills: [
+            { id: 'orig_p', ico: '📢', name: '聲波罵', sp: 0, cd: 0.45, desc: '聲波擊退與緩速' },
+            { id: 'orig_s', ico: '👥', name: '叫朋友', sp: 0, cd: 5.0, desc: '指揮 3 位同學 3 連擊' },
+            { id: 'bless', ico: '🏃', name: '衝刺', sp: 14, cd: 8.0, desc: '青春衝刺加速' },
+            { id: 'heal', ico: '🧃', name: '喝飲料', sp: 16, cd: 7.0, desc: '回復 +30 HP' }
+          ]
+        },
+        design: {
+          title: '設計學生', passive: '星夜靈感 · 月夜螢火蟲視界', hpMult: 1, spMult: 1.2, spdMult: 1, dr: 0,
+          skills: [
+            { id: 'orig_p', ico: '✏️', name: '射出筆', sp: 0, cd: 0.4, desc: '射出鉛筆遠距攻擊' },
+            { id: 'orig_s', ico: '🎨', name: '彩墨噴', sp: 0, cd: 5.0, desc: '彩色油墨使怪失明 3s' },
+            { id: 'frost', ico: '🧊', name: '靈感凍', sp: 16, cd: 4.5, desc: '凍結敵人 2.5s' },
+            { id: 'storm', ico: '🌌', name: '星空陣', sp: 26, cd: 8.5, desc: '召喚星夜旋風陣' }
+          ]
+        },
+        graduate: {
+          title: '畢業生', passive: '聖光祝福 · 團體治療專家', hpMult: 1.05, spMult: 1.2, spdMult: 1, dr: 0,
+          skills: [
+            { id: 'orig_p', ico: '🌪️', name: '魔法風', sp: 0, cd: 0.45, desc: '圍繞身邊魔法風圈' },
+            { id: 'orig_s', ico: '💚', name: '聖光治', sp: 0, cd: 5.0, desc: '範圍聖光回復 +30 HP' },
+            { id: 'bless', ico: '🎓', name: '祝福', sp: 18, cd: 10.0, desc: '移速 +25% 傷害 +35%' },
+            { id: 'magnus', ico: '✨', name: '榮耀陣', sp: 30, cd: 11.0, desc: '巨型聖光審判陣' }
+          ]
+        },
+        photographer: {
+          title: '攝影師', passive: '光影捕手 · 閃光定格控制', hpMult: 1, spMult: 1.1, spdMult: 1.06, dr: 0,
+          skills: [
+            { id: 'orig_p', ico: '📸', name: '定格', sp: 0, cd: 0.55, desc: '快門凍結怪物 2 秒' },
+            { id: 'orig_s', ico: '⚡', name: '大閃光', sp: 0, cd: 5.0, desc: '大範圍高傷閃光 + 失明' },
+            { id: 'cloak', ico: '🎞️', name: '隱身拍', sp: 16, cd: 7.0, desc: '潛行 5s 尋找最佳機位' },
+            { id: 'blitz', ico: '🌟', name: '光影擊', sp: 26, cd: 9.0, desc: '黃金光影俯衝轟炸' }
+          ]
+        },
+        warrior: {
+          title: '戰士', passive: '防塔守護者 · 連擊劍氣', hpMult: 1.2, spMult: 1, spdMult: 1.02, dr: 0.1,
+          skills: [
+            { id: 'orig_p', ico: '⚔️', name: '揮劍氣', sp: 0, cd: 0.28, desc: '揮劍／連按發射劍氣' },
+            { id: 'orig_s', ico: '🛡️', name: '防禦光', sp: 0, cd: 5.0, desc: '展開防禦聖光護罩' },
+            { id: 'magnum', ico: '🔥', name: '怒爆斬', sp: 18, cd: 4.0, desc: '烈焰火環擊退' },
+            { id: 'spiral', ico: '💫', name: '螺旋刺', sp: 22, cd: 5.0, desc: '遠距螺旋光槍' }
+          ]
+        }
+      };
+
+      const roProfile = {
+        hair: 'default',
+        hairColor: '#232733',
+        dye: 'default',
+        headUpper: 'none',
+        headMid: 'none',
+        headLow: 'none',
+        garment: 'none',
+        weapon: 'auto'
+      };
+      try {
+        const savedRo = JSON.parse(localStorage.getItem(RO_STORAGE_KEY) || 'null');
+        if (savedRo && typeof savedRo === 'object') Object.assign(roProfile, savedRo);
+      } catch (_) {}
+      function roSaveProfile() {
+        try { localStorage.setItem(RO_STORAGE_KEY, JSON.stringify(roProfile)); } catch (_) {}
+      }
+
+      const roState = {
+        sp: 100,
+        maxSp: 100,
+        cds: [0, 0, 0, 0],
+        pose: 'idle', // 'idle' | 'sit'
+        cheerT: 0,
+        castT: 0,
+        castColor: 0xfacc15,
+        buffs: { endure: 0, cloak: 0, edp: 0, blessing: 0, adrenaline: 0 },
+        studioTab: 'job',
+        previewDir: 'front',
+        previewPose: 'idle',
+        previewAnimT: 0,
+        sitHealAcc: 0,
+        traps: [],
+        zones: [],
+        meteors: [],
+        emotes: [],
+        castRingMesh: null
+      };
+
+      // ---- Layered Pixel Sprite Sheet Compositor (760 x 98 = 10 frames of 76 x 98) ----
+      const roComposedCanvas = document.createElement('canvas');
+      roComposedCanvas.width = 76 * HERO_FRAMES;
+      roComposedCanvas.height = 98;
+      const roComposedCtx = roComposedCanvas.getContext('2d');
+
+      function _roHexTint(hex, amt) {
+        const n = parseInt((hex || '#888888').replace('#', ''), 16);
+        const r = clamp(((n >> 16) & 255) + amt, 0, 255);
+        const g = clamp(((n >> 8) & 255) + amt, 0, 255);
+        const b = clamp((n & 255) + amt, 0, 255);
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function _roDrawGarmentFrame(ctx, ox, frame, isBack) {
+        const g = roProfile.garment;
+        if (!g || g === 'none') return;
+        const side = frame >= 6;
+        const bob = (frame >= 2 && frame <= 5 || frame >= 6) ? ((frame % 2) ? -1 : 1) : 0;
+        ctx.save();
+        if (g === 'angel_wing' || g === 'dark_wing') {
+          const c1 = g === 'angel_wing' ? '#f8fafc' : '#312e81';
+          const c2 = g === 'angel_wing' ? '#bae6fd' : '#0f172a';
+          const cx = ox + 38, cy = 50 + bob;
+          if (!side) {
+            ctx.fillStyle = c2;
+            ctx.fillRect(cx - 32, cy - 14, 18, 22);
+            ctx.fillRect(cx + 14, cy - 14, 18, 22);
+            ctx.fillStyle = c1;
+            ctx.fillRect(cx - 30, cy - 12, 16, 16);
+            ctx.fillRect(cx + 14, cy - 12, 16, 16);
+            ctx.fillRect(cx - 26, cy + 4, 10, 8);
+            ctx.fillRect(cx + 16, cy + 4, 10, 8);
+          } else {
+            ctx.fillStyle = c2; ctx.fillRect(cx + 8, cy - 14, 20, 22);
+            ctx.fillStyle = c1; ctx.fillRect(cx + 10, cy - 12, 16, 16);
+          }
+        } else if (g === 'sakura_cape' || g === 'royal_cape') {
+          const c1 = g === 'sakura_cape' ? '#f472b6' : '#dc2626';
+          const c2 = g === 'sakura_cape' ? '#fbcfe8' : '#facc15';
+          const cx = ox + 38, cy = 48 + bob;
+          ctx.fillStyle = c1;
+          ctx.fillRect(side ? cx + 4 : cx - 18, cy, side ? 18 : 36, 34);
+          ctx.fillStyle = c2;
+          ctx.fillRect(side ? cx + 4 : cx - 18, cy + 30, side ? 18 : 36, 4);
+        } else if (g === 'butterfly') {
+          const cx = ox + 38, cy = 48 + bob;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+          if (!side) {
+            ctx.fillRect(cx - 28, cy - 12, 15, 13); ctx.fillRect(cx + 13, cy - 12, 15, 13);
+            ctx.fillStyle = 'rgba(244, 114, 182, 0.88)';
+            ctx.fillRect(cx - 24, cy + 1, 12, 11); ctx.fillRect(cx + 12, cy + 1, 12, 11);
+          } else {
+            ctx.fillRect(cx + 8, cy - 10, 16, 14);
+            ctx.fillStyle = 'rgba(244, 114, 182, 0.88)';
+            ctx.fillRect(cx + 10, cy + 4, 12, 10);
+          }
+        } else if (g === 'backpack') {
+          const cx = ox + 38, cy = 48 + bob;
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(side ? cx + 7 : cx - 13, cy, side ? 12 : 26, 22);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(side ? cx + 9 : cx - 10, cy + 3, side ? 8 : 20, 8);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(side ? cx + 12 : cx - 3, cy + 10, 5, 4);
+        }
+        ctx.restore();
+      }
+
+      function _roDrawProceduralJobBody(ctx, ox, frame, spec) {
+        const dyeObj = RO_CLOTH_DYES.find((d) => d.id === roProfile.dye);
+        const primary = (dyeObj && dyeObj.hex) ? dyeObj.hex : spec.palette[0];
+        const accent = spec.palette[1];
+        const trim = spec.palette[2];
+        const dark = spec.palette[3];
+        const cx = ox + 38;
+        const isBack = frame >= 1 && frame <= 5;
+        const isSide = frame >= 6;
+        const walkStep = frame >= 2 ? ((frame - 2) % 4) : 0;
+        const legOff = (frame >= 2) ? [0, 3, 0, -3][walkStep] : 0;
+        const bob = (frame >= 2) ? (walkStep % 2 === 1 ? -2 : 0) : 0;
+
+        // Outline helper
+        const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+
+        // Legs & RO boots
+        px(cx - 10, 74 + bob + legOff, 8, 18, dark);
+        px(cx + 2, 74 + bob - legOff, 8, 18, dark);
+        px(cx - 11, 86 + bob + legOff, 10, 7, '#3b2618');
+        px(cx + 1, 86 + bob - legOff, 10, 7, '#3b2618');
+
+        // Torso / Armor / Robe
+        const bw = isSide ? 22 : 28;
+        px(cx - bw / 2 - 2, 46 + bob, bw + 4, 30, '#0f172a');
+        px(cx - bw / 2, 48 + bob, bw, 26, primary);
+        // Shading
+        px(cx - bw / 2, 48 + bob, 4, 26, _roHexTint(primary, -28));
+        px(cx + bw / 2 - 4, 48 + bob, 4, 26, _roHexTint(primary, 22));
+        // Chest armor / robe trim
+        px(cx - 4, 48 + bob, 8, 24, accent);
+        px(cx - bw / 2, 66 + bob, bw, 4, trim);
+        px(cx - 3, 65 + bob, 6, 6, '#fde047'); // belt buckle
+
+        // Shoulder pauldrons
+        px(cx - bw / 2 - 4, 46 + bob, 7, 10, accent);
+        px(cx + bw / 2 - 3, 46 + bob, 7, 10, accent);
+        // Arms
+        px(cx - bw / 2 - 4, 56 + bob - legOff, 6, 13, '#fcd5b5');
+        px(cx + bw / 2 - 2, 56 + bob + legOff, 6, 13, '#fcd5b5');
+
+        // Chibi Head (RO classic cute proportion)
+        px(cx - 15, 16 + bob, 30, 30, '#1e1b18');
+        px(cx - 13, 18 + bob, 26, 26, '#fde1c5');
+        // Subtle blush & eyes on front/side
+        if (!isBack) {
+          if (isSide) {
+            px(cx - 9, 29 + bob, 4, 6, '#1e293b');
+            px(cx - 8, 30 + bob, 2, 2, '#ffffff');
+            px(cx - 11, 36 + bob, 4, 2, '#fda4af');
+          } else {
+            px(cx - 8, 29 + bob, 4, 6, '#1e293b');
+            px(cx + 4, 29 + bob, 4, 6, '#1e293b');
+            px(cx - 7, 30 + bob, 2, 2, '#ffffff');
+            px(cx + 5, 30 + bob, 2, 2, '#ffffff');
+            px(cx - 11, 36 + bob, 4, 2, '#fda4af');
+            px(cx + 7, 36 + bob, 4, 2, '#fda4af');
+          }
+        }
+        // Default short job hair cap if user chose 'default'
+        if (roProfile.hair === 'default') {
+          const hc = roProfile.hairColor || '#232733';
+          px(cx - 14, 15 + bob, 28, 12, hc);
+          if (isBack) px(cx - 14, 22 + bob, 28, 22, hc);
+          else {
+            px(cx - 14, 22 + bob, 4, 14, hc);
+            px(cx + 10, 22 + bob, 4, 14, hc);
+          }
+        }
+      }
+
+      function _roDrawHairFrame(ctx, ox, frame) {
+        const hs = roProfile.hair;
+        if (!hs || hs === 'default') return;
+        const hc = roProfile.hairColor || '#232733';
+        const hi = _roHexTint(hc, 34);
+        const sh = _roHexTint(hc, -26);
+        const cx = ox + 38;
+        const isBack = frame >= 1 && frame <= 5;
+        const isSide = frame >= 6;
+        const bob = (frame >= 2) ? ((frame % 2) ? -1 : 0) : 0;
+        const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+
+        // Top crown base
+        px(cx - 15, 13 + bob, 30, 12, hc);
+        px(cx - 11, 15 + bob, 20, 4, hi);
+        if (isBack) px(cx - 15, 22 + bob, 30, 22, hc);
+        else {
+          px(cx - 15, 22 + bob, 5, 13, hc);
+          px(cx + 10, 22 + bob, 5, 13, hc);
+        }
+        if (hs === 'pony') {
+          px(isSide ? cx + 10 : cx - 5, 18 + bob, 10, 24, sh);
+          px(isSide ? cx + 12 : cx - 3, 20 + bob, 6, 20, hc);
+        } else if (hs === 'twin') {
+          px(cx - 21, 22 + bob, 7, 26, hc);
+          px(cx + 14, 22 + bob, 7, 26, hc);
+          px(cx - 20, 22 + bob, 5, 3, '#f43f5e');
+          px(cx + 15, 22 + bob, 5, 3, '#f43f5e');
+        } else if (hs === 'long' || hs === 'elf') {
+          px(cx - 17, 24 + bob, 6, 30, hc);
+          px(cx + 11, 24 + bob, 6, 30, hc);
+          if (isBack) px(cx - 16, 26 + bob, 32, 32, hc);
+          if (hs === 'elf') { px(cx - 19, 28 + bob, 4, 3, '#fde1c5'); px(cx + 15, 28 + bob, 4, 3, '#fde1c5'); }
+        } else if (hs === 'spiky') {
+          px(cx - 16, 8 + bob, 6, 8, hc); px(cx - 4, 6 + bob, 8, 9, hc); px(cx + 9, 8 + bob, 7, 8, hc);
+        } else if (hs === 'wavy') {
+          px(cx - 18, 22 + bob, 7, 22, hc); px(cx + 11, 22 + bob, 7, 22, hc);
+          px(cx - 20, 32 + bob, 6, 12, sh); px(cx + 14, 32 + bob, 6, 12, sh);
+        } else if (hs === 'bob') {
+          px(cx - 16, 20 + bob, 32, 8, hc);
+          if (!isBack) px(cx - 12, 23 + bob, 24, 5, hi);
+        } else if (hs === 'samurai') {
+          px(cx - 5, 5 + bob, 10, 10, hc);
+          px(cx - 6, 12 + bob, 12, 3, '#facc15');
+        }
+      }
+
+      function _roDrawHeadgearFrame(ctx, ox, frame) {
+        const cx = ox + 38;
+        const isBack = frame >= 1 && frame <= 5;
+        const isSide = frame >= 6;
+        const bob = (frame >= 2) ? ((frame % 2) ? -1 : 0) : 0;
+        const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+
+        // Lower headgear (front/side only)
+        if (!isBack && roProfile.headLow !== 'none') {
+          const hl = roProfile.headLow;
+          const mx = isSide ? cx - 10 : cx;
+          if (hl === 'leaf') { px(mx + 2, 39 + bob, 9, 3, '#22c55e'); px(mx + 7, 37 + bob, 6, 3, '#4ade80'); }
+          else if (hl === 'toast') { px(mx - 4, 38 + bob, 10, 9, '#b45309'); px(mx - 3, 39 + bob, 8, 7, '#fef3c7'); }
+          else if (hl === 'lollipop') { px(mx + 3, 39 + bob, 7, 2, '#f8fafc'); px(mx + 8, 36 + bob, 6, 6, '#ec4899'); }
+          else if (hl === 'mask') { px(cx - 11, 35 + bob, 22, 9, '#1e293b'); px(cx - 9, 37 + bob, 18, 2, '#475569'); }
+          else if (hl === 'scarf') { px(cx - 13, 42 + bob, 26, 6, '#dc2626'); px(cx + 6, 46 + bob, 6, 12, '#ef4444'); }
+          else if (hl === 'rose') { px(mx + 2, 39 + bob, 7, 2, '#16a34a'); px(mx + 7, 36 + bob, 6, 6, '#e11d48'); }
+        }
+
+        // Middle headgear
+        if (!isBack && roProfile.headMid !== 'none') {
+          const hm = roProfile.headMid;
+          if (hm === 'glasses') {
+            px(cx - 11, 28 + bob, 9, 7, '#0f172a'); px(cx + 2, 28 + bob, 9, 7, '#0f172a');
+            px(cx - 10, 29 + bob, 7, 5, 'rgba(186,230,253,0.65)'); px(cx + 3, 29 + bob, 7, 5, 'rgba(186,230,253,0.65)');
+            px(cx - 2, 30 + bob, 4, 2, '#0f172a');
+          } else if (hm === 'shades') {
+            px(cx - 12, 28 + bob, 10, 7, '#090d16'); px(cx + 2, 28 + bob, 10, 7, '#090d16');
+            px(cx - 2, 30 + bob, 4, 2, '#090d16');
+            px(cx - 10, 29 + bob, 3, 2, '#38bdf8'); px(cx + 4, 29 + bob, 3, 2, '#38bdf8');
+          } else if (hm === 'earwings') {
+            px(cx - 22, 24 + bob, 8, 10, '#f8fafc'); px(cx + 14, 24 + bob, 8, 10, '#f8fafc');
+            px(cx - 20, 26 + bob, 5, 6, '#bae6fd'); px(cx + 15, 26 + bob, 5, 6, '#bae6fd');
+          } else if (hm === 'eyepatch') {
+            px(cx - 12, 28 + bob, 24, 2, '#111827'); px(cx + 2, 28 + bob, 9, 8, '#0f172a');
+          } else if (hm === 'goggles') {
+            px(cx - 13, 18 + bob, 26, 7, '#92400e');
+            px(cx - 10, 19 + bob, 7, 5, '#38bdf8'); px(cx + 3, 19 + bob, 7, 5, '#38bdf8');
+          } else if (hm === 'visor') {
+            px(cx - 12, 28 + bob, 24, 6, 'rgba(56, 189, 248, 0.82)');
+            px(cx - 10, 29 + bob, 20, 2, '#e0f2fe');
+          }
+        }
+
+        // Upper headgear
+        const hu = roProfile.headUpper;
+        if (hu && hu !== 'none') {
+          if (hu === 'poring') {
+            px(cx - 12, 4 + bob, 24, 14, '#f472b6'); px(cx - 10, 2 + bob, 20, 4, '#f9a8d4');
+            px(cx - 3, 0 + bob, 6, 4, '#f472b6');
+            if (!isBack) { px(cx - 6, 9 + bob, 3, 3, '#1e293b'); px(cx + 3, 9 + bob, 3, 3, '#1e293b'); }
+          } else if (hu === 'halo') {
+            px(cx - 12, 3 + bob, 24, 4, '#fde047'); px(cx - 8, 4 + bob, 16, 2, '#fef9c3');
+          } else if (hu === 'devil') {
+            px(cx - 14, 6 + bob, 5, 10, '#991b1b'); px(cx - 16, 4 + bob, 4, 5, '#dc2626');
+            px(cx + 9, 6 + bob, 5, 10, '#991b1b'); px(cx + 12, 4 + bob, 4, 5, '#dc2626');
+          } else if (hu === 'crown') {
+            px(cx - 11, 7 + bob, 22, 9, '#eab308');
+            px(cx - 11, 3 + bob, 5, 5, '#facc15'); px(cx - 2, 2 + bob, 5, 6, '#facc15'); px(cx + 6, 3 + bob, 5, 5, '#facc15');
+            px(cx - 1, 10 + bob, 3, 3, '#ef4444');
+          } else if (hu === 'cat') {
+            px(cx - 14, 7 + bob, 7, 9, '#1e293b'); px(cx + 7, 7 + bob, 7, 9, '#1e293b');
+            px(cx - 12, 9 + bob, 3, 5, '#f9a8d4'); px(cx + 9, 9 + bob, 3, 5, '#f9a8d4');
+          } else if (hu === 'wizhat') {
+            px(cx - 20, 14 + bob, 40, 5, '#312e81');
+            px(cx - 11, 6 + bob, 22, 9, '#4338ca');
+            px(cx - 6, 0 + bob, 12, 7, '#4f46e5');
+            px(cx - 11, 12 + bob, 22, 3, '#facc15');
+          } else if (hu === 'straw') {
+            px(cx - 20, 14 + bob, 40, 5, '#eab308');
+            px(cx - 12, 7 + bob, 24, 8, '#fde047');
+            px(cx - 12, 12 + bob, 24, 3, '#dc2626');
+          } else if (hu === 'sakura') {
+            px(cx + 6, 10 + bob, 9, 9, '#f9a8d4'); px(cx + 9, 13 + bob, 3, 3, '#fde047');
+          } else if (hu === 'helm') {
+            px(cx - 15, 7 + bob, 30, 13, '#cbd5e1'); px(cx - 13, 5 + bob, 26, 4, '#94a3b8');
+            px(cx - 2, 1 + bob, 5, 7, '#dc2626');
+          }
+        }
+      }
+
+      function _roDrawWeaponFrame(ctx, ox, frame, outfitId) {
+        const spec = RO_JOB_SPECS[outfitId];
+        const w = roProfile.weapon === 'auto' ? ((spec && spec.defaultWeapon) || 'none') : roProfile.weapon;
+        if (!w || w === 'none') return;
+        const cx = ox + 38;
+        const bob = (frame >= 2) ? ((frame % 2) ? -1 : 0) : 0;
+        const px = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
+        const wx = cx + 17;
+        if (w === 'greatsword') {
+          px(wx, 22 + bob, 6, 38, '#e2e8f0'); px(wx + 2, 22 + bob, 2, 36, '#ffffff');
+          px(wx - 4, 58 + bob, 14, 4, '#eab308'); px(wx + 1, 62 + bob, 4, 9, '#78350f');
+        } else if (w === 'staff' || w === 'holystaff') {
+          px(wx + 1, 24 + bob, 4, 48, w === 'staff' ? '#78350f' : '#facc15');
+          px(wx - 3, 18 + bob, 12, 10, w === 'staff' ? '#38bdf8' : '#fef08a');
+          px(wx, 20 + bob, 6, 6, '#ffffff');
+        } else if (w === 'bow') {
+          px(wx + 2, 26 + bob, 4, 38, '#a16207');
+          px(wx - 2, 30 + bob, 4, 6, '#a16207'); px(wx - 2, 54 + bob, 4, 6, '#a16207');
+          px(wx - 2, 32 + bob, 2, 26, '#e2e8f0');
+        } else if (w === 'katar') {
+          px(cx - 23, 56 + bob, 5, 16, '#94a3b8'); px(cx + 18, 56 + bob, 5, 16, '#94a3b8');
+          px(cx - 22, 62 + bob, 3, 10, '#c084fc'); px(cx + 19, 62 + bob, 3, 10, '#c084fc');
+        } else if (w === 'axe') {
+          px(wx + 1, 28 + bob, 4, 42, '#78350f');
+          px(wx - 6, 26 + bob, 14, 14, '#cbd5e1'); px(wx - 7, 28 + bob, 4, 10, '#facc15');
+        } else if (w === 'camera') {
+          px(cx - 8, 55 + bob, 16, 10, '#1e293b'); px(cx - 3, 57 + bob, 6, 6, '#38bdf8');
+        }
+      }
+
+      function roComposeHeroSheet() {
+        const cur = HERO_OUTFITS[currentOutfitIdx];
+        if (!cur) return;
+        const ctx = roComposedCtx;
+        ctx.clearRect(0, 0, roComposedCanvas.width, roComposedCanvas.height);
+        ctx.imageSmoothingEnabled = false;
+        const isRoJob = !!cur.isRoJob;
+        const spec = RO_JOB_SPECS[cur.id];
+        const dyeObj = RO_CLOTH_DYES.find((d) => d.id === roProfile.dye);
+
+        for (let f = 0; f < HERO_FRAMES; f++) {
+          const ox = f * 76;
+          const isBack = f >= 1 && f <= 5;
+          if (!isBack) _roDrawGarmentFrame(ctx, ox, f, false);
+
+          if (isRoJob && spec) {
+            _roDrawProceduralJobBody(ctx, ox, f, spec);
+          } else if (cur.img && cur.img.complete && cur.img.naturalWidth > 0) {
+            ctx.drawImage(cur.img, f * 76, 0, 76, 98, ox, 0, 76, 98);
+            if (dyeObj && dyeObj.hex) {
+              ctx.save();
+              ctx.globalCompositeOperation = 'source-atop';
+              ctx.fillStyle = dyeObj.hex;
+              ctx.globalAlpha = 0.24;
+              ctx.fillRect(ox, 42, 76, 48);
+              ctx.restore();
+            }
+          }
+
+          if (isBack) _roDrawGarmentFrame(ctx, ox, f, true);
+          _roDrawHairFrame(ctx, ox, f);
+          _roDrawHeadgearFrame(ctx, ox, f);
+          _roDrawWeaponFrame(ctx, ox, f, cur.id);
+        }
+      }
+
+      function roApplyComposedSheet() {
+        roComposeHeroSheet();
+        heroTex.image = roComposedCanvas;
+        heroTex.needsUpdate = true;
+      }
+
+      // ---- Mirror Studio Live Preview & Tabbed UI ----
+      function roDrawPreviewFrame() {
+        if (!mirrorPrevCv) return;
+        const ctx = mirrorPrevCv.getContext('2d');
+        ctx.clearRect(0, 0, mirrorPrevCv.width, mirrorPrevCv.height);
+        ctx.imageSmoothingEnabled = false;
+        const dir = roState.previewDir;
+        const pose = roState.previewPose;
+        const step = Math.floor(roState.previewAnimT * 6) % 4;
+        let frame = 0, flip = false;
+        if (dir === 'back') frame = pose === 'walk' ? 2 + step : 1;
+        else if (dir === 'left' || dir === 'right') { frame = pose === 'walk' ? 6 + step : 6; flip = dir === 'right'; }
+        else frame = 0;
+
+        // Cast magic circle in preview
+        if (pose === 'cast') {
+          ctx.save();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(38, 86, 26, 8, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        const yOff = pose === 'cheer' ? -Math.abs(Math.sin(roState.previewAnimT * 10)) * 10 : (pose === 'sit' ? 14 : 0);
+        const yScale = pose === 'sit' ? 0.78 : 1;
+        ctx.save();
+        if (flip) {
+          ctx.translate(76, yOff);
+          ctx.scale(-1, yScale);
+        } else {
+          ctx.translate(0, yOff);
+          ctx.scale(1, yScale);
+        }
+        ctx.drawImage(roComposedCanvas, frame * 76, 0, 76, 98, 0, 0, 76, 98);
+        ctx.restore();
+      }
+
+      const roTabsEl = document.getElementById('ro-studio-tabs');
+      const roBodyEl = document.getElementById('ro-studio-body');
+      const roStatBoxEl = document.getElementById('ro-job-stat-box');
+      const RO_STUDIO_TABS = [
+        { id: 'job', label: '⚔️ 職業/造型' },
+        { id: 'hair', label: '💇 髮型/髮色' },
+        { id: 'head', label: '👑 頭飾(上中下)' },
+        { id: 'gear', label: '🪽 披風/武器' },
+        { id: 'dye', label: '🎨 染色' }
+      ];
+
+      function roRenderStudioTab() {
+        if (!roTabsEl || !roBodyEl) return;
+        roTabsEl.innerHTML = '';
+        RO_STUDIO_TABS.forEach((t) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ro-tab-btn' + (roState.studioTab === t.id ? ' is-active' : '');
+          b.textContent = t.label;
+          b.onclick = () => { roState.studioTab = t.id; roRenderStudioTab(); };
+          roTabsEl.appendChild(b);
+        });
+
+        const cur = HERO_OUTFITS[currentOutfitIdx];
+        const spec = cur && RO_JOB_SPECS[cur.id];
+        if (roStatBoxEl && spec) {
+          const skList = spec.skills.map((s, i) => `${i + 1}.${s.ico}${s.name}`).join(' · ');
+          roStatBoxEl.innerHTML = `<b>${spec.title}</b><br>被動：${spec.passive}<br><span style="color:#7dd3fc">${skList}</span>`;
+        }
+
+        roBodyEl.innerHTML = '';
+        const makeOptionSection = (title, items, curVal, onPick) => {
+          const sec = document.createElement('div');
+          sec.innerHTML = `<div class="ro-sec-title">${title}</div>`;
+          const grid = document.createElement('div');
+          grid.className = 'ro-opt-grid';
+          items.forEach((it) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ro-opt-btn' + (curVal === it.id ? ' is-selected' : '');
+            btn.innerHTML = `<span>${it.name}</span>${it.sub ? `<span class="ro-opt-sub">${it.sub}</span>` : ''}`;
+            btn.onclick = () => { onPick(it.id); roSaveProfile(); roApplyComposedSheet(); roDrawPreviewFrame(); roRenderStudioTab(); };
+            grid.appendChild(btn);
+          });
+          sec.appendChild(grid);
+          roBodyEl.appendChild(sec);
+        };
+
+        if (roState.studioTab === 'job') {
+          const roJobs = HERO_OUTFITS.map((o, idx) => ({ id: o.id, name: o.name, sub: o.sub, idx, isRo: !!o.isRoJob }));
+          makeOptionSection('🌟 RO 經典六大職業（專屬 4 技能 + 被動）', roJobs.filter((x) => x.isRo), cur ? cur.id : '', (id) => {
+            const idx = HERO_OUTFITS.findIndex((o) => o.id === id);
+            if (idx >= 0) setHeroOutfit(idx);
+          });
+          makeOptionSection('🏝️ 星球原創生活造型（保留全部舊功能）', roJobs.filter((x) => !x.isRo), cur ? cur.id : '', (id) => {
+            const idx = HERO_OUTFITS.findIndex((o) => o.id === id);
+            if (idx >= 0) setHeroOutfit(idx);
+          });
+        } else if (roState.studioTab === 'hair') {
+          makeOptionSection('💇 像素髮型', RO_HAIR_STYLES, roProfile.hair, (id) => { roProfile.hair = id; });
+          const cSec = document.createElement('div');
+          cSec.innerHTML = '<div class="ro-sec-title">🎨 RO 染髮色盤（12 色）</div>';
+          const row = document.createElement('div');
+          row.className = 'ro-swatch-row';
+          RO_HAIR_COLORS.forEach((c) => {
+            const sw = document.createElement('button');
+            sw.type = 'button';
+            sw.className = 'ro-swatch' + (roProfile.hairColor === c.hex ? ' is-selected' : '');
+            sw.style.background = c.hex;
+            sw.title = c.name;
+            sw.onclick = () => { roProfile.hairColor = c.hex; roSaveProfile(); roApplyComposedSheet(); roDrawPreviewFrame(); roRenderStudioTab(); };
+            row.appendChild(sw);
+          });
+          cSec.appendChild(row);
+          roBodyEl.appendChild(cSec);
+        } else if (roState.studioTab === 'head') {
+          makeOptionSection('👑 頭飾 · 上段 (Upper)', RO_HEAD_UPPER, roProfile.headUpper, (id) => { roProfile.headUpper = id; });
+          makeOptionSection('👓 頭飾 · 中段 (Middle)', RO_HEAD_MID, roProfile.headMid, (id) => { roProfile.headMid = id; });
+          makeOptionSection('🧣 頭飾 · 下段 (Lower)', RO_HEAD_LOW, roProfile.headLow, (id) => { roProfile.headLow = id; });
+        } else if (roState.studioTab === 'gear') {
+          makeOptionSection('🪽 披風 / 羽翼背飾 (Garment)', RO_GARMENTS, roProfile.garment, (id) => { roProfile.garment = id; });
+          makeOptionSection('⚔️ 武器外觀 (Weapon)', RO_WEAPONS, roProfile.weapon, (id) => { roProfile.weapon = id; });
+        } else if (roState.studioTab === 'dye') {
+          const dSec = document.createElement('div');
+          dSec.innerHTML = '<div class="ro-sec-title">🎨 服裝染色（RO Cloth Dye）</div>';
+          const row = document.createElement('div');
+          row.className = 'ro-swatch-row';
+          RO_CLOTH_DYES.forEach((d) => {
+            const sw = document.createElement('button');
+            sw.type = 'button';
+            sw.className = 'ro-swatch' + (roProfile.dye === d.id ? ' is-selected' : '');
+            sw.style.background = d.swatch;
+            sw.title = d.name;
+            sw.onclick = () => { roProfile.dye = d.id; roSaveProfile(); roApplyComposedSheet(); roDrawPreviewFrame(); roRenderStudioTab(); };
+            row.appendChild(sw);
+          });
+          dSec.appendChild(row);
+          roBodyEl.appendChild(dSec);
+        }
+      }
+
+      function roRefreshStudioUI() {
+        roRenderStudioTab();
+        roDrawPreviewFrame();
+      }
+
+      // Preview direction, pose, random & reset controls
+      document.querySelectorAll('#ro-dir-row button').forEach((b) => {
+        b.onclick = () => {
+          roState.previewDir = b.dataset.dir;
+          document.querySelectorAll('#ro-dir-row button').forEach((x) => x.classList.toggle('is-active', x === b));
+          roDrawPreviewFrame();
+        };
+      });
+      document.querySelectorAll('#ro-pose-row button').forEach((b) => {
+        b.onclick = () => {
+          roState.previewPose = b.dataset.pose;
+          document.querySelectorAll('#ro-pose-row button').forEach((x) => x.classList.toggle('is-active', x === b));
+          roDrawPreviewFrame();
+        };
+      });
+      const roRandBtn = document.getElementById('ro-rand-btn');
+      if (roRandBtn) roRandBtn.onclick = () => {
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        roProfile.hair = pick(RO_HAIR_STYLES).id;
+        roProfile.hairColor = pick(RO_HAIR_COLORS).hex;
+        roProfile.dye = pick(RO_CLOTH_DYES).id;
+        roProfile.headUpper = pick(RO_HEAD_UPPER).id;
+        roProfile.headMid = pick(RO_HEAD_MID).id;
+        roProfile.headLow = pick(RO_HEAD_LOW).id;
+        roProfile.garment = pick(RO_GARMENTS).id;
+        roProfile.weapon = 'auto';
+        roSaveProfile();
+        roApplyComposedSheet();
+        roRefreshStudioUI();
+      };
+      const roResetBtn = document.getElementById('ro-reset-btn');
+      if (roResetBtn) roResetBtn.onclick = () => {
+        Object.assign(roProfile, { hair: 'default', hairColor: '#232733', dye: 'default', headUpper: 'none', headMid: 'none', headLow: 'none', garment: 'none', weapon: 'auto' });
+        roSaveProfile();
+        roApplyComposedSheet();
+        roRefreshStudioUI();
+      };
+
+      // ---- Actions, Buffs & RO Emote Bubbles ----
+      function roGetJobSpec() {
+        const id = getCurrentOutfitId();
+        return RO_JOB_SPECS[id] || RO_JOB_SPECS.photographer;
+      }
+      function roGetSpeedMult() {
+        const spec = roGetJobSpec();
+        let m = (spec && spec.spdMult) ? spec.spdMult : 1.0;
+        if (roState.buffs.cloak > 0) m *= 1.32;
+        if (roState.buffs.blessing > 0) m *= 1.25;
+        if (roState.buffs.adrenaline > 0) m *= 1.18;
+        return m;
+      }
+      function roGetDamageMult() {
+        const spec = roGetJobSpec();
+        let m = 1.0;
+        if (roState.buffs.edp > 0) m *= 1.8;
+        if (roState.buffs.blessing > 0) m *= 1.35;
+        if (roState.buffs.cloak > 0) {
+          roState.buffs.cloak = 0; // Break cloak for guaranteed ambush crit!
+          m *= 2.2;
+          spawnDamagePop(heroSprite.position.clone().addScaledVector(hero.pos, 1.5), '💥 破隱暴擊!', '#c084fc');
+        } else if (spec && spec.crit && Math.random() < spec.crit) {
+          m *= 1.6;
+        }
+        return m;
+      }
+      function roSyncJobPassivesAndHud() {
+        const spec = roGetJobSpec();
+        tdState.maxHp = Math.round(100 * (spec.hpMult || 1));
+        tdState.hp = Math.min(tdState.maxHp, tdState.hp || tdState.maxHp);
+        roState.maxSp = Math.round(100 * (spec.spMult || 1));
+        roState.sp = Math.min(roState.maxSp, roState.sp);
+        roRenderSkillBarSlots();
+      }
+
+      function roToggleSit() {
+        if (roState.pose === 'sit') {
+          roState.pose = 'idle';
+          if (heroBubble) heroBubble.show('起身繼續冒險！', 1.2);
+        } else {
+          roState.pose = 'sit';
+          if (heroBubble) heroBubble.show('🪑 坐下休息（HP/SP 加速回復中…）', 1.8);
+        }
+      }
+      function roTriggerCheer() {
+        roState.pose = 'idle';
+        roState.cheerT = 2.0;
+        roTriggerEmote('🎵');
+        spawnSkillRingFx(hero.pos, 0xfacc15, 0.5, 2.8, 0.55);
+      }
+
+      function roSpawnEmoteAt(dirVec, iconTxt) {
+        const cv = document.createElement('canvas');
+        cv.width = 96; cv.height = 96;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = 'rgba(255,255,255,0.96)';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.roundRect(12, 8, 72, 62, 18); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(40, 70); ctx.lineTo(48, 86); ctx.lineTo(56, 70); ctx.fill(); ctx.stroke();
+        ctx.font = '42px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(iconTxt || '❤️', 48, 41);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false, fog: false }));
+        sp.scale.set(1.35, 1.35, 1);
+        sp.renderOrder = 16;
+        planetScene.add(sp);
+        roState.emotes.push({ sp, dir: dirVec.clone(), followHero: dirVec === hero.pos, life: 2.5, maxLife: 2.5 });
+      }
+      function roTriggerEmote(iconTxt) {
+        roSpawnEmoteAt(hero.pos, iconTxt);
+        if (typeof mpBroadcastSkillFx === 'function') {
+          mpBroadcastSkillFx({ sk: 'ro_emote', em: iconTxt, p: [hero.pos.x, hero.pos.y, hero.pos.z] });
+        }
+      }
+
+      function roTriggerCastCircle(hexColor, dur) {
+        roState.castT = Math.max(roState.castT, dur || 0.75);
+        roState.castColor = hexColor || 0x38bdf8;
+        if (!roState.castRingMesh) {
+          const grp = new THREE.Group();
+          const outer = new THREE.Mesh(
+            new THREE.RingGeometry(1.55, 1.85, 32),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false })
+          );
+          const inner = new THREE.Mesh(
+            new THREE.RingGeometry(0.95, 1.15, 6),
+            new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, fog: false })
+          );
+          grp.add(outer, inner);
+          grp.userData = { outer, inner };
+          grp.visible = false;
+          grp.renderOrder = 9;
+          planetScene.add(grp);
+          roState.castRingMesh = grp;
+        }
+        roState.castRingMesh.userData.outer.material.color.setHex(roState.castColor);
+      }
+
+      // ---- 3D RO Skill VFX Spawners ----
+      function roSpawnMeteorStorm(centerDir, isLocal) {
+        spawnSkillRingFx(centerDir, 0xef4444, 1.2, 7.5, 0.9);
+        const a1 = new THREE.Vector3(), a2 = new THREE.Vector3();
+        tangentBasis(centerDir, a1, a2);
+        for (let i = 0; i < 5; i++) {
+          const ang = (i / 5) * Math.PI * 2 + Math.random() * 0.5;
+          const r = (1.0 + Math.random() * 4.8) / PLANET_R;
+          const targetDir = centerDir.clone().multiplyScalar(Math.cos(r))
+            .addScaledVector(a1, Math.sin(r) * Math.cos(ang))
+            .addScaledVector(a2, Math.sin(r) * Math.sin(ang)).normalize();
+          const mesh = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.72, 0),
+            new THREE.MeshBasicMaterial({ color: 0xf97316, fog: false })
+          );
+          planetScene.add(mesh);
+          roState.meteors.push({ mesh, targetDir, alt: 16 + i * 3.8, speed: 26, isLocal: !!isLocal, dmg: Math.round(52 * getTdLevelAtkMult() * (isLocal ? roGetDamageMult() : 1)) });
+        }
+      }
+
+      function roSpawnZone(centerDir, kind, radius, duration, hexColor, isLocal, tickDmg) {
+        const grp = new THREE.Group();
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(radius * 0.72, radius, 28),
+          new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false, fog: false })
+        );
+        grp.add(ring);
+        if (kind === 'magnus') {
+          const barA = new THREE.Mesh(new THREE.PlaneGeometry(radius * 1.6, 0.55), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+          const barB = new THREE.Mesh(new THREE.PlaneGeometry(0.55, radius * 1.6), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+          grp.add(barA, barB);
+        } else if (kind === 'storm') {
+          for (let i = 0; i < 5; i++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.35, 2.2, 6), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.8, fog: false }));
+            const a = (i / 5) * Math.PI * 2;
+            cone.position.set(Math.cos(a) * radius * 0.55, Math.sin(a) * radius * 0.55, 1.1);
+            cone.rotation.x = Math.PI / 2;
+            grp.add(cone);
+          }
+        }
+        const h = Math.max(groundHeight(centerDir), 0.14);
+        grp.position.copy(centerDir).multiplyScalar(PLANET_R + h + 0.16);
+        grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), centerDir);
+        planetScene.add(grp);
+        roState.zones.push({ grp, dir: centerDir.clone(), kind, radius, life: duration, maxLife: duration, tickAcc: 0, isLocal: !!isLocal, tickDmg: tickDmg || 18 });
+      }
+
+      function roSpawnBoltVolley(originDir, fwdDir, colorHex, count, dmgPerHit, isLocal) {
+        const f = fwdDir.clone().addScaledVector(originDir, -fwdDir.dot(originDir)).normalize();
+        const side = new THREE.Vector3().crossVectors(originDir, f).normalize();
+        for (let i = 0; i < count; i++) {
+          const spread = count > 1 ? ((i / (count - 1) - 0.5) * 0.34) : 0;
+          const dirF = f.clone().multiplyScalar(Math.cos(spread)).addScaledVector(side, Math.sin(spread)).normalize();
+          const mesh = new THREE.Mesh(
+            new THREE.ConeGeometry(0.24, 1.15, 7),
+            new THREE.MeshBasicMaterial({ color: colorHex, fog: false })
+          );
+          mesh.rotation.x = Math.PI / 2;
+          const grp = new THREE.Group();
+          grp.add(mesh);
+          planetScene.add(grp);
+          tdState.skillFx.push({
+            kind: 'pen', mesh: grp, pos: originDir.clone(), fwd: dirF,
+            speed: 25.0 + i * 1.4, dist: 0, maxDist: 16.5,
+            life: 0.78, maxLife: 0.78, isLocal: !!isLocal,
+            dmg: dmgPerHit, hitSet: new Set()
+          });
+        }
+      }
+
+      function roPlayRemoteSkillFx(fxId, p, f) {
+        if (fxId === 'meteor') roSpawnMeteorStorm(p, false);
+        else if (fxId === 'storm') roSpawnZone(p, 'storm', 5.8, 3.8, 0x38bdf8, false, 0);
+        else if (fxId === 'magnus') roSpawnZone(p, 'magnus', 6.2, 4.2, 0xfacc15, false, 0);
+        else if (fxId === 'venom') roSpawnZone(p, 'venom', 5.0, 4.5, 0xa855f7, false, 0);
+        else if (fxId === 'magnum') spawnSkillRingFx(p, 0xf97316, 0.9, 6.2, 0.55);
+        else if (fxId === 'firebolt') roSpawnBoltVolley(p, f, 0xf97316, 3, 0, false);
+        else if (fxId === 'ds') roSpawnBoltVolley(p, f, 0x4ade80, 2, 0, false);
+        else if (fxId === 'arrow') roSpawnBoltVolley(p, f, 0xfde047, 7, 0, false);
+        else if (fxId === 'spiral') roSpawnBoltVolley(p, f, 0xfacc15, 1, 0, false);
+        else spawnSkillRingFx(p, 0x38bdf8, 0.8, 4.5, 0.5);
+      }
+
+      // ---- Master 4-Slot RO Skill Caster (works anytime on planet + full combat in TD!) ----
+      function roCastSkill(slotIdx) {
+        const spec = roGetJobSpec();
+        if (!spec || !spec.skills || !spec.skills[slotIdx]) return false;
+        const sk = spec.skills[slotIdx];
+        if (roState.cds[slotIdx] > 0.05) {
+          if (heroBubble) heroBubble.show(`${sk.ico} ${sk.name} 冷卻中（${roState.cds[slotIdx].toFixed(1)}s）`, 0.9);
+          return true;
+        }
+        if (roState.sp < sk.sp) {
+          if (heroBubble) heroBubble.show(`💧 SP 不足！按 Z 坐下可快速回復 SP`, 1.2);
+          return true;
+        }
+
+        // Delegate original 5 outfits' slots 0 & 1 cleanly when TD is active
+        if (sk.id === 'orig_p') {
+          if (tdState.active && !tdState.lost) { performOutfitPrimarySkill(); roState.cds[slotIdx] = sk.cd; return true; }
+          spawnSkillRingFx(hero.pos, 0x38bdf8, 0.7, 3.8, 0.45);
+          roState.cds[slotIdx] = sk.cd;
+          return true;
+        }
+        if (sk.id === 'orig_s') {
+          if (tdState.active && !tdState.lost) { performOutfitSpecialSkill(); roState.cds[slotIdx] = sk.cd; return true; }
+          spawnSkillRingFx(hero.pos, 0xfacc15, 0.9, 5.2, 0.55);
+          roState.cds[slotIdx] = sk.cd;
+          return true;
+        }
+
+        roState.pose = 'idle';
+        roState.sp = Math.max(0, roState.sp - sk.sp);
+        const cdMult = roState.buffs.adrenaline > 0 ? 0.5 : 1.0;
+        roState.cds[slotIdx] = sk.cd * cdMult;
+
+        const aim = getHeroAttackForward();
+        const atkBase = (28 + getPracticeAtkBonus()) * getTdLevelAtkMult() * roGetDamageMult();
+        const aoeBonus = (getCurrentOutfitId() === 'ro_wizard') ? 1.25 : 1.0;
+        const hitAoE = (center, r, dmg, col, opts) => {
+          for (let i = tdState.crocs.length - 1; i >= 0; i--) {
+            const c = tdState.crocs[i];
+            if (c.phase === 'island' && surfDist(center, c.pos) <= r) {
+              applySkillHitToCroc(c, Math.round(dmg), col, opts);
+            }
+          }
+        };
+        const bc = (fx) => {
+          if (typeof mpBroadcastSkillFx === 'function') {
+            mpBroadcastSkillFx({ sk: 'ro_fx', fx, p: [hero.pos.x, hero.pos.y, hero.pos.z], f: [aim.x, aim.y, aim.z] });
+          }
+        };
+
+        if (sk.id === 'bash') {
+          roTriggerCastCircle(0xfacc15, 0.35);
+          spawnSkillRingFx(hero.pos, 0xfacc15, 0.6, 3.8, 0.32);
+          hitAoE(hero.pos, 4.0, atkBase * 1.35, '#fde047', { freeze: 0.7 });
+          if (heroBubble) heroBubble.show('⚔️ 狂擊 Bash!', 1.0);
+          bc('bash');
+        } else if (sk.id === 'magnum') {
+          roTriggerCastCircle(0xf97316, 0.55);
+          spawnSkillRingFx(hero.pos, 0xf97316, 0.9, 6.2, 0.5);
+          spawnSkillRingFx(hero.pos, 0xef4444, 0.5, 4.8, 0.42);
+          hitAoE(hero.pos, 6.2, atkBase * 1.65, '#fb923c', { push: 2.8 });
+          if (heroBubble) heroBubble.show('🔥 怒爆 Magnum Break!', 1.3);
+          bc('magnum');
+        } else if (sk.id === 'spiral') {
+          roTriggerCastCircle(0xfde047, 0.45);
+          roSpawnBoltVolley(hero.pos, aim, 0xfacc15, 1, Math.round(atkBase * 1.9), true);
+          if (heroBubble) heroBubble.show('💫 螺旋擊刺 Spiral Pierce!', 1.3);
+          bc('spiral');
+        } else if (sk.id === 'endure') {
+          roState.buffs.endure = 10.0;
+          tdState.shieldT = Math.max(tdState.shieldT, 5.0);
+          ensureHeroShieldMesh();
+          tdState.hp = Math.min(tdState.maxHp, tdState.hp + 25);
+          drawHeroHpBar(tdState.hp, tdState.maxHp);
+          roTriggerCastCircle(0xfacc15, 0.6);
+          spawnSkillRingFx(hero.pos, 0xfde047, 0.8, 3.8, 0.55);
+          if (heroBubble) heroBubble.show('🛡️ 霸體護盾 Endure! (+25 HP)', 1.5);
+        } else if (sk.id === 'firebolt') {
+          roTriggerCastCircle(0xf97316, 0.4);
+          roSpawnBoltVolley(hero.pos, aim, 0xf97316, 3, Math.round(atkBase * 0.85), true);
+          if (heroBubble) heroBubble.show('🔥 火箭術 Fire Bolt!', 1.1);
+          bc('firebolt');
+        } else if (sk.id === 'frost') {
+          roTriggerCastCircle(0x38bdf8, 0.5);
+          spawnSkillRingFx(hero.pos, 0x7dd3fc, 0.8, 6.5 * aoeBonus, 0.48);
+          hitAoE(hero.pos, 6.5 * aoeBonus, atkBase * 1.1, '#7dd3fc', { freeze: 2.5 });
+          if (heroBubble) heroBubble.show('❄️ 冰凍術 Frost Diver!', 1.3);
+          bc('frost');
+        } else if (sk.id === 'storm') {
+          roTriggerCastCircle(0x38bdf8, 0.85);
+          roSpawnZone(hero.pos, 'storm', 5.8 * aoeBonus, 3.8, 0x38bdf8, true, Math.round(atkBase * 0.72));
+          if (heroBubble) heroBubble.show('🌨️ 暴風雪 Storm Gust!', 1.6);
+          bc('storm');
+        } else if (sk.id === 'meteor') {
+          roTriggerCastCircle(0xef4444, 1.0);
+          roSpawnMeteorStorm(hero.pos, true);
+          if (heroBubble) heroBubble.show('☄️ 隕石術 Meteor Storm!!', 1.8);
+          bc('meteor');
+        } else if (sk.id === 'ds') {
+          roSpawnBoltVolley(hero.pos, aim, 0x4ade80, 2, Math.round(atkBase * 0.95), true);
+          if (heroBubble) heroBubble.show('🏹 二連矢 Double Strafe!', 1.0);
+          bc('ds');
+        } else if (sk.id === 'arrow') {
+          roTriggerCastCircle(0x4ade80, 0.45);
+          roSpawnBoltVolley(hero.pos, aim, 0xfde047, 7, Math.round(atkBase * 0.8), true);
+          if (heroBubble) heroBubble.show('🌧️ 箭雨 Arrow Shower!', 1.3);
+          bc('arrow');
+        } else if (sk.id === 'trap') {
+          const mesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.95, 1.05, 0.16, 12),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82, fog: false })
+          );
+          const h = Math.max(groundHeight(hero.pos), 0.14);
+          mesh.position.copy(hero.pos).multiplyScalar(PLANET_R + h + 0.12);
+          mesh.quaternion.setFromUnitVectors(UP, hero.pos);
+          planetScene.add(mesh);
+          roState.traps.push({ mesh, dir: hero.pos.clone(), life: 18.0, dmg: Math.round(atkBase * 1.5) });
+          if (heroBubble) heroBubble.show('🧊 佈置冰霜陷阱！', 1.3);
+        } else if (sk.id === 'blitz') {
+          roTriggerCastCircle(0xfacc15, 0.6);
+          spawnSkillRingFx(hero.pos, 0xfacc15, 1.0, 8.2, 0.65);
+          hitAoE(hero.pos, 8.2, atkBase * 1.9, '#fde047', { blind: 1.5 });
+          if (heroBubble) heroBubble.show('🦅 閃電衝擊 Blitz Beat!', 1.5);
+          bc('blitz');
+        } else if (sk.id === 'sonic') {
+          spawnSkillRingFx(hero.pos, 0xc084fc, 0.5, 4.2, 0.3);
+          hitAoE(hero.pos, 4.4, atkBase * 1.55, '#c084fc', { slow: 1.2 });
+          if (heroBubble) heroBubble.show('🗡️ 音速投擲 Sonic Blow!', 1.1);
+          bc('sonic');
+        } else if (sk.id === 'cloak') {
+          roState.buffs.cloak = 5.0;
+          spawnSkillRingFx(hero.pos, 0x94a3b8, 0.5, 2.8, 0.4);
+          if (heroBubble) heroBubble.show('👻 偽裝隱身！下次攻擊 2.2 倍暴擊！', 1.5);
+        } else if (sk.id === 'venom') {
+          roTriggerCastCircle(0xa855f7, 0.55);
+          roSpawnZone(hero.pos, 'venom', 5.2, 4.5, 0xa855f7, true, Math.round(atkBase * 0.65));
+          if (heroBubble) heroBubble.show('☠️ 劇毒散播 Venom Dust!', 1.4);
+          bc('venom');
+        } else if (sk.id === 'edp') {
+          roState.buffs.edp = 8.0;
+          roTriggerCastCircle(0x9333ea, 0.65);
+          spawnSkillRingFx(hero.pos, 0xc084fc, 0.7, 3.6, 0.5);
+          if (heroBubble) heroBubble.show('🟣 致命塗毒 EDP！（8s 傷害 ×1.8）', 1.6);
+        } else if (sk.id === 'holy') {
+          roTriggerCastCircle(0xfef08a, 0.45);
+          spawnSkillRingFx(hero.pos, 0xfef08a, 0.7, 5.2, 0.45);
+          hitAoE(hero.pos, 5.4, atkBase * 1.4, '#fef08a', { blind: 1.2 });
+          if (heroBubble) heroBubble.show('✨ 神聖之光 Holy Light!', 1.2);
+          bc('holy');
+        } else if (sk.id === 'heal') {
+          const healAmt = getCurrentOutfitId() === 'ro_priest' ? 45 : 30;
+          spawnHealAuraFx(hero.pos, 7.5);
+          tdState.hp = Math.min(tdState.maxHp, tdState.hp + healAmt);
+          drawHeroHpBar(tdState.hp, tdState.maxHp);
+          spawnDamagePop(heroSprite.position.clone().addScaledVector(hero.pos, 1.35), `+${healAmt} HP 💚`, '#4ade80');
+          if (heroBubble) heroBubble.show(`💚 治癒術 Heal! (+${healAmt} HP)`, 1.4);
+        } else if (sk.id === 'bless') {
+          roState.buffs.blessing = 12.0;
+          roTriggerCastCircle(0xfde047, 0.55);
+          spawnSkillRingFx(hero.pos, 0x38bdf8, 0.7, 4.2, 0.5);
+          if (heroBubble) heroBubble.show('🌟 天使之賜福 Blessing!（移速+25% 傷害+35%）', 1.6);
+        } else if (sk.id === 'magnus') {
+          roTriggerCastCircle(0xfacc15, 0.9);
+          roSpawnZone(hero.pos, 'magnus', 6.4, 4.2, 0xfacc15, true, Math.round(atkBase * 0.85));
+          if (heroBubble) heroBubble.show('✝️ 聖十字審判 Magnus Exorcismus!!', 1.8);
+          bc('magnus');
+        } else if (sk.id === 'mammo') {
+          spawnSkillRingFx(hero.pos, 0xfacc15, 0.7, 4.8, 0.42);
+          hitAoE(hero.pos, 5.0, atkBase * 1.75, '#facc15', { push: 1.2 });
+          if (heroBubble) heroBubble.show('💰 金錢攻擊 Mammonite!', 1.2);
+          bc('mammo');
+        } else if (sk.id === 'hammer') {
+          roTriggerCastCircle(0xf59e0b, 0.5);
+          spawnSkillRingFx(hero.pos, 0xf59e0b, 1.0, 6.6, 0.52);
+          hitAoE(hero.pos, 6.6, atkBase * 1.45, '#f59e0b', { freeze: 2.0 });
+          if (heroBubble) heroBubble.show('🔨 大地之擊 Hammer Fall!（範圍暈眩）', 1.4);
+          bc('hammer');
+        } else if (sk.id === 'cart') {
+          const stepA = 4.2 / PLANET_R;
+          const nextP = hero.pos.clone().multiplyScalar(Math.cos(stepA)).addScaledVector(aim, Math.sin(stepA)).normalize();
+          if (groundHeight(nextP) > 0.08) hero.pos.copy(nextP);
+          spawnSkillRingFx(hero.pos, 0xf97316, 0.8, 5.2, 0.45);
+          hitAoE(hero.pos, 5.2, atkBase * 1.7, '#fb923c', { push: 3.2 });
+          if (heroBubble) heroBubble.show('🛒 手推車終結技 Cart Termination!', 1.4);
+          bc('cart');
+        } else if (sk.id === 'adren') {
+          roState.buffs.adrenaline = 10.0;
+          roTriggerCastCircle(0xfacc15, 0.55);
+          spawnSkillRingFx(hero.pos, 0xfde047, 0.7, 3.8, 0.5);
+          if (heroBubble) heroBubble.show('⚡ 速度激發 Adrenaline Rush!（10s 冷卻減半）', 1.6);
+        }
+        return true;
+      }
+
+      // ---- RO Bottom HUD Construction & Sync ----
+      const roHudEl = document.getElementById('ro-hud');
+      const roSlotsEl = document.getElementById('ro-skill-slots');
+      const roEmotePopEl = document.getElementById('ro-emote-pop');
+      const roHudJobEl = document.getElementById('ro-hud-job');
+      const roHpFillEl = document.getElementById('ro-hp-fill');
+      const roHpTxtEl = document.getElementById('ro-hp-txt');
+      const roSpFillEl = document.getElementById('ro-sp-fill');
+      const roSpTxtEl = document.getElementById('ro-sp-txt');
+      const roBtnSit = document.getElementById('ro-btn-sit');
+      const roBtnCheer = document.getElementById('ro-btn-cheer');
+      const roBtnEmote = document.getElementById('ro-btn-emote');
+      const roBtnMirror = document.getElementById('ro-btn-mirror');
+      const roBtnTd = document.getElementById('ro-btn-td');
+      let roSlotEls = [];
+
+      function roRenderSkillBarSlots() {
+        if (!roSlotsEl) return;
+        const spec = roGetJobSpec();
+        roSlotsEl.innerHTML = '';
+        roSlotEls = [];
+        spec.skills.forEach((sk, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ro-skill-slot';
+          btn.title = `${sk.name} (快捷鍵 ${i + 1})：${sk.desc}`;
+          btn.innerHTML = `
+            <span class="ro-skill-key">${i + 1}</span>
+            ${sk.sp > 0 ? `<span class="ro-skill-sp">${sk.sp}</span>` : ''}
+            <span class="ro-skill-ico">${sk.ico}</span>
+            <span class="ro-skill-nm">${sk.name}</span>
+            <span class="ro-skill-cd-mask"></span>
+          `;
+          btn.onclick = () => roCastSkill(i);
+          roSlotsEl.appendChild(btn);
+          roSlotEls.push({ btn, mask: btn.querySelector('.ro-skill-cd-mask') });
+        });
+      }
+
+      if (roEmotePopEl) {
+        RO_EMOTES.forEach((em) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ro-emote-btn';
+          b.title = `${em.cmd} ${em.label}`;
+          b.textContent = em.icon;
+          b.onclick = () => { roTriggerEmote(em.icon); roEmotePopEl.classList.remove('is-open'); };
+          roEmotePopEl.appendChild(b);
+        });
+      }
+      if (roBtnSit) roBtnSit.onclick = () => roToggleSit();
+      if (roBtnCheer) roBtnCheer.onclick = () => roTriggerCheer();
+      if (roBtnEmote) roBtnEmote.onclick = () => roEmotePopEl && roEmotePopEl.classList.toggle('is-open');
+      if (roBtnMirror) roBtnMirror.onclick = () => openMirrorModal();
+      if (roBtnTd) roBtnTd.onclick = () => {
+        if (tdState.active) {
+          stopTowerDefense();
+          if (heroBubble) heroBubble.show('🕊️ 已關閉鱷魚防塔試煉（技能特效仍可隨時施放）', 2.0);
+        } else {
+          startTowerDefense();
+          if (heroBubble) heroBubble.show('⚔️ 鱷魚防塔試煉開啟！用 1~4 技能打怪練等吧！', 2.2);
+        }
+      };
+
+      // ---- Per-frame RO System Update ----
+      function updateRoSystem(dt, elapsed) {
+        if (mirrorModalOpen) {
+          roState.previewAnimT += Math.min(dt || 0.016, 0.05);
+          roDrawPreviewFrame();
+        }
+        const showHud = inOceanView && !lifePage.open && !mirrorModalOpen && !bookshelfModalOpen && !bookReaderOpen && !petModalOpen && !coffeeBarOpen && !workshopOpen && !houseBuilderOpen;
+        if (roHudEl) roHudEl.classList.toggle('is-visible', showHud);
+        if (!dt) return;
+
+        // Cooldowns, buffs & SP/HP regen (RO sitting regen bonus!)
+        const spec = roGetJobSpec();
+        for (let i = 0; i < 4; i++) if (roState.cds[i] > 0) roState.cds[i] = Math.max(0, roState.cds[i] - dt);
+        Object.keys(roState.buffs).forEach((k) => { if (roState.buffs[k] > 0) roState.buffs[k] = Math.max(0, roState.buffs[k] - dt); });
+        if (roState.cheerT > 0) roState.cheerT = Math.max(0, roState.cheerT - dt);
+
+        const sitting = roState.pose === 'sit' && !hero.moving;
+        const spRegen = (sitting ? 14 : 5.5) * (spec.spRegenMult || 1);
+        roState.sp = Math.min(roState.maxSp, roState.sp + spRegen * dt);
+        if (sitting && tdState.hp < tdState.maxHp) {
+          roState.sitHealAcc += 5.5 * dt;
+          if (roState.sitHealAcc >= 1) {
+            const gain = Math.floor(roState.sitHealAcc);
+            roState.sitHealAcc -= gain;
+            tdState.hp = Math.min(tdState.maxHp, tdState.hp + gain);
+            drawHeroHpBar(tdState.hp, tdState.maxHp);
+          }
+        }
+
+        // Magic casting circle under hero feet
+        if (roState.castT > 0) {
+          roState.castT = Math.max(0, roState.castT - dt);
+          if (roState.castRingMesh) {
+            roState.castRingMesh.visible = true;
+            const h = Math.max(groundHeight(hero.pos), 0.12);
+            roState.castRingMesh.position.copy(hero.pos).multiplyScalar(PLANET_R + h + 0.14);
+            roState.castRingMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), hero.pos);
+            roState.castRingMesh.rotateZ(elapsed * 3.8);
+          }
+        } else if (roState.castRingMesh) {
+          roState.castRingMesh.visible = false;
+        }
+
+        // Emote head bubbles
+        for (let i = roState.emotes.length - 1; i >= 0; i--) {
+          const em = roState.emotes[i];
+          em.life -= dt;
+          const baseDir = em.followHero ? hero.pos : em.dir;
+          const h = Math.max(groundHeight(baseDir), 0.12);
+          em.sp.position.copy(baseDir).multiplyScalar(PLANET_R + h + 2.35 + Math.sin(elapsed * 7) * 0.12);
+          em.sp.material.opacity = clamp(em.life / 0.5, 0, 1);
+          if (em.life <= 0) { planetScene.remove(em.sp); roState.emotes.splice(i, 1); }
+        }
+
+        // Falling Meteor Storm projectiles
+        for (let i = roState.meteors.length - 1; i >= 0; i--) {
+          const m = roState.meteors[i];
+          m.alt -= m.speed * dt;
+          const h = Math.max(groundHeight(m.targetDir), 0.12);
+          m.mesh.position.copy(m.targetDir).multiplyScalar(PLANET_R + h + Math.max(0.2, m.alt));
+          m.mesh.rotation.x += dt * 7; m.mesh.rotation.y += dt * 5;
+          if (m.alt <= 0.2) {
+            spawnSkillRingFx(m.targetDir, 0xef4444, 0.8, 4.6, 0.5);
+            if (m.isLocal) {
+              for (let ci = tdState.crocs.length - 1; ci >= 0; ci--) {
+                const c = tdState.crocs[ci];
+                if (c.phase === 'island' && surfDist(m.targetDir, c.pos) <= 4.8) {
+                  applySkillHitToCroc(c, m.dmg, '#f97316', { push: 1.4 });
+                }
+              }
+            }
+            planetScene.remove(m.mesh);
+            roState.meteors.splice(i, 1);
+          }
+        }
+
+        // Persistent AoE Zones (Storm Gust, Venom Dust, Magnus Exorcismus)
+        for (let i = roState.zones.length - 1; i >= 0; i--) {
+          const z = roState.zones[i];
+          z.life -= dt;
+          z.grp.rotateZ(dt * (z.kind === 'storm' ? 3.5 : 1.1));
+          z.tickAcc += dt;
+          if (z.isLocal && z.tickAcc >= 0.72) {
+            z.tickAcc = 0;
+            for (let ci = tdState.crocs.length - 1; ci >= 0; ci--) {
+              const c = tdState.crocs[ci];
+              if (c.phase === 'island' && surfDist(z.dir, c.pos) <= z.radius) {
+                const col = z.kind === 'storm' ? '#7dd3fc' : (z.kind === 'venom' ? '#c084fc' : '#fde047');
+                applySkillHitToCroc(c, z.tickDmg, col, z.kind === 'storm' ? { slow: 1.5 } : (z.kind === 'venom' ? { slow: 1.2 } : {}));
+              }
+            }
+          }
+          if (z.life <= 0) { planetScene.remove(z.grp); roState.zones.splice(i, 1); }
+        }
+
+        // Freezing Traps
+        for (let i = roState.traps.length - 1; i >= 0; i--) {
+          const t = roState.traps[i];
+          t.life -= dt;
+          let triggered = false;
+          for (let ci = tdState.crocs.length - 1; ci >= 0; ci--) {
+            const c = tdState.crocs[ci];
+            if (c.phase === 'island' && surfDist(t.dir, c.pos) <= 2.2) {
+              triggered = true;
+              break;
+            }
+          }
+          if (triggered) {
+            spawnSkillRingFx(t.dir, 0x38bdf8, 0.8, 5.0, 0.5);
+            for (let ci = tdState.crocs.length - 1; ci >= 0; ci--) {
+              const c = tdState.crocs[ci];
+              if (c.phase === 'island' && surfDist(t.dir, c.pos) <= 5.0) {
+                applySkillHitToCroc(c, t.dmg, '#7dd3fc', { freeze: 3.0 });
+              }
+            }
+            planetScene.remove(t.mesh);
+            roState.traps.splice(i, 1);
+          } else if (t.life <= 0) {
+            planetScene.remove(t.mesh);
+            roState.traps.splice(i, 1);
+          }
+        }
+
+        // Update RO HUD display
+        if (showHud) {
+          if (roHudJobEl) roHudJobEl.textContent = `Lv.${tdState.level || 1} ${spec.title.split(' ')[0]}`;
+          const hpPct = clamp((tdState.hp / Math.max(1, tdState.maxHp)) * 100, 0, 100);
+          const spPct = clamp((roState.sp / Math.max(1, roState.maxSp)) * 100, 0, 100);
+          if (roHpFillEl) roHpFillEl.style.width = `${hpPct}%`;
+          if (roHpTxtEl) roHpTxtEl.textContent = `${Math.round(tdState.hp)}/${tdState.maxHp}`;
+          if (roSpFillEl) roSpFillEl.style.width = `${spPct}%`;
+          if (roSpTxtEl) roSpTxtEl.textContent = `${Math.round(roState.sp)}/${roState.maxSp}`;
+          for (let i = 0; i < roSlotEls.length; i++) {
+            const cd = roState.cds[i] || 0;
+            roSlotEls[i].btn.classList.toggle('is-cd', cd > 0.05);
+            if (cd > 0.05) roSlotEls[i].mask.textContent = cd >= 1 ? Math.ceil(cd) : cd.toFixed(1);
+          }
+          if (roBtnSit) roBtnSit.classList.toggle('is-active', sitting);
+          if (roBtnTd) {
+            roBtnTd.classList.toggle('is-td-on', !!tdState.active);
+            roBtnTd.textContent = tdState.active ? '🛑 結束試煉' : '⚔️ 試煉';
+          }
+        }
+      }
+
+      // Initialize RO composed sprite & hotbar once images finish loading
+      HERO_OUTFITS.forEach((o) => {
+        if (o.img && !o.img.complete) o.img.addEventListener('load', () => { roApplyComposedSheet(); roDrawPreviewFrame(); }, { once: true });
+      });
+      roApplyComposedSheet();
+      roSyncJobPassivesAndHud();
+      roRenderStudioTab();
 
       // ---- Design Student Outfit: Full Moonlit Night Mode (Grass + Ocean + Lighting), 140 Flying Fireflies & Glowing Functional Buildings ----
       var isDesignStudentOutfit = () => !!(typeof HERO_OUTFITS !== 'undefined' && HERO_OUTFITS[currentOutfitIdx] && HERO_OUTFITS[currentOutfitIdx].id === 'design');
@@ -29491,6 +31308,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         updatePet(lifePage.open ? 0 : dt, elapsed);
         updateFlowers(lifePage.open ? 0 : dt, elapsed);
         updateTowerDefense(lifePage.open ? 0 : dt, elapsed);
+        if (typeof updateRoSystem === 'function') updateRoSystem(lifePage.open ? 0 : dt, elapsed);
         updateDesignNight(dt, elapsed);
         if (typeof updateSchoolFriends === 'function') updateSchoolFriends(lifePage.open ? 0 : dt, elapsed);
         if (typeof updateMultiplayer === 'function') updateMultiplayer(lifePage.open ? 0 : dt, elapsed);
