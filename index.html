@@ -3992,9 +3992,6 @@
             <button type="button" class="ro-mini-btn" data-pose="cheer">歡呼</button>
             <button type="button" class="ro-mini-btn" data-pose="dead">裝死</button>
           </div>
-          <div class="ro-preview-ctrl-row">
-            <button type="button" class="ro-mini-btn is-active" id="ro-qstyle-btn" style="width:100%;">✨ RO Q版像素畫風：開啟</button>
-          </div>
           <div class="ro-job-stat-box" id="ro-job-stat-box">選擇職業查看被動與 4 格技能</div>
         </div>
         <div class="ro-stage-right">
@@ -12786,19 +12783,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       // ---- Character: pixel sprite sheet (0 front, 1 back, 2-5 walk away, 6-9 walk left; right = mirrored left) ----
       const HERO_FRAMES = 10;
+      function makeRoSpriteImg(relPath) {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.src = relPath;
+        return im;
+      }
       const HERO_OUTFITS = [
         { id: 'student', name: '中學生', sub: 'Student', img: document.getElementById('img-hero-student') },
         { id: 'design', name: '設計學生', sub: 'Design Student', img: document.getElementById('img-hero-design') },
         { id: 'graduate', name: '畢業生', sub: 'Graduate', img: document.getElementById('img-hero-graduate') },
         { id: 'photographer', name: '攝影師', sub: 'Photographer', img: document.getElementById('img-hero') },
-        { id: 'traveler', name: '🧳 旅行家', sub: 'Traveler', isProceduralBody: true, img: document.getElementById('img-hero') },
+        { id: 'traveler', name: '🧳 旅行家', sub: 'Traveler', img: makeRoSpriteImg('assets/ro/traveler.png') },
         { id: 'warrior', name: '戰士', sub: 'Warrior · 防塔模式', img: document.getElementById('img-hero-warrior') },
-        { id: 'ro_knight', name: '⚔️ 騎士', sub: 'RO Knight', isRoJob: true, img: document.getElementById('img-hero-warrior') },
-        { id: 'ro_wizard', name: '🔮 巫師', sub: 'RO Wizard', isRoJob: true, img: document.getElementById('img-hero-graduate') },
-        { id: 'ro_hunter', name: '🏹 獵人', sub: 'RO Hunter', isRoJob: true, img: document.getElementById('img-hero') },
-        { id: 'ro_assassin', name: '🗡️ 刺客', sub: 'RO Assassin', isRoJob: true, img: document.getElementById('img-hero-design') },
-        { id: 'ro_priest', name: '✝️ 祭司', sub: 'RO Priest', isRoJob: true, img: document.getElementById('img-hero-graduate') },
-        { id: 'ro_blacksmith', name: '💰 鐵匠', sub: 'RO Blacksmith', isRoJob: true, img: document.getElementById('img-hero-warrior') }
+        { id: 'ro_knight', name: '⚔️ 騎士', sub: 'RO Knight', isRoJob: true, img: makeRoSpriteImg('assets/ro/ro_knight.png') },
+        { id: 'ro_wizard', name: '🔮 巫師', sub: 'RO Wizard', isRoJob: true, img: makeRoSpriteImg('assets/ro/ro_wizard.png') },
+        { id: 'ro_hunter', name: '🏹 獵人', sub: 'RO Hunter', isRoJob: true, img: makeRoSpriteImg('assets/ro/ro_hunter.png') },
+        { id: 'ro_assassin', name: '🗡️ 刺客', sub: 'RO Assassin', isRoJob: true, img: makeRoSpriteImg('assets/ro/ro_assassin.png') },
+        { id: 'ro_priest', name: '✝️ 祭司', sub: 'RO Priest', isRoJob: true, img: makeRoSpriteImg('assets/ro/ro_priest.png') },
+        { id: 'ro_blacksmith', name: '💰 鐵匠', sub: 'RO Blacksmith', isRoJob: true, img: makeRoSpriteImg('assets/ro/ro_blacksmith.png') }
       ];
       let currentOutfitIdx = 3;
       try {
@@ -30672,8 +30675,6 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const ctx = roComposedCtx;
         ctx.clearRect(0, 0, roComposedCanvas.width, roComposedCanvas.height);
         ctx.imageSmoothingEnabled = false;
-        const useQ = !!(cur.isRoJob || cur.isProceduralBody || roProfile.qStyle !== false);
-        const spec = RO_JOB_SPECS[cur.id];
         const dyeObj = RO_CLOTH_DYES.find((d) => d.id === roProfile.dye);
         const mounted = roProfile.mount && roProfile.mount !== 'none';
 
@@ -30686,24 +30687,22 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (mounted) ctx.translate(0, -10);
           if (!isBack) _roDrawGarmentFrame(ctx, ox, f, false);
 
-          if (useQ && spec) {
-            _roDrawProceduralJobBody(ctx, ox, f, spec, ang);
-          } else if (cur.img && cur.img.complete && cur.img.naturalWidth > 0) {
+          if (cur.img && cur.img.complete && cur.img.naturalWidth > 0) {
             ctx.drawImage(cur.img, f * 76, 0, 76, 98, ox, 0, 76, 98);
             if (dyeObj && dyeObj.hex) {
               ctx.save();
               ctx.globalCompositeOperation = 'source-atop';
               ctx.fillStyle = dyeObj.hex;
               ctx.globalAlpha = 0.24;
-              ctx.fillRect(ox, 42, 76, 48);
+              ctx.fillRect(ox, 32, 76, 58);
               ctx.restore();
             }
           }
 
           if (isBack) _roDrawGarmentFrame(ctx, ox, f, true);
-          _roDrawHairFrame(ctx, ox, f, ang);
+          if (roProfile.hair && roProfile.hair !== 'default') _roDrawHairFrame(ctx, ox, f, ang);
           _roDrawHeadgearFrame(ctx, ox, f);
-          _roDrawWeaponFrame(ctx, ox, f, cur.id);
+          if (roProfile.weapon && roProfile.weapon !== 'auto' && roProfile.weapon !== 'none') _roDrawWeaponFrame(ctx, ox, f, cur.id);
           ctx.restore();
         }
       }
@@ -30714,18 +30713,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         heroTex.needsUpdate = true;
       }
 
-      // ---- Mirror Studio 8-Angle Live RO Turntable Preview ----
+      // ---- Mirror Studio 8-Angle Live RO Turntable Preview (Authentic Raster RO Pixel Art!) ----
       const RO_8_DIRS = ['front', 'front_left', 'left', 'back_left', 'back', 'back_right', 'right', 'front_right'];
       function roDrawPreviewFrame() {
         if (!mirrorPrevCv) return;
         const ctx = mirrorPrevCv.getContext('2d');
         ctx.clearRect(0, 0, mirrorPrevCv.width, mirrorPrevCv.height);
         ctx.imageSmoothingEnabled = false;
-        const cur = HERO_OUTFITS[currentOutfitIdx];
-        const spec = cur && RO_JOB_SPECS[cur.id];
-        const useQ = !!(cur && (cur.isRoJob || cur.isProceduralBody || roProfile.qStyle !== false));
 
-        // 8-direction auto-spin turntable
         let dir = roState.previewDir || 'front';
         if (roState.autoSpin) {
           const idx = Math.floor(roState.previewAnimT * 2.2) % RO_8_DIRS.length;
@@ -30734,19 +30729,20 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const pose = roState.previewPose || 'idle';
         const step = Math.floor(roState.previewAnimT * 6) % 4;
 
-        // Map 8 directions -> canonical angle + mirror flip
+        // Map all 8 directions to exact multi-angle frames in our 760x98 RO sprite sheet:
+        // 0: front, 6: front_34, 7/8/9: side walk, 2: back_34, 1: back
         const dirMap = {
-          front:       { ang: 'front',    flip: false, f: 0 },
-          front_left:  { ang: 'front_34', flip: false, f: 6 },
-          left:        { ang: 'side',     flip: false, f: 6 },
-          back_left:   { ang: 'back_34',  flip: false, f: 2 },
-          back:        { ang: 'back',     flip: false, f: 1 },
-          back_right:  { ang: 'back_34',  flip: true,  f: 2 },
-          right:       { ang: 'side',     flip: true,  f: 6 },
-          front_right: { ang: 'front_34', flip: true,  f: 6 }
+          front:       { fIdle: 0, fWalk: 0,         flip: false },
+          front_left:  { fIdle: 6, fWalk: 6 + step,  flip: false },
+          left:        { fIdle: 7, fWalk: 6 + step,  flip: false },
+          back_left:   { fIdle: 2, fWalk: 2 + step,  flip: false },
+          back:        { fIdle: 1, fWalk: 2 + step,  flip: false },
+          back_right:  { fIdle: 2, fWalk: 2 + step,  flip: true  },
+          right:       { fIdle: 7, fWalk: 6 + step,  flip: true  },
+          front_right: { fIdle: 6, fWalk: 6 + step,  flip: true  }
         };
         const dm = dirMap[dir] || dirMap.front;
-        const isBack = dm.ang === 'back' || dm.ang === 'back_34';
+        const frame = pose === 'walk' ? dm.fWalk : dm.fIdle;
 
         // Rotating RO Magic Cast Circle beneath character in cast pose
         if (pose === 'cast') {
@@ -30764,6 +30760,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ctx.restore();
         }
 
+        const attackX = pose === 'attack' ? (Math.sin(roState.previewAnimT * 14) > 0 ? -4 : 0) : 0;
         const yOff = pose === 'cheer' ? -Math.abs(Math.sin(roState.previewAnimT * 10)) * 10
           : (pose === 'sit' ? 14 : (pose === 'dead' ? 28 : 0));
         const yScale = pose === 'sit' ? 0.78 : (pose === 'dead' ? 0.55 : 1);
@@ -30774,34 +30771,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ctx.rotate(dm.flip ? -Math.PI / 2 : Math.PI / 2);
           ctx.translate(-38, -56);
         } else if (dm.flip) {
-          ctx.translate(76, yOff);
+          ctx.translate(76 - attackX, yOff);
           ctx.scale(-1, yScale);
         } else {
-          ctx.translate(0, yOff);
+          ctx.translate(attackX, yOff);
           ctx.scale(1, yScale);
         }
-
-        if (useQ && spec) {
-          const synthFrame = dm.ang === 'back' || dm.ang === 'back_34' ? (pose === 'walk' ? 2 + step : 1) : (dm.ang === 'front' ? 0 : (pose === 'walk' ? 6 + step : 6));
-          const mounted = roProfile.mount && roProfile.mount !== 'none';
-          if (mounted) _roDrawMountFrame(ctx, 0, synthFrame);
-          ctx.save();
-          if (mounted) ctx.translate(0, -10);
-          if (!isBack) _roDrawGarmentFrame(ctx, 0, synthFrame, false);
-          _roDrawProceduralJobBody(ctx, 0, synthFrame, spec, dm.ang, pose === 'walk' ? step : 0, pose);
-          if (isBack) _roDrawGarmentFrame(ctx, 0, synthFrame, true);
-          _roDrawHairFrame(ctx, 0, synthFrame, dm.ang);
-          _roDrawHeadgearFrame(ctx, 0, synthFrame);
-          _roDrawWeaponFrame(ctx, 0, synthFrame, cur.id);
-          ctx.restore();
-        } else {
-          let frame = dm.f;
-          if (pose === 'walk') {
-            if (isBack) frame = 2 + step;
-            else if (dm.ang !== 'front') frame = 6 + step;
-          }
-          ctx.drawImage(roComposedCanvas, frame * 76, 0, 76, 98, 0, 0, 76, 98);
-        }
+        ctx.drawImage(roComposedCanvas, frame * 76, 0, 76, 98, 0, 0, 76, 98);
         ctx.restore();
       }
 
