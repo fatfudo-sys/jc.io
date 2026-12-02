@@ -14924,8 +14924,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const step = Math.floor(hero.animT / 0.13) % 4;
         const walking = mag > 0.05;
         let frame = 0, flip = false, bob = 0;
+        const roSitting = (typeof roState !== 'undefined' && roState.pose === 'sit' && !walking);
+        const roCheering = (typeof roState !== 'undefined' && roState.cheerT > 0);
+        if (typeof roState !== 'undefined') {
+          if (walking || roSitting || roCheering) roState.idleT = 0;
+          else roState.idleT = (roState.idleT || 0) + dt;
+        }
         if (typeof roState !== 'undefined' && roState.using5x8) {
-          // Authentic RO 5-direction (+3 East mirror) x 8-frame walk cycle (6-frame when mounted)
+          // Authentic RO 5-direction (+3 East mirror) x 8-frame walk + idle head look-left/right (cols 8 & 9)
           const f8 = hero.facing8 || hero.facing || 'front';
           const map5 = {
             front:       { row: 0, flip: false },
@@ -14940,13 +14946,22 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           const dm5 = map5[f8] || map5.front;
           const mounted5 = (typeof roProfile !== 'undefined' && roProfile.mount && roProfile.mount !== 'none');
           const walkCount = mounted5 ? 6 : 8;
-          const col = walking ? (Math.floor(hero.animT / 0.072) % walkCount) : 0;
+          const totalCols = roState.cols5x8 || 8;
+          let col = 0;
+          if (walking) {
+            col = Math.floor(hero.animT / 0.072) % walkCount;
+          } else if (totalCols >= 10 && !roSitting && !roCheering) {
+            // Natural RO idle headdir glance: center -> look left (col 8) -> center -> look right (col 9)
+            const cyc = (roState.idleT || 0) % 6.4;
+            if (cyc >= 1.6 && cyc < 2.8) col = 8;
+            else if (cyc >= 4.4 && cyc < 5.6) col = 9;
+          }
           flip = dm5.flip;
           if (typeof tdState === 'undefined' || !(tdState.slashAnimT > 0)) {
             heroTex.repeat.y = 1 / 5;
             heroTex.offset.y = (4 - dm5.row) / 5;
-            if (flip) { heroTex.repeat.x = -1 / 8; heroTex.offset.x = (col + 1) / 8; }
-            else { heroTex.repeat.x = 1 / 8; heroTex.offset.x = col / 8; }
+            if (flip) { heroTex.repeat.x = -1 / totalCols; heroTex.offset.x = (col + 1) / totalCols; }
+            else { heroTex.repeat.x = 1 / totalCols; heroTex.offset.x = col / totalCols; }
           }
         } else {
           if (hero.facing === 'back') frame = walking ? 2 + step : 1;
@@ -14960,13 +14975,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
         }
 
-        const roSitting = (typeof roState !== 'undefined' && roState.pose === 'sit' && !walking);
-        const roCheering = (typeof roState !== 'undefined' && roState.cheerT > 0);
         const roCloaked = (typeof roState !== 'undefined' && roState.buffs.cloak > 0);
+        const idleBreathe = (!walking && !roSitting && !roCheering && typeof roState !== 'undefined')
+          ? Math.sin((roState.idleT || 0) * 2.5) : 0;
         const baseScaleX = HERO_HEIGHT * (76 / 98);
         heroSprite.scale.set(
-          roSitting ? baseScaleX * 1.07 : baseScaleX,
-          roSitting ? HERO_HEIGHT * 0.74 : HERO_HEIGHT,
+          roSitting ? baseScaleX * 1.07 : baseScaleX * (1 - idleBreathe * 0.010),
+          roSitting ? HERO_HEIGHT * 0.74 : HERO_HEIGHT * (1 + idleBreathe * 0.018),
           1
         );
         if (roCloaked) {
@@ -30795,31 +30810,44 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const src5x8 = hasDecoupled ? cur.body5x8 : ((cur.img5x8 && cur.img5x8.complete && cur.img5x8.naturalWidth >= 608) ? cur.img5x8 : null);
         if (src5x8) {
           roState.using5x8 = true;
+          const totalCols = hasDecoupled ? 10 : RO_ACT_COLS;
+          roState.cols5x8 = totalCols;
           const fw = Math.round(src5x8.naturalWidth / RO_ACT_COLS);
           const fh = Math.round(src5x8.naturalHeight / RO_ACT_ROWS);
           const sc = fw / 76;
           roState.frameW5x8 = fw;
           roState.frameH5x8 = fh;
-          if (roComposed5x8Canvas.width !== fw * RO_ACT_COLS || roComposed5x8Canvas.height !== fh * RO_ACT_ROWS) {
-            roComposed5x8Canvas.width = fw * RO_ACT_COLS;
+          if (roComposed5x8Canvas.width !== fw * totalCols || roComposed5x8Canvas.height !== fh * RO_ACT_ROWS) {
+            roComposed5x8Canvas.width = fw * totalCols;
             roComposed5x8Canvas.height = fh * RO_ACT_ROWS;
           }
           const ctx5 = roComposed5x8Ctx;
           ctx5.clearRect(0, 0, roComposed5x8Canvas.width, roComposed5x8Canvas.height);
           ctx5.imageSmoothingEnabled = false;
           const rowAngs = ['front', 'front_34', 'side', 'back_34', 'back'];
+          // Canonical RO idle headdir lookup: [lookLeft (col 8), lookRight (col 9)] per body row (0:S,1:SW,2:W,3:NW,4:N)
+          const RO_IDLE_HEAD_MAP = [
+            [{ hRow: 1, flipH: true  }, { hRow: 1, flipH: false }], // Row 0 (S):  SW-flipped (SE) / SW
+            [{ hRow: 0, flipH: false }, { hRow: 2, flipH: false }], // Row 1 (SW): S / W
+            [{ hRow: 1, flipH: false }, { hRow: 3, flipH: false }], // Row 2 (W):  SW / NW
+            [{ hRow: 2, flipH: false }, { hRow: 4, flipH: false }], // Row 3 (NW): W / N
+            [{ hRow: 3, flipH: false }, { hRow: 3, flipH: true  }]  // Row 4 (N):  NW / NW-flipped (NE)
+          ];
           for (let r = 0; r < RO_ACT_ROWS; r++) {
             const isBack = r >= 3;
             const ang = rowAngs[r];
             const eqFrame = r === 0 ? 0 : (isBack ? 1 : 6);
-            for (let c = 0; c < RO_ACT_COLS; c++) {
+            for (let c = 0; c < totalCols; c++) {
               const ox = c * fw;
               const oy = r * fh;
-              const headDy = RO_ACT_HEAD_DY[c] || 0;
+              const isIdleLook = c >= RO_ACT_COLS;
+              const bodyCol = isIdleLook ? 0 : c;
+              const headDy = isIdleLook ? 0.5 : (RO_ACT_HEAD_DY[c] || 0);
+              const idleLookSpec = isIdleLook ? RO_IDLE_HEAD_MAP[r][c - RO_ACT_COLS] : { hRow: r, flipH: false };
               ctx5.save();
               ctx5.translate(ox, oy);
               if (mounted) {
-                ctx5.save(); ctx5.scale(sc, sc); _roDrawMountFrame(ctx5, 0, c % 6); ctx5.restore();
+                ctx5.save(); ctx5.scale(sc, sc); _roDrawMountFrame(ctx5, 0, bodyCol % 6); ctx5.restore();
               }
               ctx5.save();
               if (mounted) ctx5.translate(0, -10 * sc);
@@ -30828,27 +30856,37 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               }
 
               if (hasDecoupled) {
-                // 1) Draw Decoupled RO Head (5-dir) UNDERNEATH Body on .act Head Anchor
+                // 1) Draw Decoupled RO Head (5-dir, turned left/right on cols 8/9) UNDERNEATH Body on .act Head Anchor
                 ctx5.save();
                 ctx5.translate(0, headDy * sc);
+                if (idleLookSpec.flipH) {
+                  ctx5.translate(fw, 0);
+                  ctx5.scale(-1, 1);
+                }
                 const hfw = Math.round(cur.head5dir.naturalWidth / RO_ACT_ROWS);
                 const hfh = cur.head5dir.naturalHeight;
-                _roDrawSpriteWithPalette(ctx5, cur.head5dir, r * hfw, 0, hfw, hfh, 0, 0, null, headHex, 'head');
+                _roDrawSpriteWithPalette(ctx5, cur.head5dir, idleLookSpec.hRow * hfw, 0, hfw, hfh, 0, 0, null, headHex, 'head');
                 ctx5.restore();
                 // 2) Draw Headless RO Body (5x8 walk cycle) ON TOP of Head so jacket collar cleanly wraps the neck!
-                _roDrawSpriteWithPalette(ctx5, cur.body5x8, c * fw, r * fh, fw, fh, 0, 0, bodyHex, null, 'body');
+                _roDrawSpriteWithPalette(ctx5, cur.body5x8, bodyCol * fw, r * fh, fw, fh, 0, 0, bodyHex, null, 'body');
                 if (isBack) {
                   ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
                 }
                 // 3) Draw Hair + Upper/Mid/Low Headgear on .act Head Anchor above Head/Body
                 ctx5.save();
                 ctx5.translate(0, headDy * sc);
+                if (idleLookSpec.flipH) {
+                  ctx5.translate(fw, 0);
+                  ctx5.scale(-1, 1);
+                }
                 ctx5.scale(sc, sc);
-                if (roProfile.hair && roProfile.hair !== 'default') _roDrawHairFrame(ctx5, 0, eqFrame, ang);
-                _roDrawHeadgearFrame(ctx5, 0, eqFrame);
+                const hAng = rowAngs[idleLookSpec.hRow] || ang;
+                const hEqFrame = idleLookSpec.hRow === 0 ? 0 : (idleLookSpec.hRow >= 3 ? 1 : 6);
+                if (roProfile.hair && roProfile.hair !== 'default') _roDrawHairFrame(ctx5, 0, hEqFrame, hAng);
+                _roDrawHeadgearFrame(ctx5, 0, hEqFrame);
                 ctx5.restore();
               } else {
-                _roDrawSpriteWithPalette(ctx5, src5x8, c * fw, r * fh, fw, fh, 0, 0, bodyHex, headHex);
+                _roDrawSpriteWithPalette(ctx5, src5x8, bodyCol * fw, r * fh, fw, fh, 0, 0, bodyHex, headHex);
                 if (isBack) {
                   ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
                 }
@@ -30900,8 +30938,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function roApplyComposedSheet() {
         roComposeHeroSheet();
         if (roState.using5x8) {
+          const cols = roState.cols5x8 || RO_ACT_COLS;
           heroTex.image = roComposed5x8Canvas;
-          heroTex.repeat.set(1 / RO_ACT_COLS, 1 / RO_ACT_ROWS);
+          heroTex.repeat.set(1 / cols, 1 / RO_ACT_ROWS);
           heroTex.offset.set(0, 4 / RO_ACT_ROWS);
         } else {
           heroTex.image = roComposedCanvas;
@@ -30911,7 +30950,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         heroTex.needsUpdate = true;
       }
 
-      // ---- Mirror Studio 8-Angle Live RO Turntable Preview (2x HD 5x8 RO .act + 10-frame Raster Support) ----
+      // ---- Mirror Studio 8-Angle Live RO Turntable Preview (2x HD 5x8 RO .act + Idle Look-Around & Breathing) ----
       const RO_8_DIRS = ['front', 'front_left', 'left', 'back_left', 'back', 'back_right', 'right', 'front_right'];
       function roDrawPreviewFrame() {
         if (!mirrorPrevCv) return;
@@ -30946,9 +30985,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
 
         const attackX = (pose === 'attack' ? (Math.sin(roState.previewAnimT * 14) > 0 ? -4 : 0) : 0) * psc;
+        const idleBreathe = pose === 'idle' ? Math.sin(roState.previewAnimT * 2.5) : 0;
         const yOff = (pose === 'cheer' ? -Math.abs(Math.sin(roState.previewAnimT * 10)) * 10
           : (pose === 'sit' ? 14 : (pose === 'dead' ? 28 : 0))) * psc;
-        const yScale = pose === 'sit' ? 0.78 : (pose === 'dead' ? 0.55 : 1);
+        const yScale = pose === 'sit' ? 0.78 : (pose === 'dead' ? 0.55 : (1 + idleBreathe * 0.018));
+        const xScale = pose === 'idle' ? (1 - idleBreathe * 0.010) : 1;
 
         let srcCanvas = roComposedCanvas, sx = 0, sy = 0, sw = 76, sh = 98, flip = false;
         if (roState.using5x8) {
@@ -30966,7 +31007,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           };
           const dm5 = map5[dir] || map5.front;
           const walkFrames = mounted ? 6 : 8;
-          const col = pose === 'walk' ? (Math.floor(roState.previewAnimT * 12) % walkFrames) : 0;
+          let col = 0;
+          if (pose === 'walk') {
+            col = Math.floor(roState.previewAnimT * 12) % walkFrames;
+          } else if (pose === 'idle' && (roState.cols5x8 || 8) >= 10 && !roState.autoSpin) {
+            const cyc = roState.previewAnimT % 6.4;
+            if (cyc >= 1.6 && cyc < 2.8) col = 8;
+            else if (cyc >= 4.4 && cyc < 5.6) col = 9;
+          }
           srcCanvas = roComposed5x8Canvas;
           sx = col * fw;
           sy = dm5.row * fh;
@@ -30998,12 +31046,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           ctx.translate(38 * psc, 76 * psc);
           ctx.rotate(flip ? -Math.PI / 2 : Math.PI / 2);
           ctx.translate(-38 * psc, -56 * psc);
-        } else if (flip) {
-          ctx.translate(cw - attackX, yOff);
-          ctx.scale(-1, yScale);
         } else {
-          ctx.translate(attackX, yOff);
-          ctx.scale(1, yScale);
+          // Anchor scaling at feet (ch) so idle breathing keeps boots planted!
+          const footY = ch;
+          ctx.translate(cw * 0.5 + (flip ? -attackX : attackX), footY + yOff);
+          ctx.scale(flip ? -xScale : xScale, yScale);
+          ctx.translate(-cw * 0.5, -footY);
         }
         ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, cw, ch);
         ctx.restore();
