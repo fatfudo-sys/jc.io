@@ -29477,53 +29477,79 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       ];
       const RO_HEAD_UPPER = [
         { id: 'none', name: '無' },
-        { id: 'poring', name: '🫧 波利帽' },
-        { id: 'halo', name: '😇 天使髮圈' },
-        { id: 'devil', name: '😈 惡魔角' },
-        { id: 'crown', name: '👑 黃金皇冠' },
-        { id: 'cat', name: '🐱 貓耳髮箍' },
-        { id: 'wizhat', name: '🎩 巫師尖帽' },
-        { id: 'straw', name: '👒 草帽' },
-        { id: 'sakura', name: '🌸 櫻花髮飾' },
-        { id: 'helm', name: '🛡️ 騎士頭盔' }
+        { id: 'docker_cap', name: '🧢 水手瓜皮帽', sub: '肖像經典 · 速+6%', stat: { spd: 0.06 } },
+        { id: 'rog_kithara', name: '🎧 ROG Kithara', sub: '100mm平面耳機 · SP+20', stat: { sp: 20 } },
+        { id: 'eva01', name: '🟣 ROG×EVA初號機', sub: '聯名機甲角 · 傷+10%', stat: { dmg: 0.10 } },
+        { id: 'gundam_v', name: '🤖 ROG×鋼彈天線', sub: 'V型天線 · HP+20', stat: { hp: 20 } },
+        { id: 'reddot_halo', name: '🏆 紅點大獎光環', sub: 'Red Dot · SP回+20%', stat: { spRegen: 0.2 } },
+        { id: 'v60_hat', name: '☕ V60濾杯帽', sub: '手沖咖啡 · HP+15', stat: { hp: 15 } },
+        { id: 'poring', name: '🫧 波利帽', sub: 'RO 經典' },
+        { id: 'halo', name: '😇 天使髮圈', sub: 'RO 經典' },
+        { id: 'devil', name: '😈 惡魔角', sub: 'RO 經典' },
+        { id: 'crown', name: '👑 黃金皇冠', sub: 'RO 經典' },
+        { id: 'cat', name: '🐱 貓耳髮箍', sub: 'RO 經典' },
+        { id: 'wizhat', name: '🎩 巫師尖帽', sub: 'RO 經典' },
+        { id: 'straw', name: '👒 草帽', sub: 'RO 經典' },
+        { id: 'sakura', name: '🌸 櫻花髮飾', sub: 'RO 經典' },
+        { id: 'helm', name: '🛡️ 騎士頭盔', sub: 'RO 經典' }
       ];
       const RO_HEAD_MID = [
         { id: 'none', name: '無' },
-        { id: 'glasses', name: '👓 復古眼鏡' },
-        { id: 'shades', name: '🕶️ 太陽眼鏡' },
-        { id: 'earwings', name: '🪽 羽翼耳飾' },
-        { id: 'eyepatch', name: '🏴‍☠️ 單片眼罩' },
-        { id: 'goggles', name: '🥽 工匠護目鏡' },
-        { id: 'visor', name: '✨ 精靈光鏡' }
+        { id: 'kojima_visor', name: '🕶️ Kojima 護目鏡', sub: '小島聯名 · 暴+8%', stat: { crit: 0.08 } },
+        { id: 'rog20_visor', name: '✨ ROG20th黑金鏡', sub: 'Gold&Smoke · 傷+8%', stat: { dmg: 0.08 } },
+        { id: 'stratos_hifi', name: '🎧 Stratos Hi-Fi', sub: '復古耳罩 · SP+15', stat: { sp: 15 } },
+        { id: 'glasses', name: '👓 復古眼鏡', sub: 'RO 經典' },
+        { id: 'shades', name: '🕶️ 太陽眼鏡', sub: 'RO 經典' },
+        { id: 'earwings', name: '🪽 羽翼耳飾', sub: 'RO 經典' },
+        { id: 'eyepatch', name: '🏴‍☠️ 單片眼罩', sub: 'RO 經典' },
+        { id: 'goggles', name: '🥽 工匠護目鏡', sub: 'RO 經典' },
+        { id: 'visor', name: '✨ 精靈光鏡', sub: 'RO 經典' }
       ];
       const RO_HEAD_LOW = [
         { id: 'none', name: '無' },
-        { id: 'leaf', name: '🌿 咬草葉' },
-        { id: 'toast', name: '🍞 咬吐司' },
-        { id: 'lollipop', name: '🍭 棒棒糖' },
-        { id: 'mask', name: '🥷 忍者面罩' },
-        { id: 'scarf', name: '🧣 紅圍巾' },
-        { id: 'rose', name: '🌹 玫瑰花' }
+        { id: 'qeelin_wulu', name: '🏮 Qeelin Wulu', sub: '紅瑪瑙葫蘆 · HP+25', stat: { hp: 25 } },
+        { id: 'tuf_collar', name: '🖤 T.U.F.立領圍脖', sub: '肖像夾克 · 減傷+8%', stat: { dr: 0.08 } },
+        { id: 'leaf', name: '🌿 咬草葉', sub: 'RO 經典' },
+        { id: 'toast', name: '🍞 咬吐司', sub: 'RO 經典' },
+        { id: 'lollipop', name: '🍭 棒棒糖', sub: 'RO 經典' },
+        { id: 'mask', name: '🥷 忍者面罩', sub: 'RO 經典' },
+        { id: 'scarf', name: '🧣 紅圍巾', sub: 'RO 經典' },
+        { id: 'rose', name: '🌹 玫瑰花', sub: 'RO 經典' }
       ];
       const RO_GARMENTS = [
         { id: 'none', name: '無' },
-        { id: 'angel_wing', name: '🕊️ 大天使羽翼' },
-        { id: 'dark_wing', name: '🦇 墮天使黑翼' },
-        { id: 'sakura_cape', name: '🌸 櫻花披風' },
-        { id: 'royal_cape', name: '🔴 皇家紅披風' },
-        { id: 'butterfly', name: '🦋 蝴蝶光翼' },
-        { id: 'backpack', name: '🎒 冒險者背包' }
+        { id: 'arctic_hybrid', name: '❄️ ARCTIC水冷背掛', sub: '混合散熱 · 冷卻-12%', stat: { cdRed: 0.12 } },
+        { id: 'rog_ikea_wing', name: '⚡ ROG×IKEA光翼', sub: '跨界聯名 · 速+10%', stat: { spd: 0.10 } },
+        { id: 'lighthouse_cape', name: '🗼 台灣燈塔披風', sub: '燈塔光環 · SP回+25%', stat: { spRegen: 0.25 } },
+        { id: 'angel_wing', name: '🕊️ 大天使羽翼', sub: 'RO 經典' },
+        { id: 'dark_wing', name: '🦇 墮天使黑翼', sub: 'RO 經典' },
+        { id: 'sakura_cape', name: '🌸 櫻花披風', sub: 'RO 經典' },
+        { id: 'royal_cape', name: '🔴 皇家紅披風', sub: 'RO 經典' },
+        { id: 'butterfly', name: '🦋 蝴蝶光翼', sub: 'RO 經典' },
+        { id: 'backpack', name: '🎒 冒險者背包', sub: 'RO 經典' }
       ];
       const RO_WEAPONS = [
         { id: 'auto', name: '職業預設' },
         { id: 'none', name: '空手' },
-        { id: 'greatsword', name: '⚔️ 雙手大劍' },
-        { id: 'staff', name: '🔮 魔導法杖' },
-        { id: 'bow', name: '🏹 獵人長弓' },
-        { id: 'katar', name: '🗡️ 雙拳刃' },
-        { id: 'holystaff', name: '✝️ 聖光權杖' },
-        { id: 'axe', name: '🪓 巨型戰斧' },
-        { id: 'camera', name: '📷 復古相機' }
+        { id: 'hasselblad', name: '📷 哈蘇 500C/M', sub: '中片幅相機 · 暴+12%', stat: { crit: 0.12 } },
+        { id: 'rog_azoth', name: '⌨️ ROG Azoth 20th', sub: '碳纖黑金鍵盤 · 傷+12%', stat: { dmg: 0.12 } },
+        { id: 'rog_harpe', name: '🖱️ ROG Harpe II', sub: '20週年黑金鼠 · 速+8%', stat: { spd: 0.08 } },
+        { id: 'proart_pen', name: '✏️ ProArt 數位筆', sub: '創作者系列 · SP+20', stat: { sp: 20 } },
+        { id: 'greatsword', name: '⚔️ 雙手大劍', sub: 'RO 經典' },
+        { id: 'staff', name: '🔮 魔導法杖', sub: 'RO 經典' },
+        { id: 'bow', name: '🏹 獵人長弓', sub: 'RO 經典' },
+        { id: 'katar', name: '🗡️ 雙拳刃', sub: 'RO 經典' },
+        { id: 'holystaff', name: '✝️ 聖光權杖', sub: 'RO 經典' },
+        { id: 'axe', name: '🪓 巨型戰斧', sub: 'RO 經典' },
+        { id: 'camera', name: '📷 復古相機', sub: '經典款' }
+      ];
+      const RO_MOUNTS = [
+        { id: 'none', name: '步行 (無坐騎)', sub: '一般移動' },
+        { id: 'peco', name: '🐤 大嘴鳥 Peco', sub: 'RO 經典 · 速+25%', stat: { spd: 0.25 } },
+        { id: 'fox', name: '🦊 九尾狐坐騎', sub: 'RO 經典 · 速+25%', stat: { spd: 0.25 } },
+        { id: 'poring_mount', name: '🫧 巨大波利坐騎', sub: 'RO 經典 · 速+22%', stat: { spd: 0.22 } },
+        { id: 'rog_mech', name: '🤖 ROG20th機甲', sub: '黑金機甲 · 速+28%', stat: { spd: 0.28 } },
+        { id: 'ikea_chair', name: '🪑 ROG×IKEA電競椅', sub: '滑輪飆速 · 速+26%', stat: { spd: 0.26 } }
       ];
       const RO_EMOTES = [
         { id: 'bang', cmd: '/!', icon: '❗', label: '驚嘆' },
@@ -29654,7 +29680,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         headMid: 'none',
         headLow: 'none',
         garment: 'none',
-        weapon: 'auto'
+        weapon: 'auto',
+        gender: 'male',
+        mount: 'none'
       };
       try {
         const savedRo = JSON.parse(localStorage.getItem(RO_STORAGE_KEY) || 'null');
@@ -29662,6 +29690,22 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       } catch (_) {}
       function roSaveProfile() {
         try { localStorage.setItem(RO_STORAGE_KEY, JSON.stringify(roProfile)); } catch (_) {}
+      }
+
+      function roGetEquipBonuses() {
+        const b = { hp: 0, sp: 0, spd: 0, dmg: 0, crit: 0, spRegen: 0, cdRed: 0, dr: 0 };
+        const addFrom = (arr, id) => {
+          const it = arr.find((x) => x.id === id);
+          if (!it || !it.stat) return;
+          Object.keys(it.stat).forEach((k) => { b[k] = (b[k] || 0) + it.stat[k]; });
+        };
+        addFrom(RO_HEAD_UPPER, roProfile.headUpper);
+        addFrom(RO_HEAD_MID, roProfile.headMid);
+        addFrom(RO_HEAD_LOW, roProfile.headLow);
+        addFrom(RO_GARMENTS, roProfile.garment);
+        addFrom(RO_WEAPONS, roProfile.weapon);
+        addFrom(RO_MOUNTS, roProfile.mount);
+        return b;
       }
 
       const roState = {
@@ -29699,13 +29743,67 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return `rgb(${r},${g},${b})`;
       }
 
+      function _roDrawMountFrame(ctx, ox, frame) {
+        const m = roProfile.mount;
+        if (!m || m === 'none') return;
+        const cx = ox + 38;
+        const bob = (frame >= 2) ? ((frame % 2) ? -2 : 1) : 0;
+        const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+        if (m === 'peco') {
+          px(cx - 20, 68 + bob, 40, 18, '#facc15'); px(cx - 16, 65 + bob, 32, 8, '#fde047');
+          px(cx - 26, 62 + bob, 12, 10, '#f59e0b'); px(cx - 30, 65 + bob, 6, 4, '#ea580c'); // beak
+          px(cx - 12, 86, 5, 10, '#ea580c'); px(cx + 7, 86, 5, 10, '#ea580c');
+        } else if (m === 'fox') {
+          px(cx - 22, 70 + bob, 44, 16, '#f8fafc'); px(cx + 16, 60 + bob, 14, 18, '#e2e8f0'); // fluffy tails
+          px(cx - 26, 64 + bob, 12, 12, '#f8fafc'); px(cx - 26, 60 + bob, 4, 5, '#f43f5e');
+          px(cx - 14, 86, 6, 9, '#cbd5e1'); px(cx + 8, 86, 6, 9, '#cbd5e1');
+        } else if (m === 'poring_mount') {
+          px(cx - 24, 68 + bob, 48, 22, '#f472b6'); px(cx - 20, 64 + bob, 40, 8, '#f9a8d4');
+          px(cx - 12, 76 + bob, 4, 4, '#1e293b'); px(cx + 8, 76 + bob, 4, 4, '#1e293b');
+        } else if (m === 'rog_mech') {
+          px(cx - 24, 66 + bob, 48, 20, '#0f172a'); px(cx - 22, 68 + bob, 44, 4, '#eab308');
+          px(cx - 18, 74 + bob, 36, 4, '#38bdf8');
+          px(cx - 18, 86, 9, 10, '#334155'); px(cx + 9, 86, 9, 10, '#334155');
+        } else if (m === 'ikea_chair') {
+          px(cx - 18, 66 + bob, 36, 16, '#1e293b'); px(cx - 16, 68 + bob, 32, 3, '#ef4444');
+          px(cx - 3, 82 + bob, 6, 8, '#64748b'); px(cx - 16, 90, 32, 4, '#334155');
+          px(cx - 16, 93, 5, 4, '#94a3b8'); px(cx + 11, 93, 5, 4, '#94a3b8');
+        }
+      }
+
       function _roDrawGarmentFrame(ctx, ox, frame, isBack) {
         const g = roProfile.garment;
         if (!g || g === 'none') return;
         const side = frame >= 6;
         const bob = (frame >= 2 && frame <= 5 || frame >= 6) ? ((frame % 2) ? -1 : 1) : 0;
         ctx.save();
-        if (g === 'angel_wing' || g === 'dark_wing') {
+        if (g === 'arctic_hybrid') {
+          // ARCTIC Accelero Hybrid: twin cooling fans + cyan liquid coolant pipes
+          const cx = ox + 38, cy = 48 + bob;
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(side ? cx + 6 : cx - 18, cy, side ? 14 : 36, 22);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(side ? cx + 8 : cx - 15, cy + 3, 12, 12);
+          if (!side) ctx.fillRect(cx + 3, cy + 3, 12, 12);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(side ? cx + 12 : cx - 11, cy + 7, 4, 4);
+          if (!side) ctx.fillRect(cx + 7, cy + 7, 4, 4);
+          ctx.fillRect(side ? cx + 10 : cx - 14, cy + 17, side ? 8 : 28, 3);
+        } else if (g === 'rog_ikea_wing') {
+          const cx = ox + 38, cy = 48 + bob;
+          ctx.fillStyle = '#0f172a';
+          if (!side) { ctx.fillRect(cx - 30, cy - 10, 16, 20); ctx.fillRect(cx + 14, cy - 10, 16, 20); }
+          else { ctx.fillRect(cx + 8, cy - 10, 18, 20); }
+          ctx.fillStyle = '#ef4444';
+          if (!side) { ctx.fillRect(cx - 28, cy - 6, 12, 4); ctx.fillRect(cx + 16, cy - 6, 12, 4); }
+          ctx.fillStyle = '#eab308';
+          if (!side) { ctx.fillRect(cx - 26, cy + 2, 10, 4); ctx.fillRect(cx + 16, cy + 2, 10, 4); }
+          else { ctx.fillRect(cx + 10, cy - 4, 14, 4); }
+        } else if (g === 'lighthouse_cape') {
+          const cx = ox + 38, cy = 48 + bob;
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(side ? cx + 4 : cx - 18, cy, side ? 18 : 36, 34);
+          ctx.fillStyle = '#0284c7'; ctx.fillRect(side ? cx + 4 : cx - 18, cy + 12, side ? 18 : 36, 6);
+          ctx.fillStyle = '#fde047'; ctx.fillRect(side ? cx + 4 : cx - 18, cy + 28, side ? 18 : 36, 5);
+        } else if (g === 'angel_wing' || g === 'dark_wing') {
           const c1 = g === 'angel_wing' ? '#f8fafc' : '#312e81';
           const c2 = g === 'angel_wing' ? '#bae6fd' : '#0f172a';
           const cx = ox + 38, cy = 50 + bob;
@@ -29883,7 +29981,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (!isBack && roProfile.headLow !== 'none') {
           const hl = roProfile.headLow;
           const mx = isSide ? cx - 10 : cx;
-          if (hl === 'leaf') { px(mx + 2, 39 + bob, 9, 3, '#22c55e'); px(mx + 7, 37 + bob, 6, 3, '#4ade80'); }
+          if (hl === 'qeelin_wulu') {
+            // Qeelin Wulu red agate gourd pendant with gold rim
+            px(cx - 4, 44 + bob, 8, 2, '#facc15');
+            px(cx - 3, 46 + bob, 6, 5, '#dc2626'); px(cx - 4, 50 + bob, 8, 6, '#dc2626');
+            px(cx - 2, 47 + bob, 2, 2, '#fca5a5');
+          } else if (hl === 'tuf_collar') {
+            // Black ribbed tactical collar from MAKEUP_peggy0457.JPG
+            px(cx - 14, 41 + bob, 28, 7, '#0f172a'); px(cx - 12, 43 + bob, 24, 2, '#334155');
+            px(cx - 1, 41 + bob, 2, 10, '#94a3b8'); // zipper line
+          } else if (hl === 'leaf') { px(mx + 2, 39 + bob, 9, 3, '#22c55e'); px(mx + 7, 37 + bob, 6, 3, '#4ade80'); }
           else if (hl === 'toast') { px(mx - 4, 38 + bob, 10, 9, '#b45309'); px(mx - 3, 39 + bob, 8, 7, '#fef3c7'); }
           else if (hl === 'lollipop') { px(mx + 3, 39 + bob, 7, 2, '#f8fafc'); px(mx + 8, 36 + bob, 6, 6, '#ec4899'); }
           else if (hl === 'mask') { px(cx - 11, 35 + bob, 22, 9, '#1e293b'); px(cx - 9, 37 + bob, 18, 2, '#475569'); }
@@ -29894,7 +30001,19 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         // Middle headgear
         if (!isBack && roProfile.headMid !== 'none') {
           const hm = roProfile.headMid;
-          if (hm === 'glasses') {
+          if (hm === 'kojima_visor') {
+            px(cx - 13, 27 + bob, 26, 7, '#0f172a');
+            px(cx - 11, 28 + bob, 22, 4, '#38bdf8');
+            px(cx - 9, 29 + bob, 18, 2, '#fde047');
+          } else if (hm === 'rog20_visor') {
+            px(cx - 13, 27 + bob, 26, 7, '#18181b');
+            px(cx - 12, 27 + bob, 24, 2, '#eab308');
+            px(cx - 10, 29 + bob, 8, 4, 'rgba(234,179,8,0.65)');
+            px(cx + 2, 29 + bob, 8, 4, 'rgba(234,179,8,0.65)');
+          } else if (hm === 'stratos_hifi') {
+            px(cx - 19, 25 + bob, 6, 13, '#334155'); px(cx + 13, 25 + bob, 6, 13, '#334155');
+            px(cx - 18, 27 + bob, 4, 9, '#f59e0b'); px(cx + 14, 27 + bob, 4, 9, '#f59e0b');
+          } else if (hm === 'glasses') {
             px(cx - 11, 28 + bob, 9, 7, '#0f172a'); px(cx + 2, 28 + bob, 9, 7, '#0f172a');
             px(cx - 10, 29 + bob, 7, 5, 'rgba(186,230,253,0.65)'); px(cx + 3, 29 + bob, 7, 5, 'rgba(186,230,253,0.65)');
             px(cx - 2, 30 + bob, 4, 2, '#0f172a');
@@ -29919,7 +30038,37 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         // Upper headgear
         const hu = roProfile.headUpper;
         if (hu && hu !== 'none') {
-          if (hu === 'poring') {
+          if (hu === 'docker_cap') {
+            // Iconic black brimless docker cap from MAKEUP_peggy0457.JPG
+            px(cx - 15, 11 + bob, 30, 10, '#111827');
+            px(cx - 13, 8 + bob, 26, 5, '#1f2937');
+            px(cx - 16, 18 + bob, 32, 4, '#090d16'); // rolled cuff
+            px(cx + 4, 18 + bob, 7, 3, '#334155'); // leather tab
+          } else if (hu === 'rog_kithara') {
+            // ROG Kithara open-back planar magnetic headset
+            px(cx - 16, 11 + bob, 32, 4, '#18181b'); px(cx - 14, 10 + bob, 28, 2, '#eab308');
+            px(cx - 20, 22 + bob, 7, 15, '#18181b'); px(cx + 13, 22 + bob, 7, 15, '#18181b');
+            px(cx - 19, 25 + bob, 5, 9, '#eab308'); px(cx + 14, 25 + bob, 5, 9, '#eab308');
+          } else if (hu === 'eva01') {
+            // ROG x EVA-01 purple & neon-green crest
+            px(cx - 14, 9 + bob, 28, 9, '#581c87');
+            px(cx - 2, 1 + bob, 4, 12, '#4ade80'); // center horn
+            px(cx - 15, 6 + bob, 4, 7, '#4ade80'); px(cx + 11, 6 + bob, 4, 7, '#4ade80');
+          } else if (hu === 'gundam_v') {
+            // ROG x Gundam white/gold V-fin antenna
+            px(cx - 14, 10 + bob, 28, 8, '#f8fafc');
+            px(cx - 3, 12 + bob, 6, 5, '#dc2626');
+            px(cx - 15, 6 + bob, 12, 3, '#facc15'); px(cx + 3, 6 + bob, 12, 3, '#facc15');
+            px(cx - 6, 9 + bob, 12, 3, '#eab308');
+          } else if (hu === 'reddot_halo') {
+            px(cx - 13, 3 + bob, 26, 4, '#ef4444');
+            px(cx - 4, 1 + bob, 8, 8, '#dc2626'); px(cx - 2, 3 + bob, 4, 4, '#fde047');
+          } else if (hu === 'v60_hat') {
+            // Pour-over V60 dripper hat
+            px(cx - 14, 13 + bob, 28, 4, '#f8fafc');
+            px(cx - 11, 5 + bob, 22, 9, '#e2e8f0');
+            px(cx - 7, 2 + bob, 14, 4, '#b45309'); // coffee bed
+          } else if (hu === 'poring') {
             px(cx - 12, 4 + bob, 24, 14, '#f472b6'); px(cx - 10, 2 + bob, 20, 4, '#f9a8d4');
             px(cx - 3, 0 + bob, 6, 4, '#f472b6');
             if (!isBack) { px(cx - 6, 9 + bob, 3, 3, '#1e293b'); px(cx + 3, 9 + bob, 3, 3, '#1e293b'); }
@@ -29961,7 +30110,25 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const bob = (frame >= 2) ? ((frame % 2) ? -1 : 0) : 0;
         const px = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
         const wx = cx + 17;
-        if (w === 'greatsword') {
+        if (w === 'hasselblad') {
+          // Hasselblad 500C/M medium-format camera with silver chrome trim & waist-level finder (MAKEUP_peggy0457.JPG)
+          px(cx - 10, 52 + bob, 20, 15, '#111827');
+          px(cx - 10, 52 + bob, 20, 2, '#e2e8f0'); px(cx - 10, 65 + bob, 20, 2, '#e2e8f0');
+          px(cx - 6, 46 + bob, 12, 6, '#94a3b8'); // waist-level hood
+          px(cx - 5, 56 + bob, 10, 8, '#0f172a'); px(cx - 3, 58 + bob, 6, 4, '#38bdf8'); // Carl Zeiss lens
+        } else if (w === 'rog_azoth') {
+          // ROG Azoth Extreme 20th Anniversary carbon & gold keyboard
+          px(wx - 4, 42 + bob, 12, 24, '#0f172a'); px(wx - 4, 42 + bob, 12, 2, '#eab308');
+          px(wx - 2, 46 + bob, 8, 16, '#334155'); px(wx - 1, 48 + bob, 6, 3, '#38bdf8'); // OLED display
+        } else if (w === 'rog_harpe') {
+          // ROG Harpe II Extreme 20th gold-accent gaming mouse
+          px(wx - 1, 52 + bob, 9, 13, '#18181b'); px(wx, 53 + bob, 7, 2, '#eab308');
+          px(wx + 2, 56 + bob, 3, 4, '#facc15');
+        } else if (w === 'proart_pen') {
+          // ASUS ProArt Creator Stylus
+          px(wx + 1, 28 + bob, 4, 38, '#1e293b'); px(wx + 1, 36 + bob, 4, 4, '#eab308');
+          px(wx + 2, 24 + bob, 2, 5, '#38bdf8');
+        } else if (w === 'greatsword') {
           px(wx, 22 + bob, 6, 38, '#e2e8f0'); px(wx + 2, 22 + bob, 2, 36, '#ffffff');
           px(wx - 4, 58 + bob, 14, 4, '#eab308'); px(wx + 1, 62 + bob, 4, 9, '#78350f');
         } else if (w === 'staff' || w === 'holystaff') {
@@ -29992,14 +30159,24 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const isRoJob = !!cur.isRoJob;
         const spec = RO_JOB_SPECS[cur.id];
         const dyeObj = RO_CLOTH_DYES.find((d) => d.id === roProfile.dye);
+        const mounted = roProfile.mount && roProfile.mount !== 'none';
 
         for (let f = 0; f < HERO_FRAMES; f++) {
           const ox = f * 76;
           const isBack = f >= 1 && f <= 5;
+          if (mounted) _roDrawMountFrame(ctx, ox, f);
+          ctx.save();
+          if (mounted) ctx.translate(0, -10);
           if (!isBack) _roDrawGarmentFrame(ctx, ox, f, false);
 
           if (isRoJob && spec) {
             _roDrawProceduralJobBody(ctx, ox, f, spec);
+            // Subtle female eyelashes when gender === 'female'
+            if (roProfile.gender === 'female' && !isBack) {
+              ctx.fillStyle = '#0f172a';
+              ctx.fillRect(ox + 38 - 10, 28, 3, 2);
+              if (f < 6) ctx.fillRect(ox + 38 + 7, 28, 3, 2);
+            }
           } else if (cur.img && cur.img.complete && cur.img.naturalWidth > 0) {
             ctx.drawImage(cur.img, f * 76, 0, 76, 98, ox, 0, 76, 98);
             if (dyeObj && dyeObj.hex) {
@@ -30016,6 +30193,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           _roDrawHairFrame(ctx, ox, f);
           _roDrawHeadgearFrame(ctx, ox, f);
           _roDrawWeaponFrame(ctx, ox, f, cur.id);
+          ctx.restore();
         }
       }
 
@@ -30068,11 +30246,28 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const roStatBoxEl = document.getElementById('ro-job-stat-box');
       const RO_STUDIO_TABS = [
         { id: 'job', label: '⚔️ 職業/造型' },
-        { id: 'hair', label: '💇 髮型/髮色' },
-        { id: 'head', label: '👑 頭飾(上中下)' },
-        { id: 'gear', label: '🪽 披風/武器' },
+        { id: 'head', label: '👑 作品頭飾' },
+        { id: 'gear', label: '🪽 背飾/武器' },
+        { id: 'mount', label: '🪑 RO 坐騎' },
+        { id: 'hair', label: '💇 髮型/性別' },
         { id: 'dye', label: '🎨 染色' }
       ];
+
+      function roApplySignaturePreset(presetId) {
+        if (presetId === 'johnny_portrait') {
+          const idx = HERO_OUTFITS.findIndex((o) => o.id === 'photographer');
+          Object.assign(roProfile, { gender: 'male', hair: 'default', dye: 'shadow', headUpper: 'docker_cap', headMid: 'none', headLow: 'tuf_collar', garment: 'none', weapon: 'hasselblad', mount: 'none' });
+          roSaveProfile();
+          if (idx >= 0) setHeroOutfit(idx);
+          else { roApplyComposedSheet(); roSyncJobPassivesAndHud(); roRefreshStudioUI(); }
+        } else if (presetId === 'rog_20th') {
+          const idx = HERO_OUTFITS.findIndex((o) => o.id === 'ro_knight');
+          Object.assign(roProfile, { gender: 'male', hair: 'spiky', hairColor: '#dbe4f0', dye: 'shadow', headUpper: 'rog_kithara', headMid: 'rog20_visor', headLow: 'tuf_collar', garment: 'arctic_hybrid', weapon: 'rog_azoth', mount: 'rog_mech' });
+          roSaveProfile();
+          if (idx >= 0) setHeroOutfit(idx);
+          else { roApplyComposedSheet(); roSyncJobPassivesAndHud(); roRefreshStudioUI(); }
+        }
+      }
 
       function roRenderStudioTab() {
         if (!roTabsEl || !roBodyEl) return;
@@ -30090,7 +30285,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const spec = cur && RO_JOB_SPECS[cur.id];
         if (roStatBoxEl && spec) {
           const skList = spec.skills.map((s, i) => `${i + 1}.${s.ico}${s.name}`).join(' · ');
-          roStatBoxEl.innerHTML = `<b>${spec.title}</b><br>被動：${spec.passive}<br><span style="color:#7dd3fc">${skList}</span>`;
+          const eb = roGetEquipBonuses();
+          const eqTags = [];
+          if (eb.hp) eqTags.push(`HP+${eb.hp}`);
+          if (eb.sp) eqTags.push(`SP+${eb.sp}`);
+          if (eb.spd) eqTags.push(`速+${Math.round(eb.spd * 100)}%`);
+          if (eb.dmg) eqTags.push(`傷+${Math.round(eb.dmg * 100)}%`);
+          if (eb.crit) eqTags.push(`暴+${Math.round(eb.crit * 100)}%`);
+          if (eb.cdRed) eqTags.push(`冷卻-${Math.round(eb.cdRed * 100)}%`);
+          if (eb.spRegen) eqTags.push(`SP回+${Math.round(eb.spRegen * 100)}%`);
+          roStatBoxEl.innerHTML = `<b>${spec.title}</b><br>被動：${spec.passive}${eqTags.length ? `<br><span style="color:#4ade80">裝備加成：${eqTags.join(' ')}</span>` : ''}<br><span style="color:#7dd3fc">${skList}</span>`;
         }
 
         roBodyEl.innerHTML = '';
@@ -30104,7 +30308,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             btn.type = 'button';
             btn.className = 'ro-opt-btn' + (curVal === it.id ? ' is-selected' : '');
             btn.innerHTML = `<span>${it.name}</span>${it.sub ? `<span class="ro-opt-sub">${it.sub}</span>` : ''}`;
-            btn.onclick = () => { onPick(it.id); roSaveProfile(); roApplyComposedSheet(); roDrawPreviewFrame(); roRenderStudioTab(); };
+            btn.onclick = () => { onPick(it.id); roSaveProfile(); roApplyComposedSheet(); roSyncJobPassivesAndHud(); roDrawPreviewFrame(); roRenderStudioTab(); };
             grid.appendChild(btn);
           });
           sec.appendChild(grid);
@@ -30112,16 +30316,36 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         };
 
         if (roState.studioTab === 'job') {
+          const pSec = document.createElement('div');
+          pSec.innerHTML = `<div class="ro-sec-title">✨ Johnny 設計作品一鍵主題穿搭</div>`;
+          const pGrid = document.createElement('div');
+          pGrid.className = 'ro-opt-grid';
+          [
+            { id: 'johnny_portrait', name: '📷 Johnny 肖像款', sub: '瓜皮帽 + 立領 + 哈蘇500C/M' },
+            { id: 'rog_20th', name: '🔥 ROG 20th 旗艦', sub: 'Kithara + 黑金鏡 + 水冷 + 機甲' }
+          ].forEach((pr) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ro-opt-btn';
+            b.style.borderColor = 'rgba(250,204,21,0.45)';
+            b.innerHTML = `<span>${pr.name}</span><span class="ro-opt-sub">${pr.sub}</span>`;
+            b.onclick = () => roApplySignaturePreset(pr.id);
+            pGrid.appendChild(b);
+          });
+          pSec.appendChild(pGrid);
+          roBodyEl.appendChild(pSec);
+
           const roJobs = HERO_OUTFITS.map((o, idx) => ({ id: o.id, name: o.name, sub: o.sub, idx, isRo: !!o.isRoJob }));
+          makeOptionSection('🏝️ 原有職業與生活造型（全部保留）', roJobs.filter((x) => !x.isRo), cur ? cur.id : '', (id) => {
+            const idx = HERO_OUTFITS.findIndex((o) => o.id === id);
+            if (idx >= 0) setHeroOutfit(idx);
+          });
           makeOptionSection('🌟 RO 經典六大職業（專屬 4 技能 + 被動）', roJobs.filter((x) => x.isRo), cur ? cur.id : '', (id) => {
             const idx = HERO_OUTFITS.findIndex((o) => o.id === id);
             if (idx >= 0) setHeroOutfit(idx);
           });
-          makeOptionSection('🏝️ 星球原創生活造型（保留全部舊功能）', roJobs.filter((x) => !x.isRo), cur ? cur.id : '', (id) => {
-            const idx = HERO_OUTFITS.findIndex((o) => o.id === id);
-            if (idx >= 0) setHeroOutfit(idx);
-          });
         } else if (roState.studioTab === 'hair') {
+          makeOptionSection('👤 角色性別 (RO Gender)', [{ id: 'male', name: '♂ 男性' }, { id: 'female', name: '♀ 女性' }], roProfile.gender || 'male', (id) => { roProfile.gender = id; });
           makeOptionSection('💇 像素髮型', RO_HAIR_STYLES, roProfile.hair, (id) => { roProfile.hair = id; });
           const cSec = document.createElement('div');
           cSec.innerHTML = '<div class="ro-sec-title">🎨 RO 染髮色盤（12 色）</div>';
@@ -30139,12 +30363,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           cSec.appendChild(row);
           roBodyEl.appendChild(cSec);
         } else if (roState.studioTab === 'head') {
-          makeOptionSection('👑 頭飾 · 上段 (Upper)', RO_HEAD_UPPER, roProfile.headUpper, (id) => { roProfile.headUpper = id; });
-          makeOptionSection('👓 頭飾 · 中段 (Middle)', RO_HEAD_MID, roProfile.headMid, (id) => { roProfile.headMid = id; });
-          makeOptionSection('🧣 頭飾 · 下段 (Lower)', RO_HEAD_LOW, roProfile.headLow, (id) => { roProfile.headLow = id; });
+          makeOptionSection('👑 頭飾 · 上段（Johnny 作品 + RO 經典）', RO_HEAD_UPPER, roProfile.headUpper, (id) => { roProfile.headUpper = id; });
+          makeOptionSection('👓 頭飾 · 中段（聯名光鏡 / Hi-Fi + RO）', RO_HEAD_MID, roProfile.headMid, (id) => { roProfile.headMid = id; });
+          makeOptionSection('🧣 頭飾 · 下段（Qeelin / 立領 + RO）', RO_HEAD_LOW, roProfile.headLow, (id) => { roProfile.headLow = id; });
         } else if (roState.studioTab === 'gear') {
-          makeOptionSection('🪽 披風 / 羽翼背飾 (Garment)', RO_GARMENTS, roProfile.garment, (id) => { roProfile.garment = id; });
-          makeOptionSection('⚔️ 武器外觀 (Weapon)', RO_WEAPONS, roProfile.weapon, (id) => { roProfile.weapon = id; });
+          makeOptionSection('🪽 背飾 / 披風（ARCTIC 水冷 / ROG×IKEA / 燈塔）', RO_GARMENTS, roProfile.garment, (id) => { roProfile.garment = id; });
+          makeOptionSection('⚔️ 武器 / 手持作品（哈蘇 500C/M / ROG 20th / ProArt）', RO_WEAPONS, roProfile.weapon, (id) => { roProfile.weapon = id; });
+        } else if (roState.studioTab === 'mount') {
+          makeOptionSection('🪑 RO 坐騎系統（騎乘移速大幅提升！）', RO_MOUNTS, roProfile.mount || 'none', (id) => { roProfile.mount = id; });
         } else if (roState.studioTab === 'dye') {
           const dSec = document.createElement('div');
           dSec.innerHTML = '<div class="ro-sec-title">🎨 服裝染色（RO Cloth Dye）</div>';
@@ -30194,16 +30420,19 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         roProfile.headMid = pick(RO_HEAD_MID).id;
         roProfile.headLow = pick(RO_HEAD_LOW).id;
         roProfile.garment = pick(RO_GARMENTS).id;
-        roProfile.weapon = 'auto';
+        roProfile.weapon = pick(RO_WEAPONS).id;
+        roProfile.mount = Math.random() < 0.45 ? pick(RO_MOUNTS).id : 'none';
         roSaveProfile();
         roApplyComposedSheet();
+        roSyncJobPassivesAndHud();
         roRefreshStudioUI();
       };
       const roResetBtn = document.getElementById('ro-reset-btn');
       if (roResetBtn) roResetBtn.onclick = () => {
-        Object.assign(roProfile, { hair: 'default', hairColor: '#232733', dye: 'default', headUpper: 'none', headMid: 'none', headLow: 'none', garment: 'none', weapon: 'auto' });
+        Object.assign(roProfile, { gender: 'male', hair: 'default', hairColor: '#232733', dye: 'default', headUpper: 'none', headMid: 'none', headLow: 'none', garment: 'none', weapon: 'auto', mount: 'none' });
         roSaveProfile();
         roApplyComposedSheet();
+        roSyncJobPassivesAndHud();
         roRefreshStudioUI();
       };
 
@@ -30214,7 +30443,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
       function roGetSpeedMult() {
         const spec = roGetJobSpec();
-        let m = (spec && spec.spdMult) ? spec.spdMult : 1.0;
+        const eb = roGetEquipBonuses();
+        let m = ((spec && spec.spdMult) ? spec.spdMult : 1.0) + (eb.spd || 0);
         if (roState.buffs.cloak > 0) m *= 1.32;
         if (roState.buffs.blessing > 0) m *= 1.25;
         if (roState.buffs.adrenaline > 0) m *= 1.18;
@@ -30222,23 +30452,26 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       }
       function roGetDamageMult() {
         const spec = roGetJobSpec();
-        let m = 1.0;
+        const eb = roGetEquipBonuses();
+        let m = 1.0 + (eb.dmg || 0);
         if (roState.buffs.edp > 0) m *= 1.8;
         if (roState.buffs.blessing > 0) m *= 1.35;
+        const critChance = ((spec && spec.crit) || 0) + (eb.crit || 0);
         if (roState.buffs.cloak > 0) {
           roState.buffs.cloak = 0; // Break cloak for guaranteed ambush crit!
           m *= 2.2;
           spawnDamagePop(heroSprite.position.clone().addScaledVector(hero.pos, 1.5), '💥 破隱暴擊!', '#c084fc');
-        } else if (spec && spec.crit && Math.random() < spec.crit) {
+        } else if (critChance > 0 && Math.random() < critChance) {
           m *= 1.6;
         }
         return m;
       }
       function roSyncJobPassivesAndHud() {
         const spec = roGetJobSpec();
-        tdState.maxHp = Math.round(100 * (spec.hpMult || 1));
+        const eb = roGetEquipBonuses();
+        tdState.maxHp = Math.round(100 * (spec.hpMult || 1)) + (eb.hp || 0);
         tdState.hp = Math.min(tdState.maxHp, tdState.hp || tdState.maxHp);
-        roState.maxSp = Math.round(100 * (spec.spMult || 1));
+        roState.maxSp = Math.round(100 * (spec.spMult || 1)) + (eb.sp || 0);
         roState.sp = Math.min(roState.maxSp, roState.sp);
         roRenderSkillBarSlots();
       }
@@ -30420,7 +30653,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
         roState.pose = 'idle';
         roState.sp = Math.max(0, roState.sp - sk.sp);
-        const cdMult = roState.buffs.adrenaline > 0 ? 0.5 : 1.0;
+        const cdMult = (roState.buffs.adrenaline > 0 ? 0.5 : 1.0) * Math.max(0.4, 1 - (roGetEquipBonuses().cdRed || 0));
         roState.cds[slotIdx] = sk.cd * cdMult;
 
         const aim = getHeroAttackForward();
@@ -30665,7 +30898,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (roState.cheerT > 0) roState.cheerT = Math.max(0, roState.cheerT - dt);
 
         const sitting = roState.pose === 'sit' && !hero.moving;
-        const spRegen = (sitting ? 14 : 5.5) * (spec.spRegenMult || 1);
+        const spRegen = (sitting ? 14 : 5.5) * (spec.spRegenMult || 1) * (1 + (roGetEquipBonuses().spRegen || 0));
         roState.sp = Math.min(roState.maxSp, roState.sp + spRegen * dt);
         if (sitting && tdState.hp < tdState.maxHp) {
           roState.sitHealAcc += 5.5 * dt;
