@@ -12793,7 +12793,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         { id: 'student', name: '中學生', sub: 'Student', img: document.getElementById('img-hero-student') },
         { id: 'design', name: '設計學生', sub: 'Design Student', img: document.getElementById('img-hero-design') },
         { id: 'graduate', name: '畢業生', sub: 'Graduate', img: document.getElementById('img-hero-graduate') },
-        { id: 'photographer', name: '攝影師', sub: 'Photographer', img: document.getElementById('img-hero') },
+        { id: 'photographer', name: '攝影師', sub: 'Photographer', img: makeRoSpriteImg('assets/ro/photographer_ro.png') },
         { id: 'traveler', name: '🧳 旅行家', sub: 'Traveler', img: makeRoSpriteImg('assets/ro/traveler.png') },
         { id: 'warrior', name: '戰士', sub: 'Warrior · 防塔模式', img: document.getElementById('img-hero-warrior') },
         { id: 'ro_knight', name: '⚔️ 騎士', sub: 'RO Knight', isRoJob: true, img: makeRoSpriteImg('assets/ro/ro_knight.png') },
@@ -12819,7 +12819,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       HERO_OUTFITS.forEach((o) => {
         if (!o.img) return;
         if (o.img.complete && o.img.naturalWidth > 0) { if (o === HERO_OUTFITS[currentOutfitIdx]) markHeroReady(); }
-        else o.img.addEventListener('load', () => { if (o === HERO_OUTFITS[currentOutfitIdx]) markHeroReady(); if (typeof refreshMirrorVisuals === 'function') refreshMirrorVisuals(); }, { once: true });
+        else o.img.addEventListener('load', () => { if (o === HERO_OUTFITS[currentOutfitIdx]) { if (typeof roApplyComposedSheet === 'function') roApplyComposedSheet(); markHeroReady(); } if (typeof refreshMirrorVisuals === 'function') refreshMirrorVisuals(); }, { once: true });
       });
       const heroSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: heroTex, alphaTest: 0.5, transparent: false, fog: false }));
       heroSprite.center.set(0.5, 0.02);
@@ -30669,6 +30669,59 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         }
       }
 
+      const _roPalCanvas = document.createElement('canvas');
+      _roPalCanvas.width = 76;
+      _roPalCanvas.height = 98;
+      const _roPalCtx = _roPalCanvas.getContext('2d', { willReadFrequently: true });
+
+      function _roHexToRgb(hex) {
+        const n = parseInt((hex || '#888888').replace('#', ''), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      // RO .pal-style luminance-preserving pixel palette dye (preserves 1px dark outlines & warm skin tones)
+      function _roDrawSpriteWithPalette(ctx, img, f, ox, bodyHex, headHex) {
+        if (!bodyHex && !headHex) {
+          ctx.drawImage(img, f * 76, 0, 76, 98, ox, 0, 76, 98);
+          return;
+        }
+        _roPalCtx.clearRect(0, 0, 76, 98);
+        _roPalCtx.imageSmoothingEnabled = false;
+        _roPalCtx.drawImage(img, f * 76, 0, 76, 98, 0, 0, 76, 98);
+        try {
+          const id = _roPalCtx.getImageData(0, 0, 76, 98);
+          const d = id.data;
+          const bRgb = bodyHex ? _roHexToRgb(bodyHex) : null;
+          const hRgb = headHex ? _roHexToRgb(headHex) : null;
+          for (let y = 0; y < 98; y++) {
+            const target = (y < 34) ? hRgb : bRgb;
+            if (!target) continue;
+            const tr = target[0], tg = target[1], tb = target[2];
+            for (let x = 0; x < 76; x++) {
+              const i = (y * 76 + x) * 4;
+              if (d[i + 3] < 20) continue;
+              const r = d[i], g = d[i + 1], b = d[i + 2];
+              const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+              // Preserve crisp 1px dark outlines
+              if (luma < 0.13) continue;
+              // Preserve warm peach skin tones (face & hands)
+              if (r > g && g >= b && (r - b) > 18 && r > 120 && y < 68) continue;
+              // Preserve bright silver/chrome highlights on accessories (e.g. Hasselblad lens/trim)
+              if (luma > 0.82 && Math.max(r, g, b) - Math.min(r, g, b) < 18) continue;
+              const lift = 0.24 + luma * 0.96;
+              const mix = y < 34 ? 0.62 : 0.68;
+              d[i]     = Math.min(255, Math.round(r * (1 - mix) + Math.min(255, tr * lift) * mix));
+              d[i + 1] = Math.min(255, Math.round(g * (1 - mix) + Math.min(255, tg * lift) * mix));
+              d[i + 2] = Math.min(255, Math.round(b * (1 - mix) + Math.min(255, tb * lift) * mix));
+            }
+          }
+          _roPalCtx.putImageData(id, 0, 0);
+          ctx.drawImage(_roPalCanvas, 0, 0, 76, 98, ox, 0, 76, 98);
+        } catch (_) {
+          ctx.drawImage(img, f * 76, 0, 76, 98, ox, 0, 76, 98);
+        }
+      }
+
       function roComposeHeroSheet() {
         const cur = HERO_OUTFITS[currentOutfitIdx];
         if (!cur) return;
@@ -30676,6 +30729,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         ctx.clearRect(0, 0, roComposedCanvas.width, roComposedCanvas.height);
         ctx.imageSmoothingEnabled = false;
         const dyeObj = RO_CLOTH_DYES.find((d) => d.id === roProfile.dye);
+        const bodyHex = (dyeObj && dyeObj.hex) ? dyeObj.hex : null;
+        const headHex = (roProfile.hair === 'default' && roProfile.hairColor && roProfile.hairColor !== '#232733') ? roProfile.hairColor : null;
         const mounted = roProfile.mount && roProfile.mount !== 'none';
 
         for (let f = 0; f < HERO_FRAMES; f++) {
@@ -30688,15 +30743,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (!isBack) _roDrawGarmentFrame(ctx, ox, f, false);
 
           if (cur.img && cur.img.complete && cur.img.naturalWidth > 0) {
-            ctx.drawImage(cur.img, f * 76, 0, 76, 98, ox, 0, 76, 98);
-            if (dyeObj && dyeObj.hex) {
-              ctx.save();
-              ctx.globalCompositeOperation = 'source-atop';
-              ctx.fillStyle = dyeObj.hex;
-              ctx.globalAlpha = 0.24;
-              ctx.fillRect(ox, 32, 76, 58);
-              ctx.restore();
-            }
+            _roDrawSpriteWithPalette(ctx, cur.img, f, ox, bodyHex, headHex);
           }
 
           if (isBack) _roDrawGarmentFrame(ctx, ox, f, true);
