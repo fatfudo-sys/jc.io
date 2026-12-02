@@ -1204,73 +1204,114 @@
       color: rgba(216, 226, 244, 0.72);
       flex-wrap: wrap;
     }
-    /* ---- RO Character Studio (iRO Wiki Costume Simulator Style) ---- */
+    /* ---- Classic Ragnarok Online (RO) Window Aesthetic for Character Studio ---- */
     #mirror-modal .mirror-shell {
-      max-width: 860px;
+      max-width: 900px;
       max-height: 92dvh;
-      gap: 14px;
-      padding: 20px 22px 16px;
-      background: linear-gradient(160deg, rgba(16, 22, 38, 0.94) 0%, rgba(22, 28, 48, 0.94) 100%);
-      border: 1px solid rgba(229, 204, 162, 0.32);
+      gap: 12px;
+      padding: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #f4f7fc;
+      border: 2px solid #4a76b8;
+      box-shadow: 0 24px 64px rgba(10, 22, 48, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      color: #1e293b;
     }
+    #mirror-modal .mirror-header {
+      padding: 10px 16px;
+      background: linear-gradient(180deg, #cfe4ff 0%, #9ac0f5 52%, #7da9e8 100%);
+      border-bottom: 2px solid #4a76b8;
+    }
+    #mirror-modal .mirror-title {
+      color: #0f2547;
+      font-size: 15px;
+      font-weight: 800;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+    #mirror-modal .mirror-sub { color: #23416e; font-weight: 600; }
+    #mirror-modal .mirror-close-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #d8e7fb 100%);
+      border: 1.5px solid #4a76b8;
+      color: #1e3a6e;
+      font-weight: 900;
+    }
+    #mirror-modal .mirror-close-btn:hover { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
     #mirror-modal .mirror-stage {
       align-items: stretch;
-      gap: 18px;
+      gap: 14px;
       min-height: 0;
       flex: 1;
       overflow: hidden;
+      padding: 12px 16px 4px;
+    }
+    #mirror-modal .mirror-footer {
+      padding: 10px 16px;
+      background: linear-gradient(180deg, #e7f0fb 0%, #d5e4f8 100%);
+      border-top: 1.5px solid #9dbbe6;
+      color: #2c4a75;
+      font-weight: 600;
     }
     .ro-stage-left {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
-      width: 214px;
+      gap: 8px;
+      width: 224px;
       flex-shrink: 0;
     }
     .ro-stage-left .mirror-oak-frame {
-      width: 196px;
-      height: 244px;
+      width: 204px;
+      height: 226px;
+      padding: 6px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #8db7f0 0%, #5b89cc 100%);
+      border: 1.5px solid #3c64a0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.65), 0 6px 14px rgba(30, 58, 110, 0.18);
+    }
+    .ro-stage-left .mirror-glass-pane {
+      background: radial-gradient(circle at 50% 42%, #ffffff 0%, #e5f0ff 68%, #d2e4fb 100%);
+      border: 1px solid #9abae6;
     }
     .ro-stage-left #mirror-preview-canvas {
-      width: 128px;
-      height: 165px;
+      width: 122px;
+      height: 158px;
     }
     .ro-preview-ctrl-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
+      gap: 4px;
       justify-content: center;
       width: 100%;
     }
     .ro-mini-btn {
       padding: 4px 8px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.07);
-      color: #e2e8f0;
+      border-radius: 6px;
+      border: 1px solid #86a8da;
+      background: linear-gradient(180deg, #ffffff 0%, #e4effd 100%);
+      color: #1e3a6e;
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.12s ease;
     }
-    .ro-mini-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .ro-mini-btn:hover { background: #dbeafe; border-color: #3b82f6; }
     .ro-mini-btn.is-active {
-      background: rgba(250, 204, 21, 0.24);
-      border-color: #facc15;
-      color: #fef08a;
+      background: linear-gradient(180deg, #5288d8 0%, #376ab8 100%);
+      border-color: #254d8c;
+      color: #ffffff;
     }
     .ro-job-stat-box {
       width: 100%;
       padding: 8px 10px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1.5px solid #a9c4e9;
       font-size: 11px;
-      line-height: 1.45;
-      color: #cbd5e1;
+      line-height: 1.48;
+      color: #334155;
+      box-shadow: inset 0 1px 3px rgba(30, 58, 110, 0.08);
     }
-    .ro-job-stat-box b { color: #fde047; }
+    .ro-job-stat-box b { color: #1d4ed8; }
     .ro-stage-right {
       display: flex;
       flex-direction: column;
@@ -1281,72 +1322,78 @@
     .ro-tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
+      border-bottom: 1.5px solid #b8d0ef;
+      padding-bottom: 8px;
     }
     .ro-tab-btn {
-      padding: 6px 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.06);
-      color: #cbd5e1;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid #96b5e2;
+      background: linear-gradient(180deg, #ffffff 0%, #e7f0fd 100%);
+      color: #1e3a6e;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.12s ease;
     }
-    .ro-tab-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .ro-tab-btn:hover { background: #dbeafe; }
     .ro-tab-btn.is-active {
-      background: linear-gradient(135deg, #f59e0b 0%, #eab308 100%);
-      border-color: #fde047;
-      color: #1e1b0a;
+      background: linear-gradient(180deg, #4f86d8 0%, #2f62b0 100%);
+      border-color: #1f4785;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
     }
     .ro-tab-body {
       flex: 1;
       overflow-y: auto;
-      max-height: 360px;
+      max-height: 380px;
       padding-right: 4px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
     .ro-sec-title {
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      color: #fde68a;
-      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #1e40af;
+      background: linear-gradient(90deg, #dbeafe 0%, rgba(219,234,254,0) 100%);
+      padding: 3px 8px;
+      border-left: 3px solid #3b82f6;
+      border-radius: 3px;
       margin-bottom: 6px;
     }
     .ro-opt-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 7px;
     }
     .ro-opt-btn {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      padding: 8px 6px;
-      border-radius: 12px;
-      border: 1.5px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.05);
-      color: #e2e8f0;
+      gap: 3px;
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1.5px solid #bfd4f2;
+      background: #ffffff;
+      color: #1e293b;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       text-align: center;
-      transition: all 0.14s ease;
+      transition: all 0.12s ease;
     }
-    .ro-opt-btn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+    .ro-opt-btn:hover { background: #eff6ff; border-color: #60a5fa; transform: translateY(-1px); }
     .ro-opt-btn.is-selected {
-      border-color: #facc15;
-      background: rgba(250, 204, 21, 0.18);
-      color: #fef08a;
-      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.22);
+      border-color: #2563eb;
+      background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+      color: #1d4ed8;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
     }
-    .ro-opt-sub { font-size: 10px; color: rgba(203, 213, 225, 0.72); font-weight: 500; }
+    .ro-opt-sub { font-size: 10px; color: #64748b; font-weight: 600; }
     .ro-swatch-row {
       display: flex;
       flex-wrap: wrap;
@@ -1356,16 +1403,78 @@
       width: 30px;
       height: 30px;
       border-radius: 999px;
-      border: 2px solid rgba(255, 255, 255, 0.25);
+      border: 2px solid #94a3b8;
       cursor: pointer;
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
     .ro-swatch:hover { transform: scale(1.12); }
     .ro-swatch.is-selected {
-      border-color: #fff;
-      box-shadow: 0 0 0 3px #facc15;
+      border-color: #1d4ed8;
+      box-shadow: 0 0 0 3px #93c5fd;
       transform: scale(1.12);
     }
+    /* Classic RO Status Allocation Table (Alt+A) */
+    .ro-stat-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+    }
+    .ro-stat-card {
+      background: #ffffff;
+      border: 1.5px solid #b5cdf0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ro-stat-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 3px 0;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .ro-stat-row:last-child { border-bottom: none; }
+    .ro-stat-lbl {
+      width: 44px;
+      font-weight: 900;
+      color: #1e40af;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .ro-stat-val {
+      width: 62px;
+      font-weight: 800;
+      color: #0f172a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .ro-stat-desc {
+      flex: 1;
+      font-size: 10.5px;
+      color: #64748b;
+    }
+    .ro-plus-btn {
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid #3b82f6;
+      background: linear-gradient(180deg, #93c5fd 0%, #3b82f6 100%);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .ro-plus-btn:hover:not(:disabled) { filter: brightness(1.08); }
+    .ro-plus-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .ro-derived-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 3px 2px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .ro-derived-row:last-child { border-bottom: none; }
+    .ro-derived-row b { color: #1d4ed8; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     /* ---- RO Bottom Skill, Action & Emote Hotbar HUD ---- */
     #ro-hud {
       position: fixed;
@@ -29877,15 +29986,84 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         weapon: 'auto',
         gender: 'male',
         mount: 'none',
-        subJobs: {}
+        subJobs: {},
+        stats: { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 }
       };
       try {
         const savedRo = JSON.parse(localStorage.getItem(RO_STORAGE_KEY) || 'null');
         if (savedRo && typeof savedRo === 'object') Object.assign(roProfile, savedRo);
         if (!roProfile.subJobs || typeof roProfile.subJobs !== 'object') roProfile.subJobs = {};
+        if (!roProfile.stats || typeof roProfile.stats !== 'object') roProfile.stats = { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 };
       } catch (_) {}
       function roSaveProfile() {
         try { localStorage.setItem(RO_STORAGE_KEY, JSON.stringify(roProfile)); } catch (_) {}
+      }
+
+      const RO_STAT_META = [
+        { key: 'str', label: 'STR', zh: '力量', desc: '提升物理與技能傷害 (ATK)' },
+        { key: 'agi', label: 'AGI', zh: '敏捷', desc: '提升移動速度與閃避 (FLEE)' },
+        { key: 'vit', label: 'VIT', zh: '體質', desc: '提升最大 HP 與減傷 (DEF)' },
+        { key: 'int', label: 'INT', zh: '智力', desc: '提升最大 SP、魔攻與回魔 (MATK)' },
+        { key: 'dex', label: 'DEX', zh: '靈巧', desc: '縮短冷卻與詠唱時間 (HIT)' },
+        { key: 'luk', label: 'LUK', zh: '幸運', desc: '提升暴擊率與完美閃避 (CRIT)' }
+      ];
+      function roGetTotalStatBudget() {
+        const lv = (typeof tdState !== 'undefined' && tdState && tdState.level) ? tdState.level : 1;
+        return 30 + 18 + (lv - 1) * 3; // 30 base (5 each) + 18 starter pts + 3 pts per Base Lv
+      }
+      function roGetFreeStatPoints() {
+        const s = roProfile.stats || {};
+        const spent = (s.str || 5) + (s.agi || 5) + (s.vit || 5) + (s.int || 5) + (s.dex || 5) + (s.luk || 5);
+        return Math.max(0, roGetTotalStatBudget() - spent);
+      }
+      function roAddStat(key, delta) {
+        const free = roGetFreeStatPoints();
+        const cur = roProfile.stats[key] || 5;
+        const add = Math.min(delta, free, 99 - cur);
+        if (add <= 0) return;
+        roProfile.stats[key] = cur + add;
+        roSaveProfile();
+        roSyncJobPassivesAndHud();
+        roRenderStudioTab();
+      }
+      function roResetStats() {
+        roProfile.stats = { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 };
+        roSaveProfile();
+        roSyncJobPassivesAndHud();
+        roRenderStudioTab();
+      }
+      function roAutoBuildStats() {
+        roProfile.stats = { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 };
+        const free = roGetFreeStatPoints();
+        const oid = getCurrentOutfitId();
+        const w = (oid === 'ro_wizard' || oid === 'ro_priest' || oid === 'graduate' || oid === 'design')
+          ? { int: 0.42, dex: 0.28, vit: 0.16, agi: 0.08, luk: 0.06, str: 0 }
+          : (oid === 'ro_hunter' || oid === 'ro_assassin' || oid === 'photographer' || oid === 'traveler')
+          ? { agi: 0.34, dex: 0.24, luk: 0.22, str: 0.14, vit: 0.06, int: 0 }
+          : { str: 0.36, vit: 0.28, agi: 0.16, dex: 0.12, luk: 0.08, int: 0 };
+        let rem = free;
+        ['str', 'agi', 'vit', 'int', 'dex', 'luk'].forEach((k) => {
+          const pts = Math.min(rem, Math.floor(free * (w[k] || 0)));
+          roProfile.stats[k] += pts;
+          rem -= pts;
+        });
+        if (rem > 0) roProfile.stats.dex += rem;
+        roSaveProfile();
+        roSyncJobPassivesAndHud();
+        roRenderStudioTab();
+      }
+      function roGetDerivedStats() {
+        const s = roProfile.stats || { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 };
+        const eb = roGetEquipBonuses();
+        const lv = (typeof tdState !== 'undefined' && tdState && tdState.level) ? tdState.level : 1;
+        return {
+          atk: Math.round(28 + s.str * 3.2 + s.dex * 0.8 + lv * 4 + (eb.dmg || 0) * 100),
+          matk: Math.round(24 + s.int * 3.8 + s.dex * 0.7 + lv * 3),
+          def: Math.round(10 + s.vit * 1.8 + (eb.dr || 0) * 100),
+          flee: Math.round(100 + s.agi * 2.2 + lv * 2),
+          crit: Math.min(95, Math.round(5 + s.luk * 1.2 + (eb.crit || 0) * 100)),
+          aspd: Math.min(193, Math.round(152 + s.agi * 0.65 + s.dex * 0.35 + (eb.spd || 0) * 35))
+        };
       }
 
       function roGetEquipBonuses() {
@@ -30427,8 +30605,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const roBodyEl = document.getElementById('ro-studio-body');
       const roStatBoxEl = document.getElementById('ro-job-stat-box');
       const RO_STUDIO_TABS = [
-        { id: 'job', label: '⚔️ 職業/造型' },
-        { id: 'head', label: '👑 作品頭飾' },
+        { id: 'job', label: '⚔️ 職業/二轉' },
+        { id: 'stats', label: '📊 素質(Alt+A)' },
+        { id: 'head', label: '👑 頭飾(上中下)' },
         { id: 'gear', label: '🪽 背飾/武器' },
         { id: 'mount', label: '🪑 RO 坐騎' },
         { id: 'hair', label: '💇 髮型/性別' },
@@ -30471,16 +30650,10 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (mirrorPrevName && spec) mirrorPrevName.textContent = spec.title;
         if (roStatBoxEl && spec) {
           const skList = spec.skills.map((s, i) => `${i + 1}.${s.ico}${s.name}`).join(' · ');
-          const eb = roGetEquipBonuses();
-          const eqTags = [];
-          if (eb.hp) eqTags.push(`HP+${eb.hp}`);
-          if (eb.sp) eqTags.push(`SP+${eb.sp}`);
-          if (eb.spd) eqTags.push(`速+${Math.round(eb.spd * 100)}%`);
-          if (eb.dmg) eqTags.push(`傷+${Math.round(eb.dmg * 100)}%`);
-          if (eb.crit) eqTags.push(`暴+${Math.round(eb.crit * 100)}%`);
-          if (eb.cdRed) eqTags.push(`冷卻-${Math.round(eb.cdRed * 100)}%`);
-          if (eb.spRegen) eqTags.push(`SP回+${Math.round(eb.spRegen * 100)}%`);
-          roStatBoxEl.innerHTML = `<b>${spec.title}</b><br>被動：${spec.passive}${eqTags.length ? `<br><span style="color:#4ade80">裝備加成：${eqTags.join(' ')}</span>` : ''}<br><span style="color:#7dd3fc">${skList}</span>`;
+          const d = roGetDerivedStats();
+          const freePts = roGetFreeStatPoints();
+          const lv = (typeof tdState !== 'undefined' && tdState && tdState.level) ? tdState.level : 1;
+          roStatBoxEl.innerHTML = `<b>Lv.${lv} ${spec.title}</b>${freePts > 0 ? ` <span style="color:#dc2626;font-weight:800">(+${freePts}點)</span>` : ''}<br>ATK <b>${d.atk}</b> · MATK <b>${d.matk}</b> · DEF <b>${d.def}</b> · CRIT <b>${d.crit}%</b><br>被動：${spec.passive}<br><span style="color:#2563eb">${skList}</span>`;
         }
 
         roBodyEl.innerHTML = '';
@@ -30501,7 +30674,57 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           roBodyEl.appendChild(sec);
         };
 
-        if (roState.studioTab === 'job') {
+        if (roState.studioTab === 'stats') {
+          const freePts = roGetFreeStatPoints();
+          const d = roGetDerivedStats();
+          const s = roProfile.stats || { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 };
+          const wrap = document.createElement('div');
+          wrap.innerHTML = `
+            <div class="ro-sec-title" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>📊 RO 角色素質配點 (Status Window · Alt+A)</span>
+              <span style="color:${freePts > 0 ? '#dc2626' : '#1e40af'};">剩餘點數 Status Point：${freePts}</span>
+            </div>
+          `;
+          const grid = document.createElement('div');
+          grid.className = 'ro-stat-grid';
+          const leftCard = document.createElement('div');
+          leftCard.className = 'ro-stat-card';
+          RO_STAT_META.forEach((m) => {
+            const row = document.createElement('div');
+            row.className = 'ro-stat-row';
+            const val = s[m.key] || 5;
+            row.innerHTML = `
+              <span class="ro-stat-lbl">${m.label}</span>
+              <span class="ro-stat-val">${val}</span>
+              <span class="ro-stat-desc">${m.zh} · ${m.desc}</span>
+              <button type="button" class="ro-plus-btn" data-k="${m.key}" data-d="1" ${freePts < 1 ? 'disabled' : ''}>▶ +1</button>
+              <button type="button" class="ro-plus-btn" data-k="${m.key}" data-d="5" ${freePts < 1 ? 'disabled' : ''}>+5</button>
+            `;
+            row.querySelectorAll('.ro-plus-btn').forEach((b) => {
+              b.onclick = () => roAddStat(b.dataset.k, Number(b.dataset.d));
+            });
+            leftCard.appendChild(row);
+          });
+          const rightCard = document.createElement('div');
+          rightCard.className = 'ro-stat-card';
+          rightCard.innerHTML = `
+            <div class="ro-derived-row"><span>ATK 物理攻擊</span><b>${d.atk}</b></div>
+            <div class="ro-derived-row"><span>MATK 魔法攻擊</span><b>${d.matk}</b></div>
+            <div class="ro-derived-row"><span>DEF 防禦力</span><b>${d.def}</b></div>
+            <div class="ro-derived-row"><span>FLEE 閃避率</span><b>${d.flee}</b></div>
+            <div class="ro-derived-row"><span>CRIT 暴擊率</span><b>${d.crit}%</b></div>
+            <div class="ro-derived-row"><span>ASPD 攻速</span><b>${d.aspd}</b></div>
+            <div style="display:flex;gap:6px;margin-top:8px;">
+              <button type="button" class="ro-mini-btn" id="ro-stat-auto" style="flex:1;">✨ 職業推薦配點</button>
+              <button type="button" class="ro-mini-btn" id="ro-stat-reset" style="flex:1;">🔄 免費洗點</button>
+            </div>
+          `;
+          rightCard.querySelector('#ro-stat-auto').onclick = () => roAutoBuildStats();
+          rightCard.querySelector('#ro-stat-reset').onclick = () => roResetStats();
+          grid.append(leftCard, rightCard);
+          wrap.appendChild(grid);
+          roBodyEl.appendChild(wrap);
+        } else if (roState.studioTab === 'job') {
           const curId = cur ? cur.id : '';
           const subList = RO_SUBJOBS[curId];
           if (subList && subList.length) {
@@ -30649,7 +30872,9 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function roGetSpeedMult() {
         const spec = roGetJobSpec();
         const eb = roGetEquipBonuses();
-        let m = ((spec && spec.spdMult) ? spec.spdMult : 1.0) + (eb.spd || 0);
+        const s = roProfile.stats || { agi: 5 };
+        const agiBonus = Math.max(0, (s.agi || 5) - 5) * 0.008;
+        let m = ((spec && spec.spdMult) ? spec.spdMult : 1.0) + (eb.spd || 0) + agiBonus;
         if (roState.buffs.cloak > 0) m *= 1.32;
         if (roState.buffs.blessing > 0) m *= 1.25;
         if (roState.buffs.adrenaline > 0) m *= 1.18;
@@ -30658,10 +30883,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function roGetDamageMult() {
         const spec = roGetJobSpec();
         const eb = roGetEquipBonuses();
-        let m = 1.0 + (eb.dmg || 0) + ((spec && spec.dmgBonus) || 0);
+        const s = roProfile.stats || { str: 5, int: 5, luk: 5 };
+        const statDmg = (Math.max(0, (s.str || 5) - 5) + Math.max(0, (s.int || 5) - 5)) * 0.015;
+        let m = 1.0 + (eb.dmg || 0) + ((spec && spec.dmgBonus) || 0) + statDmg;
         if (roState.buffs.edp > 0) m *= 1.8;
         if (roState.buffs.blessing > 0) m *= 1.35;
-        const critChance = ((spec && spec.crit) || 0) + (eb.crit || 0);
+        const lukCrit = Math.max(0, (s.luk || 5) - 5) * 0.012;
+        const critChance = ((spec && spec.crit) || 0) + (eb.crit || 0) + lukCrit;
         if (roState.buffs.cloak > 0) {
           roState.buffs.cloak = 0; // Break cloak for guaranteed ambush crit!
           m *= 2.2;
@@ -30674,9 +30902,12 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function roSyncJobPassivesAndHud() {
         const spec = roGetJobSpec();
         const eb = roGetEquipBonuses();
-        tdState.maxHp = Math.round(100 * (spec.hpMult || 1)) + (eb.hp || 0);
+        const s = roProfile.stats || { vit: 5, int: 5 };
+        const vitHp = Math.max(0, (s.vit || 5) - 5) * 4;
+        const intSp = Math.max(0, (s.int || 5) - 5) * 3;
+        tdState.maxHp = Math.round(100 * (spec.hpMult || 1)) + (eb.hp || 0) + vitHp;
         tdState.hp = Math.min(tdState.maxHp, tdState.hp || tdState.maxHp);
-        roState.maxSp = Math.round(100 * (spec.spMult || 1)) + (eb.sp || 0);
+        roState.maxSp = Math.round(100 * (spec.spMult || 1)) + (eb.sp || 0) + intSp;
         roState.sp = Math.min(roState.maxSp, roState.sp);
         roRenderSkillBarSlots();
       }
@@ -30858,7 +31089,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
         roState.pose = 'idle';
         roState.sp = Math.max(0, roState.sp - sk.sp);
-        const cdMult = (roState.buffs.adrenaline > 0 ? 0.5 : 1.0) * Math.max(0.4, 1 - (roGetEquipBonuses().cdRed || 0));
+        const dexRed = Math.max(0, ((roProfile.stats && roProfile.stats.dex) || 5) - 5) * 0.008;
+        const cdMult = (roState.buffs.adrenaline > 0 ? 0.5 : 1.0) * Math.max(0.35, 1 - (roGetEquipBonuses().cdRed || 0) - dexRed);
         roState.cds[slotIdx] = sk.cd * cdMult;
 
         const aim = getHeroAttackForward();
@@ -31104,7 +31336,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
         const sitting = roState.pose === 'sit' && !hero.moving;
         const sitBoost = sitting ? (spec.sitMult || 1) : 1;
-        const spRegen = (sitting ? 14 * sitBoost : 5.5) * (spec.spRegenMult || 1) * (1 + (roGetEquipBonuses().spRegen || 0));
+        const intRegen = Math.max(0, ((roProfile.stats && roProfile.stats.int) || 5) - 5) * 0.025;
+        const spRegen = (sitting ? 14 * sitBoost : 5.5) * (spec.spRegenMult || 1) * (1 + (roGetEquipBonuses().spRegen || 0) + intRegen);
         roState.sp = Math.min(roState.maxSp, roState.sp + spRegen * dt);
         if (sitting && tdState.hp < tdState.maxHp) {
           roState.sitHealAcc += 5.5 * sitBoost * dt;
