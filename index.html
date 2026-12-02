@@ -12793,7 +12793,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         { id: 'student', name: '中學生', sub: 'Student', img: document.getElementById('img-hero-student') },
         { id: 'design', name: '設計學生', sub: 'Design Student', img: document.getElementById('img-hero-design') },
         { id: 'graduate', name: '畢業生', sub: 'Graduate', img: document.getElementById('img-hero-graduate') },
-        { id: 'photographer', name: '攝影師', sub: 'Photographer', img: makeRoSpriteImg('assets/ro/photographer_ro.png'), img5x8: makeRoSpriteImg('assets/ro/photographer_ro_5x8.png') },
+        { id: 'photographer', name: '攝影師', sub: 'Photographer', img: makeRoSpriteImg('assets/ro/photographer_ro.png'), body5x8: makeRoSpriteImg('assets/ro/photographer_body_5x8.png'), head5dir: makeRoSpriteImg('assets/ro/photographer_head_5dir.png') },
         { id: 'traveler', name: '🧳 旅行家', sub: 'Traveler', img: makeRoSpriteImg('assets/ro/traveler.png') },
         { id: 'warrior', name: '戰士', sub: 'Warrior · 防塔模式', img: document.getElementById('img-hero-warrior') },
         { id: 'ro_knight', name: '⚔️ 騎士', sub: 'RO Knight', isRoJob: true, img: makeRoSpriteImg('assets/ro/ro_knight.png') },
@@ -12824,7 +12824,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           }
           if (typeof refreshMirrorVisuals === 'function') refreshMirrorVisuals();
         };
-        [o.img, o.img5x8].forEach((im) => {
+        [o.img, o.img5x8, o.body5x8, o.head5dir].forEach((im) => {
           if (!im) return;
           if (im.complete && im.naturalWidth > 0) { if (o === HERO_OUTFITS[currentOutfitIdx]) markHeroReady(); }
           else im.addEventListener('load', onImgReady, { once: true });
@@ -30726,14 +30726,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       // RO .act canonical 5-direction x 8-frame walk compositor (supports 1x 608x490 or 2x HD 1216x980; East = mirrored)
       const RO_ACT_COLS = 8;
       const RO_ACT_ROWS = 5;
-      const RO_ACT_HEAD_DY = [0, 2, 1, -1.5, 0, 2, 1, -1.5];
+      const RO_ACT_HEAD_DY = [0, 1.5, 0.5, -0.5, 0, 1.5, 0.5, -0.5];
       const roComposed5x8Canvas = document.createElement('canvas');
       roComposed5x8Canvas.width = 76 * RO_ACT_COLS;
       roComposed5x8Canvas.height = 98 * RO_ACT_ROWS;
       const roComposed5x8Ctx = roComposed5x8Canvas.getContext('2d');
 
       // RO .pal-style luminance-preserving pixel palette dye (preserves 1px dark outlines & warm skin tones)
-      function _roDrawSpriteWithPalette(ctx, img, sx, sy, sw, sh, ox, oy, bodyHex, headHex) {
+      function _roDrawSpriteWithPalette(ctx, img, sx, sy, sw, sh, ox, oy, bodyHex, headHex, forceFullDye) {
         if (!bodyHex && !headHex) {
           ctx.drawImage(img, sx, sy, sw, sh, ox, oy, sw, sh);
           return;
@@ -30745,7 +30745,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         _roPalCtx.clearRect(0, 0, sw, sh);
         _roPalCtx.imageSmoothingEnabled = false;
         _roPalCtx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-        const headSplitY = Math.round(sh * (34 / 98));
+        const headSplitY = forceFullDye === 'head' ? sh : (forceFullDye === 'body' ? 0 : Math.round(sh * (34 / 98)));
         const skinMaxY = Math.round(sh * (68 / 98));
         try {
           const id = _roPalCtx.getImageData(0, 0, sw, sh);
@@ -30768,7 +30768,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               // Preserve bright silver/chrome highlights on accessories (e.g. Hasselblad lens/trim)
               if (luma > 0.82 && Math.max(r, g, b) - Math.min(r, g, b) < 18) continue;
               const lift = 0.24 + luma * 0.96;
-              const mix = y < headSplitY ? 0.62 : 0.68;
+              const mix = (y < headSplitY) ? 0.62 : 0.68;
               d[i]     = Math.min(255, Math.round(r * (1 - mix) + Math.min(255, tr * lift) * mix));
               d[i + 1] = Math.min(255, Math.round(g * (1 - mix) + Math.min(255, tg * lift) * mix));
               d[i + 2] = Math.min(255, Math.round(b * (1 - mix) + Math.min(255, tb * lift) * mix));
@@ -30789,11 +30789,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const headHex = (roProfile.hair === 'default' && roProfile.hairColor && roProfile.hairColor !== '#232733') ? roProfile.hairColor : null;
         const mounted = roProfile.mount && roProfile.mount !== 'none';
 
-        // Path A: Authentic RO 5-direction x 8-frame (40-frame) .act sprite sheet (1x or 2x HD native resolution)
-        if (cur.img5x8 && cur.img5x8.complete && cur.img5x8.naturalWidth >= 608) {
+        // Path A: Authentic RO 5-direction x 8-frame (40-frame) .act sprite sheet (True Decoupled Body+Head OR Combined 5x8)
+        const hasDecoupled = !!(cur.body5x8 && cur.body5x8.complete && cur.body5x8.naturalWidth >= 608
+          && cur.head5dir && cur.head5dir.complete && cur.head5dir.naturalWidth >= 380);
+        const src5x8 = hasDecoupled ? cur.body5x8 : ((cur.img5x8 && cur.img5x8.complete && cur.img5x8.naturalWidth >= 608) ? cur.img5x8 : null);
+        if (src5x8) {
           roState.using5x8 = true;
-          const fw = Math.round(cur.img5x8.naturalWidth / RO_ACT_COLS);
-          const fh = Math.round(cur.img5x8.naturalHeight / RO_ACT_ROWS);
+          const fw = Math.round(src5x8.naturalWidth / RO_ACT_COLS);
+          const fh = Math.round(src5x8.naturalHeight / RO_ACT_ROWS);
           const sc = fw / 76;
           roState.frameW5x8 = fw;
           roState.frameH5x8 = fh;
@@ -30824,19 +30827,35 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
                 ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, false); ctx5.restore();
               }
 
-              // Draw native HD raster RO body+head sprite (152x196)
-              _roDrawSpriteWithPalette(ctx5, cur.img5x8, c * fw, r * fh, fw, fh, 0, 0, bodyHex, headHex);
-
-              if (isBack) {
-                ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
+              if (hasDecoupled) {
+                // 1) Draw Headless RO Body (5x8 walk cycle) dyed ONLY by bodyPalette
+                _roDrawSpriteWithPalette(ctx5, cur.body5x8, c * fw, r * fh, fw, fh, 0, 0, bodyHex, null, 'body');
+                if (isBack) {
+                  ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
+                }
+                // 2) Draw Decoupled RO Head (5-dir) + Hair + Upper/Mid/Low Headgear on .act Head Anchor!
+                ctx5.save();
+                ctx5.translate(0, headDy * sc);
+                const hfw = Math.round(cur.head5dir.naturalWidth / RO_ACT_ROWS);
+                const hfh = cur.head5dir.naturalHeight;
+                _roDrawSpriteWithPalette(ctx5, cur.head5dir, r * hfw, 0, hfw, hfh, 0, 0, null, headHex, 'head');
+                ctx5.scale(sc, sc);
+                if (roProfile.hair && roProfile.hair !== 'default') _roDrawHairFrame(ctx5, 0, eqFrame, ang);
+                _roDrawHeadgearFrame(ctx5, 0, eqFrame);
+                ctx5.restore();
+              } else {
+                _roDrawSpriteWithPalette(ctx5, src5x8, c * fw, r * fh, fw, fh, 0, 0, bodyHex, headHex);
+                if (isBack) {
+                  ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
+                }
+                ctx5.save();
+                ctx5.scale(sc, sc);
+                ctx5.translate(0, headDy);
+                if (roProfile.hair && roProfile.hair !== 'default') _roDrawHairFrame(ctx5, 0, eqFrame, ang);
+                _roDrawHeadgearFrame(ctx5, 0, eqFrame);
+                ctx5.restore();
               }
-              // Decoupled RO .act Head anchor bobbing for Hair + Upper/Mid/Low Headgear
-              ctx5.save();
-              ctx5.scale(sc, sc);
-              ctx5.translate(0, headDy);
-              if (roProfile.hair && roProfile.hair !== 'default') _roDrawHairFrame(ctx5, 0, eqFrame, ang);
-              _roDrawHeadgearFrame(ctx5, 0, eqFrame);
-              ctx5.restore();
+
               if (roProfile.weapon && roProfile.weapon !== 'auto' && roProfile.weapon !== 'none') {
                 ctx5.save(); ctx5.scale(sc, sc); _roDrawWeaponFrame(ctx5, 0, eqFrame, cur.id); ctx5.restore();
               }
