@@ -12672,6 +12672,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         { id: 'design', name: '設計學生', sub: 'Design Student', img: document.getElementById('img-hero-design') },
         { id: 'graduate', name: '畢業生', sub: 'Graduate', img: document.getElementById('img-hero-graduate') },
         { id: 'photographer', name: '攝影師', sub: 'Photographer', img: document.getElementById('img-hero') },
+        { id: 'traveler', name: '🧳 旅行家', sub: 'Traveler', isProceduralBody: true, img: document.getElementById('img-hero') },
         { id: 'warrior', name: '戰士', sub: 'Warrior · 防塔模式', img: document.getElementById('img-hero-warrior') },
         { id: 'ro_knight', name: '⚔️ 騎士', sub: 'RO Knight', isRoJob: true, img: document.getElementById('img-hero-warrior') },
         { id: 'ro_wizard', name: '🔮 巫師', sub: 'RO Wizard', isRoJob: true, img: document.getElementById('img-hero-graduate') },
@@ -28200,6 +28201,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         design: { p: '✏️ 射出筆攻擊', s: '🎨 彩色油墨失明(3s)' },
         graduate: { p: '🌪️ 魔法風圈', s: '💚 治療聖光(+30HP)' },
         photographer: { p: '📸 定格(0傷)', s: '⚡ 大範圍閃光(高傷+失明1s)' },
+        traveler: { p: '🏹 指南針疾射', s: '🌟 旅人祝福' },
         warrior: { p: '⚔️ 揮劍／連按劍氣', s: '🛡️ 防禦聖光' },
         ro_knight: { p: '⚔️ 狂擊 Bash', s: '🔥 怒爆 Magnum' },
         ro_wizard: { p: '🔥 火箭術 FireBolt', s: '❄️ 冰凍術 Frost' },
@@ -28623,7 +28625,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       // Space Primary Skill dispatcher for all outfits during Tower Defense
       function performOutfitPrimarySkill() {
         const oid = getCurrentOutfitId();
-        if (oid.startsWith('ro_') && typeof roCastSkill === 'function') return roCastSkill(0);
+        if ((oid.startsWith('ro_') || oid === 'traveler') && typeof roCastSkill === 'function') return roCastSkill(0);
         if (oid === 'warrior') return performWarriorSlash();
         if (!tdState.active || tdState.lost || tdState.slashCooldown > 0) return false;
         const aim = getHeroAttackForward();
@@ -29659,6 +29661,16 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             { id: 'blitz', ico: '🌟', name: '光影擊', sp: 26, cd: 9.0, desc: '黃金光影俯衝轟炸' }
           ]
         },
+        traveler: {
+          title: '🧳 旅行家', palette: ['#b45309', '#fef3c7', '#0284c7', '#451a03'], defaultWeapon: 'pour_kettle',
+          passive: '探索達人 · 移速 +14% · SP 回 +20%', hpMult: 1.08, spMult: 1.15, spdMult: 1.14, spRegenMult: 1.2, dr: 0,
+          skills: [
+            { id: 'ds', ico: '🧭', name: '指南疾射', sp: 8, cd: 0.5, desc: '雙發遠距探索飛鏢' },
+            { id: 'bless', ico: '🌟', name: '旅人祝福', sp: 16, cd: 9.0, desc: '12s 移速 +25% 傷害 +35%' },
+            { id: 'heal', ico: '☕', name: '手沖回血', sp: 16, cd: 5.5, desc: '手沖咖啡回復 +35 HP' },
+            { id: 'blitz', ico: '🦅', name: '環島衝擊', sp: 26, cd: 8.5, desc: '召喚海風獵鷹大範圍打擊' }
+          ]
+        },
         warrior: {
           title: '戰士', passive: '防塔守護者 · 連擊劍氣', hpMult: 1.2, spMult: 1, spdMult: 1.02, dr: 0.1,
           skills: [
@@ -29668,6 +29680,190 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             { id: 'spiral', ico: '💫', name: '螺旋刺', sp: 22, cd: 5.0, desc: '遠距螺旋光槍' }
           ]
         }
+      };
+
+      // ---- 2nd Job Evolutions (二轉職業樹) for Student, Design Student, Graduate, Photographer, Traveler ----
+      const RO_SUBJOBS = {
+        student: [
+          {
+            id: 'mk_boy', name: '🕶️ MK 仔', sub: '移速+18% · 暴擊+15%',
+            title: '🕶️ MK 仔', passive: '旺角街頭之王 · 移速 +18% · 暴擊 +15%', hpMult: 1.05, spMult: 1.0, spdMult: 1.18, crit: 0.15,
+            skills: [
+              { id: 'orig_p', ico: '📢', name: '串嘴聲波', sp: 0, cd: 0.4, desc: '挑釁聲波擊退緩速' },
+              { id: 'orig_s', ico: '👥', name: '吹雞叫人', sp: 0, cd: 4.8, desc: '召喚 3 位兄弟圍毆' },
+              { id: 'cart', ico: '💨', name: '旺角飛奔', sp: 18, cd: 4.5, desc: '高速前衝撞飛敵人' },
+              { id: 'magnum', ico: '🔥', name: '怒爆挑釁', sp: 20, cd: 4.2, desc: '腳下烈焰火環擊退' }
+            ]
+          },
+          {
+            id: 'council_pres', name: '🎖️ 學生會會長', sub: 'HP+20% · SP回+30%',
+            title: '🎖️ 學生會會長', passive: '全校統率力 · HP +20% · SP 回復 +30%', hpMult: 1.2, spMult: 1.15, spdMult: 1.05, spRegenMult: 1.3,
+            skills: [
+              { id: 'orig_p', ico: '📢', name: '紀律訓話', sp: 0, cd: 0.45, desc: '威嚴聲波擊退' },
+              { id: 'orig_s', ico: '👥', name: '動員幹事', sp: 0, cd: 4.8, desc: '指揮 3 位幹事 3 連擊' },
+              { id: 'bless', ico: '🌟', name: '全校廣播', sp: 18, cd: 9.0, desc: '12s 移速 +25% 傷害 +35%' },
+              { id: 'endure', ico: '🛡️', name: '校規結界', sp: 22, cd: 10.5, desc: '護盾減傷 + 回復 25 HP' }
+            ]
+          },
+          {
+            id: 'bookworm', name: '📚 書蟲', sub: 'SP+40% · 法術強化',
+            title: '📚 書蟲', passive: '滿腹經綸 · SP +40% · 知識法術專精', hpMult: 0.95, spMult: 1.4, spdMult: 1.0,
+            skills: [
+              { id: 'firebolt', ico: '📕', name: '飛擲課本', sp: 9, cd: 0.55, desc: '連發 3 本厚重精裝書' },
+              { id: 'frost', ico: '❄️', name: '考卷冰凍', sp: 15, cd: 3.2, desc: '冰冷考題凍結 2.5s' },
+              { id: 'storm', ico: '🌨️', name: '題海風暴', sp: 24, cd: 6.5, desc: '3D 題海冰風暴持續傷害' },
+              { id: 'meteor', ico: '☄️', name: '百科隕石', sp: 34, cd: 9.5, desc: '天降 5 本巨型百科全書！' }
+            ]
+          }
+        ],
+        design: [
+          {
+            id: 'graphic_des', name: '🎨 平面 Designer', sub: 'SP+25% · 暴擊+12%',
+            title: '🎨 平面 Designer', passive: '視覺構成大師 · SP +25% · 暴擊 +12%', hpMult: 1.0, spMult: 1.25, spdMult: 1.04, crit: 0.12,
+            skills: [
+              { id: 'orig_p', ico: '✏️', name: '貝茲曲線筆', sp: 0, cd: 0.36, desc: '精準射出繪圖筆' },
+              { id: 'orig_s', ico: '🎨', name: 'CMYK彩墨', sp: 0, cd: 4.6, desc: '彩色油墨使敵失明 3s' },
+              { id: 'storm', ico: '📐', name: '網格風暴', sp: 24, cd: 6.8, desc: '展開 3D 排版風暴陣' },
+              { id: 'adren', ico: '⚡', name: '靈感爆發', sp: 24, cd: 11.0, desc: '10s 截稿加速，冷卻減半' }
+            ]
+          },
+          {
+            id: 'interior_des', name: '🏠 室內 Designer', sub: 'HP+25% · 減傷+15%',
+            title: '🏠 室內 Designer', passive: '空間構築專家 · HP +25% · 減傷 +15%', hpMult: 1.25, spMult: 1.1, spdMult: 1.0, dr: 0.15,
+            skills: [
+              { id: 'bash', ico: '📏', name: '比例尺擊', sp: 8, cd: 0.5, desc: '精準重擊 + 短暫暈眩' },
+              { id: 'trap', ico: '🧊', name: '空間定格', sp: 18, cd: 5.0, desc: '佈置空間結界陷阱冰凍' },
+              { id: 'endure', ico: '🛡️', name: '承重牆盾', sp: 22, cd: 10.5, desc: '堅固護盾 + 回復 25 HP' },
+              { id: 'hammer', ico: '🔨', name: '大地改造', sp: 20, cd: 4.5, desc: '震地改造範圍暈眩 2s' }
+            ]
+          },
+          {
+            id: 'product_des', name: '🛠️ 產品 Designer', sub: '傷害+15% · 機構穿透',
+            title: '🛠️ 產品 Designer', passive: '工業設計魂 · 傷害 +15% · 精密機構專精', hpMult: 1.1, spMult: 1.2, spdMult: 1.05, dmgBonus: 0.15,
+            skills: [
+              { id: 'orig_p', ico: '✏️', name: '草圖連射', sp: 0, cd: 0.35, desc: '高速射出工業草圖筆' },
+              { id: 'orig_s', ico: '🎨', name: 'CMF噴塗', sp: 0, cd: 4.8, desc: 'CMF 色彩噴射致盲 3s' },
+              { id: 'spiral', ico: '💫', name: '機構穿透', sp: 20, cd: 4.2, desc: '金色螺旋機構光束穿透' },
+              { id: 'meteor', ico: '☄️', name: '原型空投', sp: 32, cd: 9.5, desc: '天降 5 顆工業原型轟炸！' }
+            ]
+          },
+          {
+            id: 'fashion_des', name: '👗 服裝 Designer', sub: '移速+15% · 閃避+20%',
+            title: '👗 服裝 Designer', passive: '伸展台焦點 · 移速 +15% · 閃避 +20%', hpMult: 1.0, spMult: 1.15, spdMult: 1.15, dodge: 0.2,
+            skills: [
+              { id: 'sonic', ico: '✂️', name: '裁縫連剪', sp: 9, cd: 0.5, desc: '高速 4 段剪刀殘影斬' },
+              { id: 'cloak', ico: '👻', name: '聚光隱身', sp: 15, cd: 5.5, desc: '潛行 5s + 破隱 2.2 倍暴擊' },
+              { id: 'magnum', ico: '🌪️', name: '絲綢旋風', sp: 18, cd: 3.8, desc: '華麗旋風擊退周圍敵人' },
+              { id: 'bless', ico: '🌟', name: '大秀祝福', sp: 20, cd: 9.5, desc: '12s 移速 +25% 傷害 +35%' }
+            ]
+          }
+        ],
+        graduate: [
+          {
+            id: 'teacher', name: '👩‍🏫 老師', sub: 'SP回+40% · 團體治療',
+            title: '👩‍🏫 老師', passive: '春風化雨 · SP 回復 +40% · 治療強化', hpMult: 1.1, spMult: 1.3, spdMult: 1.02, spRegenMult: 1.4,
+            skills: [
+              { id: 'orig_p', ico: '🌪️', name: '粉筆風暴', sp: 0, cd: 0.42, desc: '魔法粉筆旋風擊退' },
+              { id: 'heal', ico: '💚', name: '循循善誘', sp: 14, cd: 3.5, desc: '強力治療聖光 (+45 HP)' },
+              { id: 'bless', ico: '🌟', name: '導師祝福', sp: 18, cd: 9.5, desc: '12s 全能強化 Buff' },
+              { id: 'magnus', ico: '✝️', name: '滿分審判', sp: 30, cd: 10.5, desc: '巨型聖光審判陣持續傷害' }
+            ]
+          },
+          {
+            id: 'boss', name: '💼 老闆', sub: '雙倍 XP · 金錢攻擊',
+            title: '💼 老闆', passive: '資本家光環 · 經驗值雙倍 · HP +20%', hpMult: 1.2, spMult: 1.1, spdMult: 1.0, xpMult: 2.0,
+            skills: [
+              { id: 'mammo', ico: '💰', name: '撒錢攻擊', sp: 10, cd: 0.55, desc: '金幣砸人超高傷害！' },
+              { id: 'orig_s', ico: '💚', name: '發年終獎', sp: 0, cd: 5.0, desc: '範圍聖光回復 +30 HP' },
+              { id: 'adren', ico: '⚡', name: '業績衝刺', sp: 24, cd: 11.0, desc: '10s 全體冷卻減半加速' },
+              { id: 'hammer', ico: '🔨', name: '拍桌震地', sp: 18, cd: 4.2, desc: '霸氣拍桌範圍暈眩 2s' }
+            ]
+          },
+          {
+            id: 'salaryman', name: '👔 打工仔', sub: 'HP+30% · 減傷+20%',
+            title: '👔 打工仔', passive: '社畜鋼鐵意志 · HP +30% · 減傷 +20%', hpMult: 1.3, spMult: 1.0, spdMult: 1.04, dr: 0.2,
+            skills: [
+              { id: 'bash', ico: '⚔️', name: '爆肝狂擊', sp: 8, cd: 0.5, desc: '怨念重擊 + 暈眩' },
+              { id: 'endure', ico: '🛡️', name: '忍耐霸體', sp: 20, cd: 10.0, desc: '無視壓力護盾 +25 HP' },
+              { id: 'cart', ico: '🛒', name: '趕車衝撞', sp: 18, cd: 4.8, desc: '早高峰衝撞擊退敵人' },
+              { id: 'heal', ico: '☕', name: '喝黑咖啡', sp: 15, cd: 5.0, desc: '提神續命回復 +35 HP' }
+            ]
+          },
+          {
+            id: 'neet', name: '🛋️ 無業遊民', sub: '坐下雙倍回血/SP · 躺平',
+            title: '🛋️ 無業遊民', passive: '極致躺平流 · 坐下回復雙倍 · 移速 +10%', hpMult: 1.05, spMult: 1.25, spdMult: 1.1, sitMult: 2.0,
+            skills: [
+              { id: 'orig_p', ico: '🌪️', name: '佛系風圈', sp: 0, cd: 0.45, desc: '隨緣推開靠近的怪' },
+              { id: 'cloak', ico: '👻', name: '躺平隱身', sp: 14, cd: 5.5, desc: '5s 透明隱身 + 破隱暴擊' },
+              { id: 'venom', ico: '☠️', name: '廢宅結界', sp: 20, cd: 6.0, desc: '展開紫色懶散毒霧區' },
+              { id: 'meteor', ico: '☄️', name: '白日夢雨', sp: 32, cd: 9.5, desc: '天降 5 顆幻想隕石！' }
+            ]
+          }
+        ],
+        photographer: [
+          {
+            id: 'dragon_friend', name: '📸 龍友', sub: '暴擊+25% · 連拍追焦',
+            title: '📸 龍友', passive: '高速連拍追焦 · 暴擊 +25% · 移速 +12%', hpMult: 1.0, spMult: 1.15, spdMult: 1.12, crit: 0.25,
+            skills: [
+              { id: 'orig_p', ico: '📸', name: '長砲定格', sp: 0, cd: 0.5, desc: '長焦定格凍結 2s' },
+              { id: 'orig_s', ico: '⚡', name: '機頂閃燈', sp: 0, cd: 4.8, desc: '大範圍閃光致盲高傷' },
+              { id: 'ds', ico: '🏹', name: '連拍二連', sp: 8, cd: 0.48, desc: '雙發高速光箭狙擊' },
+              { id: 'blitz', ico: '🦅', name: '打雀獵鷹', sp: 26, cd: 8.0, desc: '召喚神鷹俯衝大範圍打擊' }
+            ]
+          },
+          {
+            id: 'comm_photo', name: '🎬 商業攝影', sub: '傷害+18% · 棚燈審判',
+            title: '🎬 商業攝影', passive: '旗艦棚燈控光 · 傷害 +18% · SP +20%', hpMult: 1.05, spMult: 1.2, spdMult: 1.02, dmgBonus: 0.18,
+            skills: [
+              { id: 'orig_p', ico: '📸', name: '棚燈定格', sp: 0, cd: 0.5, desc: '精準定格凍結 2s' },
+              { id: 'orig_s', ico: '⚡', name: '棚拍爆閃', sp: 0, cd: 4.8, desc: '超高瓦數全場閃光轟炸' },
+              { id: 'spiral', ico: '💫', name: '雷射測光', sp: 20, cd: 4.2, desc: '高能光束穿透沿途敵人' },
+              { id: 'magnus', ico: '✝️', name: '柔光審判', sp: 32, cd: 10.5, desc: '巨型十字柔光陣持續審判' }
+            ]
+          },
+          {
+            id: 'portrait_photo', name: '🖼️ 人像攝影', sub: 'SP回+35% · 暖光治癒',
+            title: '🖼️ 人像攝影', passive: '黃金時刻捕手 · SP 回復 +35% · 療癒光影', hpMult: 1.05, spMult: 1.25, spdMult: 1.06, spRegenMult: 1.35,
+            skills: [
+              { id: 'orig_p', ico: '📸', name: '散景定格', sp: 0, cd: 0.5, desc: '唯美定格凍結 2s' },
+              { id: 'heal', ico: '💚', name: '暖光修圖', sp: 15, cd: 4.0, desc: '柔和暖光回復 +40 HP' },
+              { id: 'bless', ico: '🌟', name: '黃金時刻', sp: 18, cd: 9.5, desc: '12s 移速 +25% 傷害 +35%' },
+              { id: 'storm', ico: '🌨️', name: '光斑風暴', sp: 26, cd: 7.0, desc: '唯美旋轉光斑冰風暴' }
+            ]
+          }
+        ],
+        traveler: [
+          {
+            id: 'backpacker', name: '🎒 背包客', sub: '移速+22% · 輕裝潛行',
+            title: '🎒 背包客', passive: '窮遊極速腳力 · 移速 +22% · SP +20%', hpMult: 1.05, spMult: 1.2, spdMult: 1.22,
+            skills: [
+              { id: 'ds', ico: '🧭', name: '指南疾射', sp: 8, cd: 0.48, desc: '雙發遠距探索飛鏢' },
+              { id: 'cloak', ico: '👻', name: '輕裝潛行', sp: 15, cd: 5.5, desc: '5s 隱身加速 + 破隱暴擊' },
+              { id: 'cart', ico: '🛒', name: '衝鋒趕車', sp: 18, cd: 4.5, desc: '高速衝刺撞飛敵人' },
+              { id: 'bless', ico: '🌟', name: '自由祝福', sp: 18, cd: 9.5, desc: '12s 移速 +25% 傷害 +35%' }
+            ]
+          },
+          {
+            id: 'wilderness', name: '🏕️ 野外達人', sub: 'HP+30% · 陷阱與營火',
+            title: '🏕️ 野外達人', passive: '荒野求生大師 · HP +30% · 暴擊 +15%', hpMult: 1.3, spMult: 1.1, spdMult: 1.1, crit: 0.15,
+            skills: [
+              { id: 'bash', ico: '⚔️', name: '開山刀擊', sp: 8, cd: 0.5, desc: '強力劈砍 + 暈眩' },
+              { id: 'trap', ico: '🧊', name: '野外陷阱', sp: 18, cd: 5.0, desc: '地面佈置冰霜陷阱' },
+              { id: 'magnum', ico: '🔥', name: '營火怒爆', sp: 18, cd: 3.8, desc: '點燃營火烈焰環擊退' },
+              { id: 'blitz', ico: '🦅', name: '山林獵鷹', sp: 26, cd: 8.2, desc: '召喚獵鷹俯衝範圍打擊' }
+            ]
+          },
+          {
+            id: 'foodie', name: '🍜 美食家', sub: 'HP+25% · 滿漢全席治療',
+            title: '🍜 美食家', passive: '尋味老饕體質 · HP +25% · 治療強化', hpMult: 1.25, spMult: 1.15, spdMult: 1.05,
+            skills: [
+              { id: 'firebolt', ico: '🔥', name: '爆炒火焰', sp: 9, cd: 0.55, desc: '大火快炒連發 3 枚火球' },
+              { id: 'heal', ico: '🍜', name: '滿漢全席', sp: 15, cd: 3.8, desc: '享用美食回復 +45 HP' },
+              { id: 'venom', ico: '☠️', name: '臭豆腐陣', sp: 20, cd: 6.0, desc: '展開銷魂範圍毒霧緩速' },
+              { id: 'meteor', ico: '☄️', name: '炙燒隕石', sp: 32, cd: 9.5, desc: '天降 5 顆炙燒美食隕石！' }
+            ]
+          }
+        ]
       };
 
       const roProfile = {
@@ -29680,11 +29876,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         garment: 'none',
         weapon: 'auto',
         gender: 'male',
-        mount: 'none'
+        mount: 'none',
+        subJobs: {}
       };
       try {
         const savedRo = JSON.parse(localStorage.getItem(RO_STORAGE_KEY) || 'null');
         if (savedRo && typeof savedRo === 'object') Object.assign(roProfile, savedRo);
+        if (!roProfile.subJobs || typeof roProfile.subJobs !== 'object') roProfile.subJobs = {};
       } catch (_) {}
       function roSaveProfile() {
         try { localStorage.setItem(RO_STORAGE_KEY, JSON.stringify(roProfile)); } catch (_) {}
@@ -30140,7 +30338,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const ctx = roComposedCtx;
         ctx.clearRect(0, 0, roComposedCanvas.width, roComposedCanvas.height);
         ctx.imageSmoothingEnabled = false;
-        const isRoJob = !!cur.isRoJob;
+        const isRoJob = !!(cur.isRoJob || cur.isProceduralBody);
         const spec = RO_JOB_SPECS[cur.id];
         const dyeObj = RO_CLOTH_DYES.find((d) => d.id === roProfile.dye);
         const mounted = roProfile.mount && roProfile.mount !== 'none';
@@ -30252,7 +30450,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         } else if (presetId === 'johnny_grad') {
           apply('graduate', { gender: 'male', hair: 'default', dye: 'default', headUpper: 'grad_cap', headMid: 'designer_glasses', headLow: 'grad_scarf', garment: 'sketch_board', weapon: 'scale_ruler', mount: 'none' });
         } else if (presetId === 'johnny_traveler') {
-          apply('photographer', { gender: 'male', hair: 'default', dye: 'default', headUpper: 'explorer_hat', headMid: 'travel_goggles', headLow: 'lightmeter', garment: 'lighthouse_cape', weapon: 'pour_kettle', mount: 'vintage_vespa' });
+          apply('traveler', { gender: 'male', hair: 'default', dye: 'default', headUpper: 'explorer_hat', headMid: 'travel_goggles', headLow: 'lightmeter', garment: 'lighthouse_cape', weapon: 'pour_kettle', mount: 'vintage_vespa' });
         }
       }
 
@@ -30269,7 +30467,8 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         });
 
         const cur = HERO_OUTFITS[currentOutfitIdx];
-        const spec = cur && RO_JOB_SPECS[cur.id];
+        const spec = roGetJobSpec();
+        if (mirrorPrevName && spec) mirrorPrevName.textContent = spec.title;
         if (roStatBoxEl && spec) {
           const skList = spec.skills.map((s, i) => `${i + 1}.${s.ico}${s.name}`).join(' · ');
           const eb = roGetEquipBonuses();
@@ -30303,6 +30502,17 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         };
 
         if (roState.studioTab === 'job') {
+          const curId = cur ? cur.id : '';
+          const subList = RO_SUBJOBS[curId];
+          if (subList && subList.length) {
+            const curSub = (roProfile.subJobs && roProfile.subJobs[curId]) || '';
+            const opts = [{ id: '', name: `${cur.name}（1轉本職）`, sub: '原始基礎技能組' }].concat(subList);
+            makeOptionSection(`⬆️ ${cur.name} · 二轉職業進階（2nd Job）`, opts, curSub, (sid) => {
+              if (!roProfile.subJobs) roProfile.subJobs = {};
+              roProfile.subJobs[curId] = sid;
+            });
+          }
+
           const pSec = document.createElement('div');
           pSec.innerHTML = `<div class="ro-sec-title">✨ JOHNNY CHAN 身分一鍵主題穿搭</div>`;
           const pGrid = document.createElement('div');
@@ -30325,11 +30535,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           roBodyEl.appendChild(pSec);
 
           const roJobs = HERO_OUTFITS.map((o, idx) => ({ id: o.id, name: o.name, sub: o.sub, idx, isRo: !!o.isRoJob }));
-          makeOptionSection('🏝️ 原有職業與生活造型（全部保留）', roJobs.filter((x) => !x.isRo), cur ? cur.id : '', (id) => {
+          makeOptionSection('🏝️ 一轉生活職業（支援 17 種二轉進階！）', roJobs.filter((x) => !x.isRo), curId, (id) => {
             const idx = HERO_OUTFITS.findIndex((o) => o.id === id);
             if (idx >= 0) setHeroOutfit(idx);
           });
-          makeOptionSection('🌟 RO 經典六大職業（專屬 4 技能 + 被動）', roJobs.filter((x) => x.isRo), cur ? cur.id : '', (id) => {
+          makeOptionSection('🌟 RO 經典六大職業（專屬 4 技能 + 被動）', roJobs.filter((x) => x.isRo), curId, (id) => {
             const idx = HERO_OUTFITS.findIndex((o) => o.id === id);
             if (idx >= 0) setHeroOutfit(idx);
           });
@@ -30428,7 +30638,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       // ---- Actions, Buffs & RO Emote Bubbles ----
       function roGetJobSpec() {
         const id = getCurrentOutfitId();
-        return RO_JOB_SPECS[id] || RO_JOB_SPECS.photographer;
+        const base = RO_JOB_SPECS[id] || RO_JOB_SPECS.photographer;
+        const subId = roProfile.subJobs && roProfile.subJobs[id];
+        if (subId && RO_SUBJOBS[id]) {
+          const sub = RO_SUBJOBS[id].find((x) => x.id === subId);
+          if (sub) return Object.assign({}, base, sub);
+        }
+        return base;
       }
       function roGetSpeedMult() {
         const spec = roGetJobSpec();
@@ -30442,7 +30658,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       function roGetDamageMult() {
         const spec = roGetJobSpec();
         const eb = roGetEquipBonuses();
-        let m = 1.0 + (eb.dmg || 0);
+        let m = 1.0 + (eb.dmg || 0) + ((spec && spec.dmgBonus) || 0);
         if (roState.buffs.edp > 0) m *= 1.8;
         if (roState.buffs.blessing > 0) m *= 1.35;
         const critChance = ((spec && spec.crit) || 0) + (eb.crit || 0);
@@ -30887,10 +31103,11 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         if (roState.cheerT > 0) roState.cheerT = Math.max(0, roState.cheerT - dt);
 
         const sitting = roState.pose === 'sit' && !hero.moving;
-        const spRegen = (sitting ? 14 : 5.5) * (spec.spRegenMult || 1) * (1 + (roGetEquipBonuses().spRegen || 0));
+        const sitBoost = sitting ? (spec.sitMult || 1) : 1;
+        const spRegen = (sitting ? 14 * sitBoost : 5.5) * (spec.spRegenMult || 1) * (1 + (roGetEquipBonuses().spRegen || 0));
         roState.sp = Math.min(roState.maxSp, roState.sp + spRegen * dt);
         if (sitting && tdState.hp < tdState.maxHp) {
-          roState.sitHealAcc += 5.5 * dt;
+          roState.sitHealAcc += 5.5 * sitBoost * dt;
           if (roState.sitHealAcc >= 1) {
             const gain = Math.floor(roState.sitHealAcc);
             roState.sitHealAcc -= gain;
