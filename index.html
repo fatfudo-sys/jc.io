@@ -12793,7 +12793,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         { id: 'student', name: '中學生', sub: 'Student', img: document.getElementById('img-hero-student') },
         { id: 'design', name: '設計學生', sub: 'Design Student', img: document.getElementById('img-hero-design') },
         { id: 'graduate', name: '畢業生', sub: 'Graduate', img: document.getElementById('img-hero-graduate') },
-        { id: 'photographer', name: '攝影師', sub: 'Photographer', img: makeRoSpriteImg('assets/ro/photographer_ro.png') },
+        { id: 'photographer', name: '攝影師', sub: 'Photographer', img: makeRoSpriteImg('assets/ro/photographer_ro.png'), img5x8: makeRoSpriteImg('assets/ro/photographer_ro_5x8.png') },
         { id: 'traveler', name: '🧳 旅行家', sub: 'Traveler', img: makeRoSpriteImg('assets/ro/traveler.png') },
         { id: 'warrior', name: '戰士', sub: 'Warrior · 防塔模式', img: document.getElementById('img-hero-warrior') },
         { id: 'ro_knight', name: '⚔️ 騎士', sub: 'RO Knight', isRoJob: true, img: makeRoSpriteImg('assets/ro/ro_knight.png') },
@@ -12817,9 +12817,18 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       heroTex.repeat.set(1 / HERO_FRAMES, 1);
       const markHeroReady = () => { heroTex.needsUpdate = true; };
       HERO_OUTFITS.forEach((o) => {
-        if (!o.img) return;
-        if (o.img.complete && o.img.naturalWidth > 0) { if (o === HERO_OUTFITS[currentOutfitIdx]) markHeroReady(); }
-        else o.img.addEventListener('load', () => { if (o === HERO_OUTFITS[currentOutfitIdx]) { if (typeof roApplyComposedSheet === 'function') roApplyComposedSheet(); markHeroReady(); } if (typeof refreshMirrorVisuals === 'function') refreshMirrorVisuals(); }, { once: true });
+        const onImgReady = () => {
+          if (o === HERO_OUTFITS[currentOutfitIdx]) {
+            if (typeof roApplyComposedSheet === 'function') roApplyComposedSheet();
+            markHeroReady();
+          }
+          if (typeof refreshMirrorVisuals === 'function') refreshMirrorVisuals();
+        };
+        [o.img, o.img5x8].forEach((im) => {
+          if (!im) return;
+          if (im.complete && im.naturalWidth > 0) { if (o === HERO_OUTFITS[currentOutfitIdx]) markHeroReady(); }
+          else im.addEventListener('load', onImgReady, { once: true });
+        });
       });
       const heroSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: heroTex, alphaTest: 0.5, transparent: false, fog: false }));
       heroSprite.center.set(0.5, 0.02);
@@ -14879,6 +14888,13 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             }
           }
           hero.facing = Math.abs(ix) > Math.abs(iy) ? (ix > 0 ? 'right' : 'left') : (iy > 0 ? 'back' : 'front');
+          {
+            // Canonical 8-direction RO facing from input vector (ix: +E/-W, iy: +N/-S)
+            const ang = Math.atan2(iy, ix); // 0=E, pi/2=N, pi=W, -pi/2=S
+            const oct = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+            // oct: 0:E, 1:NE, 2:N, 3:NW, 4:W, 5:SW, 6:S, 7:SE
+            hero.facing8 = ['right', 'back_right', 'back', 'back_left', 'left', 'front_left', 'front', 'front_right'][oct];
+          }
           hero.moving = moving;
           if (!hero.moveDir) hero.moveDir = new THREE.Vector3();
           const wishDir = new THREE.Vector3().addScaledVector(hero.fwd, ny).addScaledVector(right, nx);
@@ -14908,12 +14924,40 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         const step = Math.floor(hero.animT / 0.13) % 4;
         const walking = mag > 0.05;
         let frame = 0, flip = false, bob = 0;
-        if (hero.facing === 'back') frame = walking ? 2 + step : 1;
-        else if (hero.facing === 'left' || hero.facing === 'right') { frame = walking ? 6 + step : 6; flip = hero.facing === 'right'; }
-        else { frame = 0; bob = walking ? Math.abs(Math.sin(hero.animT * 11)) * 0.14 : 0; }
-        if (typeof tdState === 'undefined' || !(tdState.slashAnimT > 0)) {
-          if (flip) { heroTex.repeat.x = -1 / HERO_FRAMES; heroTex.offset.x = (frame + 1) / HERO_FRAMES; }
-          else { heroTex.repeat.x = 1 / HERO_FRAMES; heroTex.offset.x = frame / HERO_FRAMES; }
+        if (typeof roState !== 'undefined' && roState.using5x8) {
+          // Authentic RO 5-direction (+3 East mirror) x 8-frame walk cycle (6-frame when mounted)
+          const f8 = hero.facing8 || hero.facing || 'front';
+          const map5 = {
+            front:       { row: 0, flip: false },
+            front_left:  { row: 1, flip: false },
+            left:        { row: 2, flip: false },
+            back_left:   { row: 3, flip: false },
+            back:        { row: 4, flip: false },
+            back_right:  { row: 3, flip: true  },
+            right:       { row: 2, flip: true  },
+            front_right: { row: 1, flip: true  }
+          };
+          const dm5 = map5[f8] || map5.front;
+          const mounted5 = (typeof roProfile !== 'undefined' && roProfile.mount && roProfile.mount !== 'none');
+          const walkCount = mounted5 ? 6 : 8;
+          const col = walking ? (Math.floor(hero.animT / 0.085) % walkCount) : 0;
+          flip = dm5.flip;
+          if (typeof tdState === 'undefined' || !(tdState.slashAnimT > 0)) {
+            heroTex.repeat.y = 1 / 5;
+            heroTex.offset.y = (4 - dm5.row) / 5;
+            if (flip) { heroTex.repeat.x = -1 / 8; heroTex.offset.x = (col + 1) / 8; }
+            else { heroTex.repeat.x = 1 / 8; heroTex.offset.x = col / 8; }
+          }
+        } else {
+          if (hero.facing === 'back') frame = walking ? 2 + step : 1;
+          else if (hero.facing === 'left' || hero.facing === 'right') { frame = walking ? 6 + step : 6; flip = hero.facing === 'right'; }
+          else { frame = 0; bob = walking ? Math.abs(Math.sin(hero.animT * 11)) * 0.14 : 0; }
+          if (typeof tdState === 'undefined' || !(tdState.slashAnimT > 0)) {
+            heroTex.repeat.y = 1;
+            heroTex.offset.y = 0;
+            if (flip) { heroTex.repeat.x = -1 / HERO_FRAMES; heroTex.offset.x = (frame + 1) / HERO_FRAMES; }
+            else { heroTex.repeat.x = 1 / HERO_FRAMES; heroTex.offset.x = frame / HERO_FRAMES; }
+          }
         }
 
         const roSitting = (typeof roState !== 'undefined' && roState.pose === 'sit' && !walking);
@@ -30679,15 +30723,24 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
       }
 
+      // RO .act canonical 5-direction x 8-frame walk compositor (608x490 = 40 frames; East = mirrored)
+      const RO_ACT_COLS = 8;
+      const RO_ACT_ROWS = 5;
+      const RO_ACT_HEAD_DY = [0, 2, 0, -1, 0, 2, 0, -1];
+      const roComposed5x8Canvas = document.createElement('canvas');
+      roComposed5x8Canvas.width = 76 * RO_ACT_COLS;
+      roComposed5x8Canvas.height = 98 * RO_ACT_ROWS;
+      const roComposed5x8Ctx = roComposed5x8Canvas.getContext('2d');
+
       // RO .pal-style luminance-preserving pixel palette dye (preserves 1px dark outlines & warm skin tones)
-      function _roDrawSpriteWithPalette(ctx, img, f, ox, bodyHex, headHex) {
+      function _roDrawSpriteWithPalette(ctx, img, sx, sy, ox, oy, bodyHex, headHex) {
         if (!bodyHex && !headHex) {
-          ctx.drawImage(img, f * 76, 0, 76, 98, ox, 0, 76, 98);
+          ctx.drawImage(img, sx, sy, 76, 98, ox, oy, 76, 98);
           return;
         }
         _roPalCtx.clearRect(0, 0, 76, 98);
         _roPalCtx.imageSmoothingEnabled = false;
-        _roPalCtx.drawImage(img, f * 76, 0, 76, 98, 0, 0, 76, 98);
+        _roPalCtx.drawImage(img, sx, sy, 76, 98, 0, 0, 76, 98);
         try {
           const id = _roPalCtx.getImageData(0, 0, 76, 98);
           const d = id.data;
@@ -30716,22 +30769,64 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             }
           }
           _roPalCtx.putImageData(id, 0, 0);
-          ctx.drawImage(_roPalCanvas, 0, 0, 76, 98, ox, 0, 76, 98);
+          ctx.drawImage(_roPalCanvas, 0, 0, 76, 98, ox, oy, 76, 98);
         } catch (_) {
-          ctx.drawImage(img, f * 76, 0, 76, 98, ox, 0, 76, 98);
+          ctx.drawImage(img, sx, sy, 76, 98, ox, oy, 76, 98);
         }
       }
 
       function roComposeHeroSheet() {
         const cur = HERO_OUTFITS[currentOutfitIdx];
         if (!cur) return;
-        const ctx = roComposedCtx;
-        ctx.clearRect(0, 0, roComposedCanvas.width, roComposedCanvas.height);
-        ctx.imageSmoothingEnabled = false;
         const dyeObj = RO_CLOTH_DYES.find((d) => d.id === roProfile.dye);
         const bodyHex = (dyeObj && dyeObj.hex) ? dyeObj.hex : null;
         const headHex = (roProfile.hair === 'default' && roProfile.hairColor && roProfile.hairColor !== '#232733') ? roProfile.hairColor : null;
         const mounted = roProfile.mount && roProfile.mount !== 'none';
+
+        // Path A: Authentic RO 5-direction x 8-frame (40-frame) .act sprite sheet with decoupled head bobbing
+        if (cur.img5x8 && cur.img5x8.complete && cur.img5x8.naturalWidth >= 608) {
+          roState.using5x8 = true;
+          const ctx5 = roComposed5x8Ctx;
+          ctx5.clearRect(0, 0, roComposed5x8Canvas.width, roComposed5x8Canvas.height);
+          ctx5.imageSmoothingEnabled = false;
+          const rowAngs = ['front', 'front_34', 'side', 'back_34', 'back'];
+          for (let r = 0; r < RO_ACT_ROWS; r++) {
+            const isBack = r >= 3;
+            const ang = rowAngs[r];
+            const eqFrame = r === 0 ? 0 : (isBack ? 1 : 6); // stable direction proxy for gear helpers
+            for (let c = 0; c < RO_ACT_COLS; c++) {
+              const ox = c * 76;
+              const oy = r * 98;
+              const headDy = RO_ACT_HEAD_DY[c] || 0;
+              ctx5.save();
+              ctx5.translate(0, oy);
+              if (mounted) _roDrawMountFrame(ctx5, ox, c % 6);
+              ctx5.save();
+              if (mounted) ctx5.translate(0, -10);
+              if (!isBack) _roDrawGarmentFrame(ctx5, ox, eqFrame, false);
+
+              _roDrawSpriteWithPalette(ctx5, cur.img5x8, c * 76, r * 98, ox, 0, bodyHex, headHex);
+
+              if (isBack) _roDrawGarmentFrame(ctx5, ox, eqFrame, true);
+              // Decoupled RO .act Head anchor bobbing for Hair + Upper/Mid/Low Headgear
+              ctx5.save();
+              ctx5.translate(0, headDy);
+              if (roProfile.hair && roProfile.hair !== 'default') _roDrawHairFrame(ctx5, ox, eqFrame, ang);
+              _roDrawHeadgearFrame(ctx5, ox, eqFrame);
+              ctx5.restore();
+              if (roProfile.weapon && roProfile.weapon !== 'auto' && roProfile.weapon !== 'none') _roDrawWeaponFrame(ctx5, ox, eqFrame, cur.id);
+              ctx5.restore();
+              ctx5.restore();
+            }
+          }
+          return;
+        }
+
+        // Path B: Legacy 10-frame (760x98) RO sprite sheet
+        roState.using5x8 = false;
+        const ctx = roComposedCtx;
+        ctx.clearRect(0, 0, roComposedCanvas.width, roComposedCanvas.height);
+        ctx.imageSmoothingEnabled = false;
 
         for (let f = 0; f < HERO_FRAMES; f++) {
           const ox = f * 76;
@@ -30743,7 +30838,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           if (!isBack) _roDrawGarmentFrame(ctx, ox, f, false);
 
           if (cur.img && cur.img.complete && cur.img.naturalWidth > 0) {
-            _roDrawSpriteWithPalette(ctx, cur.img, f, ox, bodyHex, headHex);
+            _roDrawSpriteWithPalette(ctx, cur.img, f * 76, 0, ox, 0, bodyHex, headHex);
           }
 
           if (isBack) _roDrawGarmentFrame(ctx, ox, f, true);
@@ -30756,11 +30851,19 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
 
       function roApplyComposedSheet() {
         roComposeHeroSheet();
-        heroTex.image = roComposedCanvas;
+        if (roState.using5x8) {
+          heroTex.image = roComposed5x8Canvas;
+          heroTex.repeat.set(1 / RO_ACT_COLS, 1 / RO_ACT_ROWS);
+          heroTex.offset.set(0, 4 / RO_ACT_ROWS);
+        } else {
+          heroTex.image = roComposedCanvas;
+          heroTex.repeat.set(1 / HERO_FRAMES, 1);
+          heroTex.offset.set(0, 0);
+        }
         heroTex.needsUpdate = true;
       }
 
-      // ---- Mirror Studio 8-Angle Live RO Turntable Preview (Authentic Raster RO Pixel Art!) ----
+      // ---- Mirror Studio 8-Angle Live RO Turntable Preview (5x8 RO .act + 10-frame Raster Support) ----
       const RO_8_DIRS = ['front', 'front_left', 'left', 'back_left', 'back', 'back_right', 'right', 'front_right'];
       function roDrawPreviewFrame() {
         if (!mirrorPrevCv) return;
@@ -30774,22 +30877,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           dir = RO_8_DIRS[idx];
         }
         const pose = roState.previewPose || 'idle';
-        const step = Math.floor(roState.previewAnimT * 6) % 4;
-
-        // Map all 8 directions to exact multi-angle frames in our 760x98 RO sprite sheet:
-        // 0: front, 6: front_34, 7/8/9: side walk, 2: back_34, 1: back
-        const dirMap = {
-          front:       { fIdle: 0, fWalk: 0,         flip: false },
-          front_left:  { fIdle: 6, fWalk: 6 + step,  flip: false },
-          left:        { fIdle: 7, fWalk: 6 + step,  flip: false },
-          back_left:   { fIdle: 2, fWalk: 2 + step,  flip: false },
-          back:        { fIdle: 1, fWalk: 2 + step,  flip: false },
-          back_right:  { fIdle: 2, fWalk: 2 + step,  flip: true  },
-          right:       { fIdle: 7, fWalk: 6 + step,  flip: true  },
-          front_right: { fIdle: 6, fWalk: 6 + step,  flip: true  }
-        };
-        const dm = dirMap[dir] || dirMap.front;
-        const frame = pose === 'walk' ? dm.fWalk : dm.fIdle;
+        const mounted = roProfile.mount && roProfile.mount !== 'none';
 
         // Rotating RO Magic Cast Circle beneath character in cast pose
         if (pose === 'cast') {
@@ -30812,19 +30900,57 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           : (pose === 'sit' ? 14 : (pose === 'dead' ? 28 : 0));
         const yScale = pose === 'sit' ? 0.78 : (pose === 'dead' ? 0.55 : 1);
 
+        let srcCanvas = roComposedCanvas, sx = 0, sy = 0, flip = false;
+        if (roState.using5x8) {
+          // 5 canonical RO directions (S, SW, W, NW, N) + 3 East mirrors x 8-frame walk (6-frame mounted)
+          const map5 = {
+            front:       { row: 0, flip: false },
+            front_left:  { row: 1, flip: false },
+            left:        { row: 2, flip: false },
+            back_left:   { row: 3, flip: false },
+            back:        { row: 4, flip: false },
+            back_right:  { row: 3, flip: true  },
+            right:       { row: 2, flip: true  },
+            front_right: { row: 1, flip: true  }
+          };
+          const dm5 = map5[dir] || map5.front;
+          const walkFrames = mounted ? 6 : 8;
+          const col = pose === 'walk' ? (Math.floor(roState.previewAnimT * 10) % walkFrames) : 0;
+          srcCanvas = roComposed5x8Canvas;
+          sx = col * 76;
+          sy = dm5.row * 98;
+          flip = dm5.flip;
+        } else {
+          const step = Math.floor(roState.previewAnimT * 6) % 4;
+          const dirMap = {
+            front:       { fIdle: 0, fWalk: 0,         flip: false },
+            front_left:  { fIdle: 6, fWalk: 6 + step,  flip: false },
+            left:        { fIdle: 7, fWalk: 6 + step,  flip: false },
+            back_left:   { fIdle: 2, fWalk: 2 + step,  flip: false },
+            back:        { fIdle: 1, fWalk: 2 + step,  flip: false },
+            back_right:  { fIdle: 2, fWalk: 2 + step,  flip: true  },
+            right:       { fIdle: 7, fWalk: 6 + step,  flip: true  },
+            front_right: { fIdle: 6, fWalk: 6 + step,  flip: true  }
+          };
+          const dm = dirMap[dir] || dirMap.front;
+          sx = (pose === 'walk' ? dm.fWalk : dm.fIdle) * 76;
+          sy = 0;
+          flip = dm.flip;
+        }
+
         ctx.save();
         if (pose === 'dead') {
           ctx.translate(38, 76);
-          ctx.rotate(dm.flip ? -Math.PI / 2 : Math.PI / 2);
+          ctx.rotate(flip ? -Math.PI / 2 : Math.PI / 2);
           ctx.translate(-38, -56);
-        } else if (dm.flip) {
+        } else if (flip) {
           ctx.translate(76 - attackX, yOff);
           ctx.scale(-1, yScale);
         } else {
           ctx.translate(attackX, yOff);
           ctx.scale(1, yScale);
         }
-        ctx.drawImage(roComposedCanvas, frame * 76, 0, 76, 98, 0, 0, 76, 98);
+        ctx.drawImage(srcCanvas, sx, sy, 76, 98, 0, 0, 76, 98);
         ctx.restore();
       }
 
