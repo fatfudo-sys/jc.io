@@ -30828,17 +30828,21 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               }
 
               if (hasDecoupled) {
-                // 1) Draw Headless RO Body (5x8 walk cycle) dyed ONLY by bodyPalette
-                _roDrawSpriteWithPalette(ctx5, cur.body5x8, c * fw, r * fh, fw, fh, 0, 0, bodyHex, null, 'body');
-                if (isBack) {
-                  ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
-                }
-                // 2) Draw Decoupled RO Head (5-dir) + Hair + Upper/Mid/Low Headgear on .act Head Anchor!
+                // 1) Draw Decoupled RO Head (5-dir) UNDERNEATH Body on .act Head Anchor
                 ctx5.save();
                 ctx5.translate(0, headDy * sc);
                 const hfw = Math.round(cur.head5dir.naturalWidth / RO_ACT_ROWS);
                 const hfh = cur.head5dir.naturalHeight;
                 _roDrawSpriteWithPalette(ctx5, cur.head5dir, r * hfw, 0, hfw, hfh, 0, 0, null, headHex, 'head');
+                ctx5.restore();
+                // 2) Draw Headless RO Body (5x8 walk cycle) ON TOP of Head so jacket collar cleanly wraps the neck!
+                _roDrawSpriteWithPalette(ctx5, cur.body5x8, c * fw, r * fh, fw, fh, 0, 0, bodyHex, null, 'body');
+                if (isBack) {
+                  ctx5.save(); ctx5.scale(sc, sc); _roDrawGarmentFrame(ctx5, 0, eqFrame, true); ctx5.restore();
+                }
+                // 3) Draw Hair + Upper/Mid/Low Headgear on .act Head Anchor above Head/Body
+                ctx5.save();
+                ctx5.translate(0, headDy * sc);
                 ctx5.scale(sc, sc);
                 if (roProfile.hair && roProfile.hair !== 'default') _roDrawHairFrame(ctx5, 0, eqFrame, ang);
                 _roDrawHeadgearFrame(ctx5, 0, eqFrame);
