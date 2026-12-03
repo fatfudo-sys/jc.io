@@ -22983,20 +22983,20 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       const HB_STORAGE_KEY = 'jc_fuji_house_v1';
       const DEFAULT_HOUSE_CONFIG = {
         built: false,
-        archetype: 'cottage',
-        roofStyle: 'shingle',
-        roofColor: '#2d3748',
-        wallStyle: 'stucco',
+        archetype: 'q_ancient',
+        roofStyle: 'q_flying_eave',
+        roofColor: '#2f6f5e',
+        wallStyle: 'shikkui',
         wallColor: '#f5f0e6',
-        trimColor: '#dfd3be',
+        trimColor: '#b9382c',
         doorStyle: 'chinese',
-        doorColor: '#2b211a',
+        doorColor: '#7c2d12',
         stepStyle: 'stone',
-        windowStyle: 'grid',
+        windowStyle: 'shoji',
         curtains: true,
-        lampStyle: 'globe',
+        lampStyle: 'lantern',
         flowerBox: 'sakura',
-        chimneyStyle: 'brick',
+        chimneyStyle: 'none',
         mailboxStyle: 'square',
         mailboxColor: '#94a3b8',
         fenceStyle: 'picket',
@@ -23011,6 +23011,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       };
 
       const HB_ARCHETYPES = [
+        { id: 'q_ancient', name: 'Q版古建築', ico: '🏮' },
         { id: 'cottage', name: '童話尖頂', ico: '🏡' },
         { id: 'machiya', name: '日式町家', ico: '🏯' },
         { id: 'villa', name: '歐風別墅', ico: '🏛️' },
@@ -23019,6 +23020,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         { id: 'zen_teahouse', name: '櫻花茶室', ico: '⛩️' }
       ];
       const HB_ROOF_STYLES = [
+        { id: 'q_flying_eave', name: '飛檐翹角頂', ico: '🏮' },
         { id: 'shingle', name: '瓦片斜頂', ico: '🔺' },
         { id: 'irimoya', name: '日式入母屋', ico: '🏯' },
         { id: 'dome', name: '圓頂茅草', ico: '⛺' },
@@ -23132,6 +23134,14 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       ];
       // Complete House + Garden curated presets (inspired by Animal Crossing 25 yard designs!)
       const HB_STYLE_PRESETS = [
+        {
+          id: 'q_changan', name: 'Q版長安古建宅', ico: '🏮',
+          cfg: { archetype: 'q_ancient', roofStyle: 'q_flying_eave', roofColor: '#2f6f5e', wallStyle: 'shikkui', wallColor: '#f5f0e6', trimColor: '#b9382c', doorStyle: 'chinese', doorColor: '#7c2d12', stepStyle: 'stone', windowStyle: 'shoji', lampStyle: 'lantern', flowerBox: 'sakura', chimneyStyle: 'none', fenceStyle: 'stone', pathStyle: 'slate', yardFloor: 'stone', gardenTheme: 'zen_bamboo', shrubStyle: 'sakura_mix', yardLight: 'stone_lantern', yardSign: 'sakura' }
+        },
+        {
+          id: 'q_imperial', name: 'Q版金瓦宮殿宅', ico: '👑',
+          cfg: { archetype: 'q_ancient', roofStyle: 'q_flying_eave', roofColor: '#d9a441', wallStyle: 'stucco', wallColor: '#a63a3a', trimColor: '#f5d061', doorStyle: 'chinese', doorColor: '#7c2d12', stepStyle: 'stone', windowStyle: 'shoji', lampStyle: 'lantern', flowerBox: 'sakura', chimneyStyle: 'none', fenceStyle: 'stone', pathStyle: 'slate', yardFloor: 'white_tile', gardenTheme: 'sakura_garden', shrubStyle: 'rose_garden', yardLight: 'stone_lantern', yardSign: 'welcome' }
+        },
         {
           id: 'zen_sakura', name: '櫻花和風禪宅', ico: '🌸',
           cfg: { archetype: 'machiya', roofStyle: 'irimoya', roofColor: '#2d3748', wallStyle: 'shikkui', wallColor: '#f5f0e6', doorStyle: 'shoji', doorColor: '#6b4423', windowStyle: 'shoji', lampStyle: 'lantern', flowerBox: 'sakura', fenceStyle: 'bamboo', pathStyle: 'stepping', yardFloor: 'gravel', gardenTheme: 'zen_bamboo', shrubStyle: 'sakura_mix', yardLight: 'stone_lantern', yardSign: 'sakura' }
@@ -23251,7 +23261,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
             ctx.arc(x, y, kind === 'cobble' ? 8 + (i % 5) : 4 + (i % 3), 0, Math.PI * 2);
             ctx.fill();
           }
-        } else if (kind === 'shingle' || kind === 'irimoya' || kind === 'timber') {
+        } else if (kind === 'shingle' || kind === 'irimoya' || kind === 'timber' || kind === 'q_flying_eave') {
           ctx.strokeStyle = 'rgba(0,0,0,0.22)';
           ctx.lineWidth = 2;
           for (let row = 0; row < 8; row++) {
@@ -23735,10 +23745,99 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
           parent.add(dg);
         };
 
-        // Helper: Roof Builder (supports 6 roof styles)
+        // Helper: Authentic 3D Q-Version Curved Upturned Flying-Eave Roof (飛檐翹角歇山頂)
+        const addCurvedFlyingRoof = (parent, rw, rd, rh, baseY, addLanterns, addTopLotus) => {
+          const rg = new THREE.Group();
+          rg.position.set(0, baseY, 0);
+          // Subdivided pyramidal roof mesh deformed into concave Chinese slopes + 4 upturned flying corners (翹角)
+          const seg = 16;
+          const geo = new THREE.PlaneGeometry(rw, rd, seg, seg);
+          geo.rotateX(-Math.PI / 2);
+          const pos = geo.attributes.position;
+          const hw = rw * 0.5, hd = rd * 0.5;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i), z = pos.getZ(i);
+            const nx = Math.abs(x) / hw; // 0..1
+            const nz = Math.abs(z) / hd; // 0..1
+            // Hip-and-gable ridge: short top ridge along X
+            const ridgeHalf = 0.28;
+            const dx = Math.max(0, nx - ridgeHalf) / (1 - ridgeHalf);
+            const dEdge = Math.max(dx, nz); // 0 on ridge, 1 at eave edge
+            // Concave sweeping roof curve
+            let y = rh * Math.pow(1 - clamp(dEdge, 0, 1), 1.55);
+            // Dramatic Q-version upturned flying corners (飛檐翹角)
+            const corner = Math.pow(nx * nz, 1.85);
+            const flare = 1 + 0.14 * corner;
+            y += 0.52 * corner;
+            pos.setXYZ(i, x * flare, y, z * flare);
+          }
+          geo.computeVertexNormals();
+          const roofSurfMat = roofMat.clone();
+          roofSurfMat.side = THREE.DoubleSide;
+          const roofMesh = new THREE.Mesh(geo, roofSurfMat);
+          rg.add(roofMesh);
+
+          // Underside eave soffit trim slab so roof has chunky Q-version thickness
+          const eaveRimMat = new THREE.MeshLambertMaterial({ color: 0x4a2c1d });
+          const rimGeo = geo.clone();
+          rimGeo.translate(0, -0.10, 0);
+          const rimMesh = new THREE.Mesh(rimGeo, eaveRimMat);
+          rg.add(rimMesh);
+
+          // Sculpted Top Main Ridge (正脊) + Twin Upturned Dragon-Tail Chiwen (鴟吻)
+          const ridgeLen = rw * 0.34;
+          const ridgeMat = new THREE.MeshLambertMaterial({ color: cfg.trimColor || '#d9a441' });
+          addBox(rg, ridgeLen, 0.20, 0.22, 0, rh + 0.08, 0, ridgeMat);
+          [-ridgeLen * 0.52, ridgeLen * 0.52].forEach((rx) => {
+            const chiwen = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 6), goldMat);
+            chiwen.position.set(rx, rh + 0.24, 0);
+            chiwen.rotation.z = rx < 0 ? 0.38 : -0.38;
+            rg.add(chiwen);
+          });
+          if (addTopLotus) {
+            const baseL = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.16, 10), goldMat);
+            baseL.position.set(0, rh + 0.24, 0);
+            const orbL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), goldMat);
+            orbL.position.set(0, rh + 0.44, 0);
+            const tipL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.26, 8), goldMat);
+            tipL.position.set(0, rh + 0.68, 0);
+            rg.add(baseL, orbL, tipL);
+          }
+
+          // 4 Golden Upturned Corner Tips + Optional Glowing Hanging Red Paper Lanterns (紅燈籠)
+          const lanGlowMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff6b35, emissiveIntensity: 0.55, roughness: 0.3 });
+          houseNightGlowMats.push(lanGlowMat);
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+            const cx = sx * hw * 1.13, cz = sz * hd * 1.13;
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.34, 6), goldMat);
+            tip.position.set(cx, 0.58, cz);
+            tip.rotation.z = -sx * 0.55;
+            tip.rotation.x = sz * 0.55;
+            rg.add(tip);
+            if (addLanterns) {
+              const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 6), goldMat);
+              cord.position.set(cx * 0.94, 0.28, cz * 0.94);
+              const body = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), lanGlowMat);
+              body.scale.set(1, 1.18, 1);
+              body.position.set(cx * 0.94, 0.0, cz * 0.94);
+              const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.06, 10), goldMat);
+              capT.position.set(cx * 0.94, 0.22, cz * 0.94);
+              const capB = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.06, 10), goldMat);
+              capB.position.set(cx * 0.94, -0.22, cz * 0.94);
+              const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.24, 6), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+              tassel.position.set(cx * 0.94, -0.35, cz * 0.94);
+              rg.add(cord, body, capT, capB, tassel);
+            }
+          });
+          parent.add(rg);
+        };
+
+        // Helper: Roof Builder (supports 7 roof styles including Q-version flying eaves)
         const addRoof = (parent, w, d, baseY) => {
           const rs = cfg.roofStyle || 'shingle';
-          if (rs === 'flat') {
+          if (rs === 'q_flying_eave') {
+            addCurvedFlyingRoof(parent, w + 1.45, d + 1.35, 1.78, baseY - 0.04, true, false);
+          } else if (rs === 'flat') {
             addBox(parent, w + 0.55, 0.32, d + 0.55, 0, baseY + 0.16, 0, roofMat);
             addBox(parent, w + 0.62, 0.12, d + 0.62, 0, baseY + 0.34, 0, trimMat);
           } else if (rs === 'dome') {
@@ -23808,7 +23907,74 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
         // ---- Build Selected House Archetype ----
         const arch = cfg.archetype || 'cottage';
         let bodyW = 4.9, bodyH = 2.65, bodyD = 4.1;
-        if (arch === 'round_dome') {
+        if (arch === 'q_ancient') {
+          // 3D66-inspired Q版古建築 (Chibi Stylized 2-Tier Ancient East-Asian Pavilion with Sweeping Flying Eaves!)
+          bodyW = 5.4; bodyH = 2.45; bodyD = 4.4;
+          const vermilionMat = new THREE.MeshLambertMaterial({ color: 0xb9382c });
+          const stonePlinthMat = new THREE.MeshLambertMaterial({ color: 0x949ba3 });
+          const stoneRimMat = new THREE.MeshLambertMaterial({ color: 0xcbd2d9 });
+          // 1. Stepped carved stone plinth (石雕台基) + stone drum bollards (抱鼓石)
+          addBox(root, bodyW + 1.05, 0.24, bodyD + 1.15, 0, 0.12, 0.15, stonePlinthMat);
+          addBox(root, bodyW + 0.72, 0.22, bodyD + 0.82, 0, 0.34, 0.12, stoneRimMat);
+          [-1.02, 1.02].forEach((bx) => {
+            const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.42, 12), stoneRimMat);
+            drum.position.set(bx, 0.46, bodyD * 0.5 + 0.62);
+            root.add(drum);
+          });
+          // 2. Plump Q-version 1F Hall Walls
+          addBox(root, bodyW, bodyH, bodyD, 0, 0.45 + bodyH * 0.5, 0, wallMat);
+          // Dark timber base skirting & top beam
+          addBox(root, bodyW + 0.14, 0.24, bodyD + 0.14, 0, 0.57, 0, darkTrimMat);
+          addBox(root, bodyW + 0.26, 0.22, bodyD + 0.26, 0, 0.45 + bodyH - 0.08, 0, vermilionMat);
+          // 3. 6 Vermilion Lacquer Pillars (朱紅木柱) + Dougong Eave Brackets (斗拱)
+          const pillarPts = [
+            [-bodyW * 0.5, bodyD * 0.5 + 0.18], [-1.05, bodyD * 0.5 + 0.18], [1.05, bodyD * 0.5 + 0.18], [bodyW * 0.5, bodyD * 0.5 + 0.18],
+            [-bodyW * 0.5, -bodyD * 0.5], [bodyW * 0.5, -bodyD * 0.5]
+          ];
+          pillarPts.forEach(([px, pz]) => {
+            const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.18, 10), stonePlinthMat);
+            pBase.position.set(px, 0.54, pz);
+            const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, bodyH, 12), vermilionMat);
+            pil.position.set(px, 0.45 + bodyH * 0.5, pz);
+            const dougong = addBox(root, 0.36, 0.18, 0.36, px, 0.45 + bodyH - 0.02, pz, goldMat);
+            root.add(pBase, pil, dougong);
+          });
+          // 4. Ornate Inscribed Porch Plaque (匾額) above front door
+          addBox(root, 1.56, 0.46, 0.12, 0, 0.45 + bodyH - 0.26, bodyD * 0.5 + 0.26, darkTrimMat);
+          addBox(root, 1.42, 0.34, 0.14, 0, 0.45 + bodyH - 0.26, bodyD * 0.5 + 0.27, goldMat);
+          addBox(root, 1.28, 0.24, 0.15, 0, 0.45 + bodyH - 0.26, bodyD * 0.5 + 0.28, new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+          // 5. 1st-Tier Sweeping Curved Flying-Eave Roof (with 4 glowing hanging red lanterns!)
+          addCurvedFlyingRoof(root, bodyW + 1.85, bodyD + 1.75, 1.45, 0.45 + bodyH - 0.04, true, false);
+          // 6. 2F Chibi Upper Attic Pavilion (重檐閣樓) + Balcony Balustrade + Moon Window
+          const w2 = 3.25, h2 = 1.38, d2 = 2.75, y2Base = 0.45 + bodyH + 0.92;
+          addBox(root, w2 + 0.55, 0.16, d2 + 0.55, 0, y2Base, 0, vermilionMat);
+          // Carved wooden balcony balustrade around 2F
+          addBox(root, w2 + 0.52, 0.38, 0.08, 0, y2Base + 0.24, d2 * 0.5 + 0.22, vermilionMat);
+          addBox(root, w2 + 0.52, 0.38, 0.08, 0, y2Base + 0.24, -d2 * 0.5 - 0.22, vermilionMat);
+          addBox(root, 0.08, 0.38, d2 + 0.46, -w2 * 0.5 - 0.22, y2Base + 0.24, 0, vermilionMat);
+          addBox(root, 0.08, 0.38, d2 + 0.46, w2 * 0.5 + 0.22, y2Base + 0.24, 0, vermilionMat);
+          // 2F walls & corner vermilion pillars
+          addBox(root, w2, h2, d2, 0, y2Base + h2 * 0.5, 0, wallMat);
+          [[-w2 * 0.5, d2 * 0.5], [w2 * 0.5, d2 * 0.5], [-w2 * 0.5, -d2 * 0.5], [w2 * 0.5, -d2 * 0.5]].forEach(([px, pz]) => {
+            const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, h2, 10), vermilionMat);
+            p2.position.set(px, y2Base + h2 * 0.5, pz);
+            root.add(p2);
+          });
+          // Circular Glowing Moon Window (月洞花窗) on 2F front
+          const moonFrame = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.07, 8, 22), vermilionMat);
+          moonFrame.position.set(0, y2Base + h2 * 0.54, d2 * 0.5 + 0.04);
+          const moonPane = new THREE.Mesh(new THREE.CircleGeometry(0.42, 22), glassMat);
+          moonPane.position.set(0, y2Base + h2 * 0.54, d2 * 0.5 + 0.05);
+          root.add(moonFrame, moonPane);
+          // 7. 2nd-Tier Sweeping Curved Flying-Eave Roof crowned with Golden Lotus Finial (寶頂)!
+          addCurvedFlyingRoof(root, w2 + 1.65, d2 + 1.55, 1.48, y2Base + h2 - 0.04, false, true);
+          // 8. Front Door & 1F Lattice Windows
+          addDoorAssembly(root, bodyD * 0.5, bodyW);
+          addWindow(root, -1.86, 1.72, bodyD * 0.5 + 0.02, 0, 0.96, 0.96);
+          addWindow(root, 1.86, 1.72, bodyD * 0.5 + 0.02, 0, 0.96, 0.96);
+          addWindow(root, -bodyW * 0.5 - 0.02, 1.72, 0, -Math.PI / 2, 1.15, 0.96);
+          addWindow(root, bodyW * 0.5 + 0.02, 1.72, 0, Math.PI / 2, 1.15, 0.96);
+        } else if (arch === 'round_dome') {
           // Forest Hobbit / Mushroom Round Cottage (image_2.png top-left)
           const r = 2.55;
           const baseCyl = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.14, r + 0.22, 0.34, 24), plinthMat);
