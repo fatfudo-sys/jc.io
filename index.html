@@ -30748,7 +30748,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
       // RO .act canonical 5-direction x 8-frame walk compositor (supports 1x 608x490 or 2x HD 1216x980; East = mirrored)
       const RO_ACT_COLS = 8;
       const RO_ACT_ROWS = 5;
-      const RO_ACT_HEAD_DY = [0, 1.5, 0.5, -0.5, 0, 1.5, 0.5, -0.5];
+      const RO_ACT_HEAD_DY = [0, 1.0, 0.4, 0, 0, 1.0, 0.4, 0];
       const roComposed5x8Canvas = document.createElement('canvas');
       roComposed5x8Canvas.width = 76 * RO_ACT_COLS;
       roComposed5x8Canvas.height = 98 * RO_ACT_ROWS;
@@ -30852,7 +30852,7 @@ totalEmissiveRadiance += vec3(0.08, 0.82, 1.0) * landBlueTear * uNight * 1.45;`)
               const isActionCol = c >= 10; // 10 = Arms Raised (Carry/Cheer), 11 = Camera Shoot (Attack/Skill)
               const isIdleLook = (c === 8 || c === 9);
               const bodyCol = (isIdleLook || isActionCol) ? 0 : c;
-              const headDy = isActionCol ? 0 : (isIdleLook ? 0.5 : (RO_ACT_HEAD_DY[c] || 0));
+              const headDy = (isActionCol || isIdleLook) ? 0 : (RO_ACT_HEAD_DY[c] || 0);
               const idleLookSpec = isIdleLook ? RO_IDLE_HEAD_MAP[r][c - RO_ACT_COLS] : { hRow: r, flipH: false };
               ctx5.save();
               ctx5.translate(ox, oy);
