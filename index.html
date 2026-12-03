@@ -10779,12 +10779,13 @@ return {
       // Outward tangent direction (away from Mt. Fuji / Sakura trees -> front of house faces front yard!)
       const FUJI_HOUSE_FWD = FUJI_HOUSE_DIR.clone().sub(FUJI_DIR.clone().multiplyScalar(FUJI_HOUSE_DIR.dot(FUJI_DIR))).normalize();
       const FUJI_HOUSE_RIGHT = new THREE.Vector3().crossVectors(FUJI_HOUSE_DIR, FUJI_HOUSE_FWD).normalize();
+      const FUJI_HOUSE_TAN_FWD = new THREE.Vector3().crossVectors(FUJI_HOUSE_RIGHT, FUJI_HOUSE_DIR).normalize();
       function inFujiHousePlot(d, margin) {
         const pad = margin || 0;
         const half = FUJI_HOUSE_SIZE * 0.5 + pad;
-        if (d.dot(FUJI_HOUSE_DIR) < Math.cos((half * 1.55) / PLANET_R)) return false;
+        if (d.dot(FUJI_HOUSE_DIR) < Math.cos((half * 1.6) / PLANET_R)) return false;
         const rx = d.dot(FUJI_HOUSE_RIGHT) * PLANET_R;
-        const rz = d.dot(FUJI_HOUSE_FWD) * PLANET_R;
+        const rz = d.dot(FUJI_HOUSE_TAN_FWD) * PLANET_R;
         return Math.abs(rx) <= half && Math.abs(rz) <= half;
       }
       // Returns detailed height & feature masks for Mt. Fuji Great Island
