@@ -10716,8 +10716,8 @@ return {
       }
       // The school stands on its own small island off the coast, joined to the mainland by a footbridge
       const SCHOOL_AZ = (4 / 8) * Math.PI * 2 + 0.6;   // direction from the continent centre (keeps the school-days slot)
-      const SCHOOL_YARD_H = 1.15;                      // height of the flat school lawn at the island centre (lowered ground)
-      const SCHOOL_TOP = 2.2;                          // height of the island's level top above sea level
+      const SCHOOL_YARD_H = 0.35;                      // low coastal elevation of the flat school lawn at the island centre
+      const SCHOOL_TOP = 0.85;                         // lowered level top height above sea level
       const SCHOOL_PLATEAU = 12.8, SCHOOL_FOOT = 20.2; // expanded level top & underwater foot for the enlarged school
       const SCHOOL_SHORE = 16.2;                       // radius where the island meets the water
       const SCHOOL_STRAIT = 6.5;                       // width of the water between mainland and island
@@ -10738,9 +10738,11 @@ return {
         const dist = Math.acos(clamp(d.dot(SCHOOL_DIR), -1, 1)) * PLANET_R;
         const wobble = (fbm3(d.x * 9 + 1.7, d.y * 9 + 5.2, d.z * 9 + 8.4) - 0.5) * 3.2 * smooth01(SCHOOL_PLATEAU, SCHOOL_PLATEAU + 2.5, dist);
         const t = smooth01(SCHOOL_PLATEAU, SCHOOL_FOOT, dist + wobble);   // 0 on the level top, 1 at the underwater foot
-        // the top is a true flat plane (not a spherical cap) so the school's paved yard sits flush on the lawn
-        const flatTop = (PLANET_R + SCHOOL_YARD_H) / Math.max(0.5, Math.cos(Math.min(dist, SCHOOL_PLATEAU + 1.5) / PLANET_R)) - PLANET_R;
-        return flatTop - (flatTop + 1.8) * t;
+        // Keep true flat plane strictly under the school building/courtyard, then ease down to a low gentle coastal rim (~0.62)
+        const flatTop = (PLANET_R + SCHOOL_YARD_H) / Math.max(0.5, Math.cos(Math.min(dist, 8.2) / PLANET_R)) - PLANET_R;
+        const rimBlend = smooth01(7.2, SCHOOL_PLATEAU, dist);
+        const lowRim = flatTop * (1 - rimBlend) + 0.62 * rimBlend;
+        return lowRim - (lowRim + 1.8) * t;
       }
       // ---- 1/3-Planet-Area Mt. Fuji Wilderness Great Island (雪山火山、湖泊、河流、原始樹林、大平地建設區) ----
       const FUJI_DIR = CONTINENT_DIR.clone().negate().addScaledVector(SCHOOL_DIR, -0.22).normalize();
